@@ -1,0 +1,452 @@
+# Platform plugins
+
+The `viso-ext` repository holds Viso's platform plugins. Each one is a Rust crate that wraps an OS service (HTTP, the keychain, the camera, GPS, push…) behind one API, using each platform's own implementation. This page lists them all and shows how to use the ones you'll reach for most.
+
+See [Ecosystem](/ecosystem/) for adding a plugin to `Cargo.toml`, naming its permissions in `Viso.toml`, and wrapping it for `.vs`.
+
+## Catalog
+
+Platforms: **mac** macOS · **iOS** · **And** Android · **Win** Windows · **Lin** Linux and the BSDs · **Web** the browser.
+
+### Network and data
+
+| Crate | What it does | Platforms |
+|---|---|---|
+| `viso-net` | HTTP and WebSocket client: base URL, interceptors, retries, JSON and ASUN bodies, multipart uploads, streamed downloads, cancellation, mocks | mac · iOS · And · Win · Lin · Web |
+| `viso-secure-storage` | Small secrets (tokens, passwords, keys) in the OS credential store, scoped to the app | mac · iOS · And · Win · Lin |
+| `viso-connectivity` | Current connection types (Wi-Fi, cellular, ethernet…) and a watch for changes | mac · iOS · And · Win · Lin · Web |
+| `viso-network` | The Wi-Fi network's name, BSSID, addresses, subnet mask and gateway | mac · iOS · And · Win · Lin |
+| `viso-dir` | Standard directories: config, cache, data, documents, downloads… | mac · iOS · And · Win · Lin |
+| `viso-background` | Background tasks the OS runs while the app is suspended or closed | iOS · And · mac (while running) · Web |
+| `viso-push` | Push notifications: the device token and incoming messages over APNs, FCM and Web Push | mac · iOS · And · Web |
+
+### Media and devices
+
+| Crate | What it does | Platforms |
+|---|---|---|
+| `viso-camera` | The camera provider behind the core `CameraView` widget | mac · iOS · And · Win · Lin · Web |
+| `viso-audio` | Audio devices, realtime output and input streams, a mixer for sounds and music, recording to WAV or AAC | mac · iOS · And · Win · Lin · Web |
+| `viso-ble` | Bluetooth Low Energy central: scan, connect, GATT services, read, write and notify | mac · iOS · And · Win · Lin |
+| `viso-geolocator` | One position fix, a watch that follows the device, the last known fix, permission | mac · iOS · And · Win · Lin · Web |
+| `viso-sensors` | Accelerometer, gyroscope, magnetometer and barometer (mobile); ambient light (And · Win · Lin) | iOS · And · Win · Lin |
+| `viso-battery` | Battery level, charging state, power-save mode, and a watch for changes | mac · iOS · And · Win · Lin |
+| `viso-brightness` | Screen brightness: the system's level, an app-only level, and keeping the screen awake | mac · iOS · And · Win · Lin · Web |
+| `viso-device` | Device and OS information, with a struct per platform | mac · iOS · And · Win · Lin |
+
+### System UI
+
+| Crate | What it does | Platforms |
+|---|---|---|
+| `viso-share` | The system share sheet, with text, URLs and files | mac · iOS · And · Win · Lin · Web |
+| `viso-file-picker` | Native open and save dialogs, plus photo and video pickers. No permission needed | mac · iOS · And · Win · Lin · Web |
+| `viso-local-notification` | Show, replace and withdraw local notifications, and ask permission | mac · iOS · And · Win · Lin · Web |
+| `viso-webview` | The platform's own web view shown over a node | mac · And |
+| `viso-auth` | Biometric checks: Touch ID, Face ID, Optic ID, Windows Hello, BiometricPrompt, fprintd, WebAuthn | mac · iOS · And · Win · Lin · Web |
+| `viso-auth-web` | OAuth and SSO through a system-managed browser session | iOS |
+| `viso-open` | Open a URI (`https:`, `tel:`, `mailto:`, `file:`…) in the app that handles it | mac · iOS · And · Win · Lin |
+| `viso-print` | Print a PDF through the OS print dialog | mac · iOS · And · Win · Lin · Web |
+| `viso-pdf` | Export a view to a vector PDF with selectable text, read PDFs, and show them in a scrolling viewer | all (pure Rust) |
+
+### Maps
+
+| Crate | What it does | Platforms |
+|---|---|---|
+| `viso-tiles` | Map tiles from PMTiles and MBTiles archives (on disk or over HTTP), XYZ servers with a disk cache, TileJSON, offline region downloads | mac · iOS · And · Win · Lin · Web |
+| `viso-map-nav` | Offline place search, routing, turn-by-turn navigation and elevation profiles | all (pure Rust) |
+| `viso-map-build` | A desktop command that builds tiles, a search index and a routing graph from OpenStreetMap | desktop |
+
+These three work with the `viso-map` extra. See [Maps](/ecosystem/map).
+
+::: info Helper crates
+`viso-common` holds the types every plugin shares: `Reply`, `ServiceError`, `ServiceResult`, `PermissionState` and `FileLocation`. Each plugin re-exports what it uses, so you rarely depend on it directly. `viso-android-env` gives plugins the Java VM and the current Activity on Android. Viso's Android backend sets it up, so plugins work without any setup code.
+:::
+
+A plugin answers `ServiceError::Unsupported` where a platform lacks the service. It never fails to compile, so one codebase builds everywhere and you branch at run time.
+
+## viso-net
+
+One client, configured once, sends requests through URLSession, HttpURLConnection, libcurl, WinHTTP or `fetch`. Each build carries only its own platform's backend and gets the system's certificates, proxies, VPN and cookies.
+
+```toml [Cargo.toml]
+[dependencies]
+viso-net = { path = "../viso-ext/viso-net", features = ["json"] }
+```
+
+`asun` is on by default. `json` adds serde JSON bodies.
+
+```rust
+use std::time::Duration;
+
+let api = viso_net::Client::builder()
+    .base_url("https://api.example.com/v1")
+    .timeout(Duration::from_secs(15))
+    .interceptor(viso_net::Retry::new(2))
+    .on_request(|request| {
+        request.headers.set("Authorization", format!("Bearer {}", token()));
+        Ok(())
+    })
+    .build();
+
+let users: Vec<User> = api.get("/users").query("page", 2).send().await?.json().await?;
+api.post("/users").json(&new_user).send().await?;
+
+let form = viso_net::Form::new().text("title", "Trip").file("photo", &path, "image/jpeg");
+api.post("/photos").multipart(form).on_send(|sent, of| show(sent, of)).send().await?;
+api.get("/backup").send().await?.save(&backup_path).await?;
+
+let mut socket = api.websocket("/live").protocols(["v1"]).connect().await?;
+socket.send("hello").await?;
+```
+
+A non-2xx status fails with `Error::Status` and leaves the response there to read. Dropping the future cancels the request. `viso_net::Mock` answers tests without a server.
+
+To call it from `.vs`, wrap it in a native task that needs `network.http`. This one is from the OpenStreetMap example:
+
+```rust [src/lib.rs]
+native!(task "search" async |_cx, query: String, lat: f64, lon: f64, zoom: f64| -> Result<Vec<Place>, String> {
+    Ok(async move { Ok(osm::search(query, lat, lon, zoom).await) })
+})
+.requires(&["network.http"]),
+```
+
+```toml [Viso.toml]
+[package]
+capabilities = ["network.http"]
+
+[package.permissions]
+network = "Loads the map and looks up places"
+```
+
+::: tip
+Android release builds only allow HTTPS. Dev builds also allow plain HTTP, so you can reach a server on your machine.
+:::
+
+## viso-secure-storage
+
+Keeps a value in the Keychain on macOS and iOS, the Credential Manager on Windows, the Secret Service on Linux, and the Android keystore. Every call returns a `Reply`.
+
+```rust
+use viso_secure_storage::SecureStorage;
+
+let storage = SecureStorage::new("com.example.notes");
+storage.set("token", b"s3cr3t").await?;
+let token: Option<Vec<u8>> = storage.get("token").await?;
+storage.remove("token").await?;
+```
+
+Wrapped for `.vs`:
+
+```rust [src/lib.rs]
+use viso::native::{NativeLibrary, native};
+use viso_secure_storage::SecureStorage;
+
+pub static NATIVES: &[&NativeLibrary] = &[&VAULT];
+
+const APP_ID: &str = "com.example.notes";
+
+static VAULT: NativeLibrary = NativeLibrary {
+    path: "vault",
+    version: 1,
+    functions: &[
+        // Whether a sign-in token is kept.
+        native!(task "signed_in" async |_cx| -> bool {
+            let reply = SecureStorage::new(APP_ID).get("token");
+            Ok(async move { Ok(matches!(reply.await, Ok(Some(_)))) })
+        }),
+    ],
+    types: &[],
+    traits: &[],
+    derives: &[],
+    widgets: &[],
+    session: None,
+};
+```
+
+```vs [src/app.vs]
+import vault::{signed_in}
+
+export component Account {
+    state known = false
+
+    task check() -> Bool {
+        await signed_in()
+    }
+
+    action refresh() {
+        start check() as checking {
+            success (yes) { known = yes }
+        }
+    }
+
+    view {
+        Column {
+            gap: 8dp
+            Button("Check sign-in") {
+                on click { refresh() }
+            }
+            Text(if known { "Signed in" } else { "Signed out" })
+        }
+    }
+}
+```
+
+Values should stay small (a Windows credential holds at most 2560 bytes). On the web every call answers `Unsupported`. `SecureStorage::in_memory(..)` is a store for tests.
+
+## viso-camera
+
+The core already has the `CameraView` widget. This plugin provides the pictures, using AVCaptureSession, Camera2, Media Foundation, GStreamer or `getUserMedia`. Frames reach the GPU in the memory they were captured into. Install it once before the app runs:
+
+```rust [src/main.rs]
+fn main() {
+    viso_camera::install();
+    viso::run::<Camera>();
+}
+```
+
+```toml [Viso.toml]
+[package.permissions]
+camera = "Shows what the camera sees"
+```
+
+```vs [src/camera.vs]
+export component Camera {
+    state playing = true
+    state back = false
+    state shown = false
+
+    view {
+        Column {
+            width: 100%
+            gap: 8dp
+            CameraView {
+                facing: if back { CameraFacing::back } else { CameraFacing::front }
+                width: 100%
+                height: 480dp
+                bind playing <=> playing
+                on loaded(size) { shown = true }
+                semantics.label: "The camera's picture"
+            }
+            Row {
+                gap: 8dp
+                Button(if playing { "Pause" } else { "Play" }) {
+                    on click { playing = !playing }
+                }
+                Button(if back { "Front camera" } else { "Back camera" }) {
+                    on click { back = !back }
+                }
+                Text(if shown { "Capturing" } else { "Opening the camera" })
+            }
+        }
+    }
+}
+```
+
+Pausing releases the camera, and playing asks for it again. `viso_camera::permission()` and `request_permission()` let you check or ask ahead of time. See [`CameraView`](/reference/widgets#cameraview) for all its properties.
+
+## viso-geolocator
+
+CoreLocation, Android's `LocationManager` (no Play services), WinRT, GeoClue2 or `navigator.geolocation`.
+
+```rust
+use viso_geolocator::{Geolocator, LocationAccuracy, LocationSettings, PermissionState};
+
+let geolocator = Geolocator::new();
+if geolocator.request_permission().await? != PermissionState::Granted {
+    return Ok(());
+}
+let here = geolocator.current_position(LocationAccuracy::High).await?;
+println!("{}, {} within {} m", here.latitude, here.longitude, here.accuracy);
+
+// Every move of 10 m or more, until the watch is dropped.
+let mut watch = geolocator.watch_position(LocationSettings {
+    accuracy: LocationAccuracy::BestForNavigation,
+    distance_filter: 10.0,
+});
+while let Some(report) = watch.next().await {
+    if let Ok(position) = report {
+        println!("moved to {}, {}", position.latitude, position.longitude);
+    }
+}
+```
+
+As a `.vs` task returning a record:
+
+```rust [src/lib.rs]
+use viso::native::{NativeData, NativeLibrary, native};
+use viso_geolocator::{Geolocator, LocationAccuracy, PermissionState};
+
+#[derive(Debug, Clone, Copy, PartialEq, NativeData)]
+#[native(path = "geo::Here")]
+pub struct Here {
+    pub lat: f64,
+    pub lon: f64,
+    pub accuracy: f64,
+}
+
+static GEO: NativeLibrary = NativeLibrary {
+    path: "geo",
+    version: 1,
+    functions: &[
+        native!(task "locate" async |_cx| -> Result<Here, String> {
+            let geolocator = Geolocator::new();
+            Ok(async move {
+                match geolocator.request_permission().await {
+                    Ok(PermissionState::Granted) => {}
+                    _ => return Ok(Err("Location is off for this app".to_owned())),
+                }
+                Ok(match geolocator.current_position(LocationAccuracy::High).await {
+                    Ok(p) => Ok(Here { lat: p.latitude, lon: p.longitude, accuracy: p.accuracy }),
+                    Err(e) => Err(e.to_string()),
+                })
+            })
+        }),
+    ],
+    types: &[Here::TYPE],
+    traits: &[],
+    derives: &[],
+    widgets: &[],
+    session: None,
+};
+```
+
+Name `location` under `[package.permissions]`. `distance_between` and `bearing_between` compute distance and bearing between two coordinates, and `Geolocator::mock` scripts fixes for tests.
+
+## viso-share
+
+```rust
+use viso_share::ShareSheet;
+
+ShareSheet::new()
+    .set_title("Share")
+    .set_subject("Trip notes")
+    .add_text("Shared from a Viso app")
+    .add_url("https://viso.im/")
+    .add_file_with_mime_type(path, "text/plain")
+    .share()?;
+```
+
+| Platform | Shown through |
+|---|---|
+| macOS · iOS | `NSSharingServicePicker` · `UIActivityViewController` |
+| Android | the Android Sharesheet (`ACTION_SEND`) |
+| Windows | the WinRT Share UI |
+| Linux | the XDG desktop portal, with `xdg-open` as a fallback |
+| Web | `navigator.share`. Text and URLs only, and only from a click or key handler |
+
+The [overview](/ecosystem/#use-a-plugin-from-vs) shows it wrapped as a `.vs` action.
+
+## viso-file-picker
+
+```rust
+use viso_file_picker::FileDialog;
+
+let picked = FileDialog::new()
+    .set_title("Open a video")
+    .pick_video()
+    .await?;
+// picked.contents: the bytes; picked.location: a path, a content:// URI, or none.
+```
+
+`pick_file`, `pick_files`, `pick_image`, `pick_video`, `pick_image_or_video` and `save_data` cover the common dialogs. `add_filter` and `set_mime_type` narrow what can be picked. On the web, open the picker from a click handler. The [video player example](https://github.com/visoui/viso/tree/main/examples/video-player) wraps it as a `.vs` task.
+
+## viso-webview
+
+A platform view. WKWebView on macOS and `android.webkit.WebView` on Android follow a node's box as it moves, scrolls and clips, and handle their own input. Build it from Rust:
+
+```rust
+use viso_webview::{WebEvent, WebSource, WebViewHandle, web_view};
+
+let browser: WebViewHandle = cx.handle();
+button("Back").on_click(move |ev| browser.go_back(ev)).build(cx);
+web_view(WebSource::url("https://viso.im/"))
+    .on_event(move |event, states| {
+        if let WebEvent::Loaded { .. } = event {
+            let title = browser.eval(states, "document.title");
+        }
+    })
+    .handle(browser)
+    .build(cx);
+```
+
+`WebSource::html(..)` shows a page of your own. The handle can `load`, `reload`, `stop`, `go_back`, `go_forward` and `eval`. Where there's no platform web view yet (iOS, Windows, Linux, the web, headless), the box stays empty and the first event is `WebEvent::Failed`. See [Native widgets](/guide/native-widgets#platform-views).
+
+## viso-push
+
+```rust
+use viso_push::{Config, Firebase, Push};
+
+let push = Push::new();
+let mut messages = push.messages();
+let config = Config::new()
+    .firebase(Firebase {
+        project_id: "notes-1234".into(),
+        app_id: "1:123456789012:android:0123456789abcdef".into(),
+        api_key: "AIza…".into(),
+        sender_id: "123456789012".into(),
+    })
+    .vapid_key("BN4GvZtEZiZuqFJiLNpT1Bc…");
+let token = push.register(&config).await?;
+// Send `token` to your server, which pushes to it.
+let message = messages.next().await;
+if message.is_opened() {
+    // The user tapped its notification.
+}
+```
+
+| Platform | Service | Token |
+|---|---|---|
+| iOS · macOS | APNs | the device token, in hex |
+| Android | FCM through Google Play services (no Firebase SDK) | the FCM registration token |
+| Web | the browser's push service | the subscription, as JSON |
+
+The plugin carries the APNs entitlement, the `remote-notification` background mode, the Android receiver and permissions, and the web service-worker script, and Viso merges them into your package. Create the `Push` before the app finishes launching so you also hear the notification that launched it. To show notifications, ask permission with `viso-local-notification`. `Push::mock` delivers test messages.
+
+## viso-ble
+
+```rust
+use viso_ble::{Bluetooth, ScanFilter};
+
+let bt = Bluetooth::new();
+bt.start_scan(ScanFilter::default()).await?;
+let _sub = bt
+    .watch_scan_results(|r| println!("found {:?} ({} dBm)", r.platform_name, r.rssi))
+    .await?;
+```
+
+A `Device` from `bt.device(id)` can `connect`, `discover_services`, `read_characteristic`, `write_characteristic`, `set_notify` with `watch_characteristic`, `read_rssi` and `read_battery_level`. A feed stays open as long as you hold its `Subscription`. `request_mtu`, `create_bond` and `remove_bond` are Android-only. Name `bluetooth` under `[package.permissions]`. The Android permissions come with the plugin.
+
+## viso-local-notification
+
+```rust
+use viso_local_notification::{Notification, Notifier, PermissionState};
+
+let notifier = Notifier::new("Notes");
+if notifier.request_permission().await? == PermissionState::Granted {
+    notifier
+        .notify(Notification::new("reminder", "Stand-up", "In five minutes"))
+        .await?;
+}
+notifier.withdraw("reminder");
+```
+
+The same id replaces a notification. On macOS and iOS, notifications only work in an app run from its bundle. A bare executable answers `Unsupported` instead of crashing.
+
+## Other plugins at a glance
+
+| Crate | Entry point |
+|---|---|
+| `viso-audio` | `viso_audio::play(&Config::default(), \|frames\| ..)`, `capture(..)`, `Mixer`, `Sound`, `record(..)`, `request_permission()` |
+| `viso-auth` | `Authenticator::new().availability()`, `.authenticate("unlock your notes")`, `Prompt::new(..).biometrics_only()` |
+| `viso-background` | `viso_background::tasks! { "com.example.sync" => sync }`, `Scheduler::new().schedule(&Request::new(..).every(..))` |
+| `viso-battery` | `Battery::new().level()`, `.state()`, `.is_in_power_save_mode()`, `.watch_state(..)` |
+| `viso-brightness` | `Brightness::new().system()`, `.set_application(1.0)`, `.keep_awake(true)`, `.watch_system()` |
+| `viso-connectivity` | `Connectivity::new().check()`, `.watch(..)` |
+| `viso-device` | `device_info()` → `DeviceInfo::{Android, Ios, MacOs, Linux, Windows}` |
+| `viso-dir` | `BaseDirs::new()`, `UserDirs::new()`, `ProjectDirs` |
+| `viso-network` | `NetworkInfo::new().wifi_name()`, `.wifi_ip()`, `.wifi_gateway_ip()`, … (`Ok(None)` when the OS withholds a value) |
+| `viso-open` | `Uri::new("tel:+86 123 456 789").open()` |
+| `viso-pdf` | `export(Pdf)` → PDF bytes, the `read` module to open a file, `pdf_view(doc)` to show it |
+| `viso-print` | `PrintJob::new(pdf).title("Invoice").print()`, `is_supported()` |
+| `viso-sensors` | `watch_accelerometer(SensorInterval::NORMAL, \|e\| ..)`, `watch_gyroscope`, `watch_light`, … |
+
+Each crate's documentation lists per-platform notes such as minimum Android API 26, entitlements, and what happens without a desktop session bus. Several crates have a default `desktop` feature for Linux's D-Bus services. Turn it off for embedded boards without a session bus.

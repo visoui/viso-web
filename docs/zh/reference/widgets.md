@@ -1,0 +1,1433 @@
+# Widget
+
+本页列出 `.vs` 视图里可用的全部内置 widget：每个的属性、事件与子节点。先看[公共属性](#公共属性)，这些是每个 widget 都接受的；再按需查具体 widget。
+
+## 怎么读本页
+
+- **主属性**（primary）：可以写在 widget 名后的括号里，`Text("Hi")` 等同于 `Text { text: "Hi" }`。
+- **双向**（two-way）：可以放在 `bind` 左侧，如 `bind value <=> name;`。widget 通过 `changed` 事件写回变更；第二个双向属性则通过 `<property>_changed` 写回。如果只写 `value: name;`，属性是受控的：只有你的 handler 改了 state，它才会变。
+- **可样式化**（styleable）：`style` 可以设置它，也可以在 `when hover` 等状态选择器下设置。见[样式](/zh/guide/styling)。
+- **可本地化**（localizable）：这个属性显示给用户读的文字，应该写 `tr("key")`。见[国际化](/zh/guide/i18n)。
+- **子节点**：直接写的子节点进入 widget 的默认 slot。「任意个」「至多一个」「无」说明它能接收几个。
+
+除非小节另有说明，每个 widget 都接受[公共属性](#公共属性)、`semantics.*` 与 `transition.*` 两组属性，以及[标准事件](#标准事件)。widget 自己的属性在这些之上另加。
+
+### 值提升
+
+在属性绑定的右侧，编译期会替你做几种转换：
+
+| 写法 | 期望类型 | 结果 |
+| --- | --- | --- |
+| `640dp` | `Option<MixedLength>` | `Option::Some(640dp)`。任何 `T` 都可以提升为 `Option<T>` |
+| `100% - 32dp` | `Sizing` | `Sizing::fixed(100% - 32dp)` |
+| `12dp` | `EdgeInsets` | `EdgeInsets::all(12dp)` |
+| `#3b6cf0` | `List<Fill>` | `[Fill::color(#3b6cf0)]`。`Color` 提升为 `Fill`，`T` 提升为 `List<T>` |
+| `center`、`fill`、`semibold` | 某个 enum | `Align::center`、`Sizing::fill {}`、`FontWeight::semibold` |
+
+Variant 简写只在期望类型已知时生效。如果同名的 state 或 input 也在作用域里，编译器会报歧义。这些提升不适用于函数实参和 `let`。
+
+## 公共属性
+
+### 布局
+
+除 `Fragment` 外的每个节点都接受。除 `styles` 外，其余都可以由 style 设置。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `width` | `Sizing` | 依 widget 而定 | `%` 相对父节点内容盒 |
+| `height` | `Sizing` | 依 widget 而定 | |
+| `min_width` | `MixedLength` | `0dp` | |
+| `min_height` | `MixedLength` | `0dp` | |
+| `max_width` | `Option<MixedLength>` | `Option::None` | `None` 表示不设上限 |
+| `max_height` | `Option<MixedLength>` | `Option::None` | |
+| `padding` | `EdgeInsets` | `EdgeInsets::zero()` | 只用于容器、`Button` 和 `TextInput`；写在其他节点上会编译报错 |
+| `margin` | `EdgeInsets` | `EdgeInsets::zero()` | 可以为负，不会折叠 |
+| `corner_radius` | `MixedLength` | `0dp` | `%` 相对盒子的短边 |
+| `background` | `List<Fill>` | `[]` | 多层填充，从下往上画 |
+| `border` | `Option<Border>` | `Option::None` | 画在盒内，不占布局空间 |
+| `shadow` | `List<Shadow>` | `[]` | 外阴影或 `inset` 内阴影；`theme.elevation.*` 就是 shadow |
+| `backdrop` | `Option<Backdrop>` | `Option::None` | 把盒子变成玻璃：模糊、提饱和并着色其背后的内容 |
+| `ripple` | `Bool` | 随平台 | 按下时的墨迹；Android 上 `Button`、`Chip` 默认开启 |
+| `glass_merge` | `Dp` | `0dp` | 子节点中相同的玻璃相距小于该值时融成一个表面 |
+| `styles` | `List<StyleRef<T>>` | `[]` | 要应用的 style，如 `styles: [Filled]` |
+
+`Sizing` 决定盒子在一个轴上占多大空间：
+
+| 值 | 含义 |
+| --- | --- |
+| 长度，或 `Sizing::fixed(v)` | 就是这个尺寸，受 `min_*`/`max_*` 限制 |
+| `fill`，或 `Sizing::fill { weight: 2.0 }` | 在 flex 主轴上按权重分剩余空间，在其他轴上占满可用尺寸 |
+| `fit` | 内容的尺寸，不超出可用空间 |
+| `min_content` / `max_content` | 内容允许的最窄尺寸 / 不换行时的尺寸 |
+
+`Text`、`Button`、`Image` 这类叶子节点两个轴都默认 `fit`，视图根节点铺满窗口，容器的默认值写在下面各自的小节里。`100%` 不等于 `fill`：百分比相对父节点内容盒，`fill` 分的是剩下的空间。见[布局](/zh/guide/layout)。
+
+::: details 详情：这些属性用到的 Record
+```vs
+export record EdgeInsets {
+    top: MixedLength = 0dp
+    end: MixedLength = 0dp
+    bottom: MixedLength = 0dp
+    start: MixedLength = 0dp
+}
+export record Border { width: Dp = 1dp; color: Color }
+export record Shadow {
+    x: Dp = 0dp
+    y: Dp = 2dp
+    blur: Dp = 8dp
+    spread: Dp = 0dp
+    color: Color
+    inset: Bool = false
+}
+export enum Fill {
+    color(Color)
+    linear { angle: Angle = 180deg; colors: List<Color>; stops: List<F32> = []; inset: EdgeInsets = 0dp }
+    radial { x: F32 = 0.5; y: F32 = 0.5; colors: List<Color>; stops: List<F32> = []; inset: EdgeInsets = 0dp }
+    image { asset: ImageAsset; fit: ImageFit = ImageFit::cover; opacity: F32 = 1.0; inset: EdgeInsets = 0dp }
+}
+```
+`EdgeInsets` 另有构造函数 `EdgeInsets::zero()`、`EdgeInsets::all(v)` 和 `EdgeInsets::axes(inline: a, block: b)`。`Backdrop` 的字段有 `blur`（`30dp`）、`saturation`（`1.8`）、`tint`（`#ffffff40`）、`noise`、`luminosity`、`refraction`、`bevel`（`20dp`）、`dispersion`、`highlight`、`light`（`315deg`）、`adaptive`、`fallback` 和 `interactive`。预设有 `Backdrop::regular()` 和 `Backdrop::clear()`。
+:::
+
+### 变换与可见性
+
+变换在布局之后才生效，所以不会挤动兄弟节点。命中测试按变换后的形状来算。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `translate` | `Offset` | `Offset::zero()` | 物理方向的 `x`/`y`，RTL 下不翻转；不能用 `%` |
+| `scale` | `F32` | `1.0` | 绕 `transform_origin` 缩放 |
+| `rotation` | `Angle` | `0deg` | 顺时针 |
+| `transform_origin` | `Alignment2D` | `Alignment2D::center` | |
+| `opacity` | `F32` | `1.0` | 截断到 0..1；为 `0.0` 时节点仍能被点中 |
+| `clip` | `Bool` | `false` | 把子树的绘制与命中裁到带圆角的盒子内 |
+| `visible` | `Bool` | `true` | `false` 时保留布局空间，但不绘制、不命中，也不进无障碍树；要连空间一起去掉就用 `if` |
+| `sticky` | `Bool` | `false` | 停在最近滚动视口的起始边，直到被父节点推走 |
+| `hero` | `Option<String>` | `Option::None` | 共享元素标签，在 `NavigationStack` 换页时飞过去 |
+
+### 焦点、指针与拖放
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `focusable` | `Bool` | `false`；交互 widget 为 `true` | Tab 顺序就是源码顺序 |
+| `autofocus` | `Bool` | `false` | 只在首次挂载时读取 |
+| `focus_ring` | `Bool` | `true` | 自己画焦点时设为 `false`，比如用 `when focus_visible` |
+| `access_key` | `String` | 无 | Alt 加该键激活节点；Apple 系统上不生效 |
+| `enabled` | `Bool` | `true` | `false` 时子树不响应任何输入，并开启 `disabled` 选择器 |
+| `cursor` | `Cursor` | 继承 | `pointer`、`text`、`grab`、`not_allowed`、`resize_ew` 等 |
+| `drag_axis` | `Option<Axis>` | `Option::None` | 只沿一个轴拖动，另一个轴照常滚动 |
+| `drag` | `Option<String>` | `Option::None` | 让节点成为拖放源，携带这段文本 |
+| `drag_kind` | `String` | `"text"` | `"text"`、`"uri"`、`"files"`（每行一个路径），或应用自己命名的种类 |
+| `drop_accepts` | `List<String>` | `[]` | 让节点成为放置目标，接收列出的种类 |
+| `drop_operation` | `DropOperation` | `DropOperation::move` | `move`、`copy` 或 `link` |
+
+### `semantics.*`
+
+这一组只影响无障碍树，见[无障碍](/zh/guide/accessibility)。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `semantics.role` | `Role` | widget 的默认角色 | 必须是常量 `Role::…` |
+| `semantics.label` | `Option<String>` | 由内容推导 | 可本地化；即可访问名称 |
+| `semantics.hint` | `Option<String>` | `Option::None` | 可本地化 |
+| `semantics.value` | `Option<String>` | 由 widget 给出 | 用于自定义控件；标准 widget 会自动报告自己的值 |
+| `semantics.live` | `LiveRegion` | `LiveRegion::off` | `polite` 或 `assertive`；必须是常量 |
+| `semantics.hidden` | `Bool` | `false` | 把子树移出无障碍树，但照常绘制 |
+| `semantics.heading_level` | `Option<U8>` | `Option::None` | 配合 `Role::heading` 使用 |
+| `semantics.merge` | `Bool` | `false` | 把整个子树读作一项；必须是常量 |
+
+默认角色如下。`Button` 是 `button`。`Toggle` 和 `CheckBox` 是 `check_box`。`Chip` 有 `selected` 时是 `check_box`，否则是 `button`。`Slider` 和 `Knob` 是 `slider`。`TextInput` 是 `text_field`。`NumberField` 和 `Stepper` 是 `spin_button`。`Tabs` 是 `tab_list`，每个页签是 `tab`。`RadioGroup` 和 `SegmentedControl` 的每一项是 `radio`。`Text`、`LinkLabel` 和 `Badge` 是 `label`。`Avatar` 是 `image`。`Modal` 和 `Sheet` 是 `dialog`。`Toast` 是 `status`。三个进度 widget 是 `progress_indicator`。`NavigationStack` 是 `navigation`。`VirtualList` 是 `list`。其他容器是 `group`。`Image`、`Svg`、`Video` 和 `CameraView` 有 `semantics.label` 时读作 `image`；没有时算装饰，读屏不会念。
+
+在普通容器上写 `click`、`tap`、`long_press`、`drag_*`、`swipe`、`pinch_*` 或 `key_down` handler 时，如果节点没有非 `group` 的角色、没有名称、没有 `focusable: true` 加 `on click`，编译器会给出警告。
+
+### `transition.*`
+
+每个成员让同一节点的对应属性在挂载后值变化时缓动过去。成员有 `transition.translate`、`transition.scale`、`transition.rotation`、`transition.opacity`、`transition.background`、`transition.color`、`transition.corner_radius`、`transition.width` 和 `transition.height`。每个成员的值是一个 `Transition`：
+
+| 字段 | 类型 | 默认值 |
+| --- | --- | --- |
+| `duration` | `Duration` | `200ms` |
+| `delay` | `Duration` | `0ms` |
+| `easing` | `Easing` | `Easing::ease_out`（还有 `linear`、`ease_in_out`、`out_back`、`out_bounce`、`cubic_bezier(..)`、`spring(stiffness, damping, mass)` 等） |
+| `reduced` | `ReducedMotion` | `ReducedMotion::instant`：系统要求减少动态效果时直接跳到终值 |
+
+```vs
+Stack {
+    width: 120dp
+    height: 120dp
+    corner_radius: if lit { 60dp } else { 12dp }
+    background: if lit { #f08c00 } else { #3b6cf0 }
+    transition.background: Transition { duration: 400ms }
+    transition.corner_radius: Transition { duration: 400ms, easing: Easing::out_back }
+}
+```
+
+`width`/`height` 只在固定尺寸之间做动画，而且每帧都会重新布局；其余成员的动画不触发布局。
+
+### 标准事件
+
+节点声明了某个 handler，才会参与对应的输入。路由事件按 capture → target → bubble 的顺序分派，handler 里可以调用 `e.stop_propagation()` 或 `e.prevent_default()`。
+
+| 事件 | Payload | 路由 | 触发时机 |
+| --- | --- | --- | --- |
+| `click` | `ClickEvent` | 是 | 轻点，或在焦点节点上按 Enter/Space，或辅助技术的点击 |
+| `tap`、`double_tap` | `TapEvent` | 是 | 只来自指针；节点同时有 `double_tap` 时，`tap` 会等过双击时间再触发 |
+| `long_press` | `LongPressEvent` | 是 | 按住 500 ms |
+| `drag_start`、`drag_move`、`drag_end` | `DragEvent` | 是 | 移动超过阈值后开始的平移 |
+| `swipe` | `SwipeEvent` | 是 | 以 400 dp/s 以上的速度松手的拖动 |
+| `pinch_start`、`pinch_move`、`pinch_end` | `PinchEvent` | 是 | 双指、触控板捏合或旋转，或按住 Control 转动滚轮 |
+| `pointer_down`、`pointer_move`、`pointer_up` | `PointerEvent` | 是 | 原始指针样本 |
+| `hover_enter`、`hover_leave` | `HoverEvent` | 否 | 只来自鼠标；别让任何功能只靠 hover 才能用 |
+| `key_down`、`key_up` | `KeyEvent` | 是，沿焦点链 | 按键按下和抬起 |
+| `link` | `LinkEvent` | 是 | 节点或其下文字里的链接被激活 |
+| `drop`、`drop_enter`、`drop_leave` | `DropEvent` | 是 | 放置目标收到数据 |
+| `drop_end` | `DropEnd` | 是 | 拖放源的这次拖动结束，放下或放回 |
+| `animation_end` | `AnimationEnd` | 否 | 通过节点引用发起的动画结束 |
+
+各 Payload 的字段：
+
+- `ClickEvent { position: Option<Point>, modifiers }`：键盘和辅助技术激活时 `position` 为 `None`。
+- `TapEvent`、`LongPressEvent` 和 `HoverEvent` 都是 `{ position, pointer_kind }`。
+- `PointerEvent { position, button, buttons, pointer_kind, modifiers }`。
+- `DragEvent { position, delta, total, velocity }`。
+- `SwipeEvent { direction, position, velocity }`。
+- `PinchEvent { position, scale, rotation, scale_delta, rotation_delta, pan }`。
+- `KeyEvent { key, repeat, modifiers }`。
+- `LinkEvent { url }`。
+- `DropEvent { position, kind, text, files, operation }` 和 `DropEnd { operation }`。
+- `AnimationEnd { target, finished }`。
+
+位置都是节点局部坐标，单位 dp。
+
+::: warning 规划中
+Schema 里已经声明了 `pointer_cancel`（`PointerEvent`）、`scroll`（`ScrollEvent`）、`focus` 和 `blur`（`FocusEvent`），但运行时还不投递它们。为它们写 handler 会编译失败，报错说运行时还不投递这类事件。在此之前，用滚动视口的 `scroll_changed` 代替 `scroll`。
+:::
+
+### 状态选择器
+
+style 用 `when` 根据这些选择器切换外观。每个 widget 只支持符合自身性质的那些。
+
+| 选择器 | 为真的条件 |
+| --- | --- |
+| `hover`、`pressed` | 指针悬停在节点上 / 主键在节点上按住 |
+| `focused`、`focus_visible` | 节点持有焦点 / 焦点由键盘或辅助技术移入 |
+| `disabled` | `enabled: false` |
+| `checked`、`selected`、`expanded`、`invalid` | widget 自身的状态（`Toggle`/`CheckBox`、选中的页签或选项、`Disclosure`、`TextInput`） |
+| `dragging`、`drop_over` | 节点正被拖动 / 它能接收的拖放数据正悬在它上方 |
+
+## 布局
+
+### Row
+
+沿行内方向从起点到终点排列子节点。默认 `fit` × `fit`。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `gap` | `MixedLength` | `0dp` | 相邻子节点的间距 |
+| `justify` | `Justify` | `Justify::start` | 主轴方向的 `start`、`center` 或 `end` |
+| `align` | `Align` | `Align::start` | 交叉轴方向的 `start`、`center`、`end` 或 `stretch` |
+
+**事件：**`reordered(ReorderEvent { from, to })`，处理它就让这一行成为可重排列表。**子节点：**任意个。
+
+```vs
+Row {
+    width: fill
+    gap: 8dp
+    align: center
+    Text("Volume") { width: 72dp }
+    Slider { width: fill; semantics.label: "Volume"; bind value <=> volume }
+}
+```
+
+### Column
+
+和 `Row` 一样，只是沿块方向（从上到下）排列：`gap`、`justify`、`align`，以及 `reordered` 事件。默认 `fit` × `fit`。**子节点：**任意个。
+
+```vs
+Column {
+    width: fill
+    on reordered(e) {
+        let chore = chores.remove(e.from as I64)
+        chores.insert(e.to as I64, chore)
+    }
+    for chore in chores key chore {
+        Row {
+            width: fill
+            Text(chore) { width: fill }
+            ReorderHandle { width: 40dp; height: 40dp; semantics.label: "Move " + chore }
+        }
+    }
+}
+```
+
+### Flex
+
+主轴方向由值决定的 flex 容器，所以同一个容器既能排成行，也能排成列。它接受 `gap`、`justify`、`align`，另有：
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `axis` | `Axis` | `Axis::row` | `row` 或 `column` |
+
+**子节点：**任意个。
+
+```vs
+Flex {
+    axis: if column { Axis::column } else { Axis::row }
+    gap: spacing * 1dp
+    Text("A")
+    Text("B")
+}
+```
+
+### Wrap
+
+沿一行排列子节点，下一个放不下时另起一行，适合标签和 chip。默认 `fill` × `fit`。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `gap` | `MixedLength` | `0dp` | 同一行内相邻子节点的间距 |
+| `row_gap` | `MixedLength` | `0dp` | 行与行之间的间距 |
+| `justify` | `Justify` | `Justify::start` | 分配每行剩下的宽度 |
+| `align` | `Align` | `Align::start` | 子节点在所在行内的位置 |
+
+**子节点：**任意个；宽度为 `fill` 的子节点独占一行。
+
+```vs
+Wrap {
+    width: fill
+    gap: 8dp
+    row_gap: 8dp
+    for name in cuisines() key name {
+        Chip { label: name }
+    }
+}
+```
+
+### Grid
+
+轨道网格。默认 `fill` × `fill`，想让网格高度随行而定，就写 `height: Sizing::fit`。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `columns` | `List<Track>` | `[]` | `Track::fixed(v)`、`Track::fr(n)`、`Track::auto`、`Track::minmax(min, max)`、`Track::fit_content(v)`；用 `tracks(n, t)` 重复一个轨道 |
+| `rows` | `List<Track>` | `[]` | |
+| `auto_rows` | `Track` | `Track::auto` | 隐式行使用的轨道 |
+| `column_gap` | `MixedLength` | `0dp` | |
+| `row_gap` | `MixedLength` | `0dp` | |
+| `align_items` | `GridAlign` | `GridAlign::stretch` | `stretch`、`start`、`center` 或 `end` |
+| `areas` | `List<String>` | `[]` | 每个字符串是一行，名字用空白分隔，`.` 表示空单元格；必须是常量 |
+| `adaptive_columns` | `Option<AdaptiveColumns>` | `Option::None` | 放得下几列就排几列，每列至少 `min` 宽；会覆盖 `columns` |
+
+**子节点：**任意个。行列号从 0 开始；没有指定位置的子节点按行优先依次填进空位。
+
+`Grid` 的每个子节点还可以写：
+
+| 子节点属性 | 类型 | 默认值 |
+| --- | --- | --- |
+| `grid.column` | `Option<U16>` | `Option::None` |
+| `grid.row` | `Option<U16>` | `Option::None` |
+| `grid.column_span` | `U16` | `1` |
+| `grid.row_span` | `U16` | `1` |
+| `grid.area` | `Option<String>` | `Option::None`：`areas` 中的一个名字，编译期解析 |
+
+```vs
+Grid {
+    width: fill
+    height: Sizing::fit
+    columns: [Track::fixed(120dp), Track::fr(1.0), Track::fr(2.0)]
+    auto_rows: Track::fixed(52dp)
+    column_gap: 8dp
+    row_gap: 8dp
+    Text("120dp")
+    Text("1fr")
+    Text("2fr")
+    Text("spans two columns") { grid.column_span: 2 }
+}
+```
+
+### Stack
+
+把子节点叠放在同一个盒子里，盒子和最大的子节点一样大。默认 `fit` × `fit`。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `content_align` | `Alignment2D` | `Alignment2D::top_start` | `top_start`、`top`、`top_end`、`start`、`center`、`end`、`bottom_start`、`bottom`、`bottom_end` |
+
+**子节点：**任意个。每个子节点还可以写：
+
+| 子节点属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `stack.align` | `Option<Alignment2D>` | `Option::None` | 单独覆盖这个子节点的 `content_align` |
+| `stack.layer` | `I32` | `0` | 绘制顺序，从低到高；阅读顺序和焦点顺序仍按源码 |
+
+`Island`、`DragPreview`、`ReorderHandle`、`NavigationStack`、`Modal`、`Sheet` 和 `Toast` 的子节点同样可以写 `stack.*`。
+
+```vs
+Stack {
+    Avatar { name: "Alan Turing"; width: 56dp; height: 56dp }
+    Badge { count: Option::Some(7); stack.align: Option::Some(Alignment2D::top_end) }
+}
+```
+
+### Absolute
+
+按到内容盒各边的距离摆放每个子节点，子节点不影响容器的尺寸。默认 `fill` × `fill`。
+
+**子节点：**任意个。每个子节点还可以写：
+
+| 子节点属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `absolute.top`、`absolute.bottom` | `Option<MixedLength>` | `Option::None` | `%` 相对内容盒高度 |
+| `absolute.start`、`absolute.end` | `Option<MixedLength>` | `Option::None` | `%` 相对内容盒宽度；两边随布局方向变化 |
+
+`fit` 的子节点如果在某个轴上两端都给了距离，就在两端之间拉伸；两端都没给的，贴着顶部起点放。每帧都在动的东西用 `translate`，别逐帧改这些距离。
+
+```vs
+Absolute {
+    width: fill
+    height: 180dp
+    Text("top start") { absolute.top: Option::Some(12dp); absolute.start: Option::Some(12dp) }
+    Text("bottom, 30% in") { absolute.bottom: Option::Some(12dp); absolute.start: Option::Some(30%) }
+}
+```
+
+### AdaptiveScope
+
+一个纵向容器，按自己的宽度为子树设定 `env.size_class`，让面板适配它实际拿到的空间，而不是整个窗口。它接受 `gap`、`justify`、`align`，另有：
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `basis` | `Option<MixedLength>` | `Option::None` | 按这个常量 `dp` 宽度分类，而不是按传进来的宽度 |
+| `layout_direction` | `Option<LayoutDirection>` | `Option::None` | 为子树设 `ltr` 或 `rtl`；`None` 沿用父级方向 |
+
+**子节点：**任意个。宽度变了但 size class 没变时，子树不会重建。
+
+```vs
+AdaptiveScope {
+    width: fill
+    gap: 10dp
+    layout_direction: if rtl { Option::Some(LayoutDirection::rtl) } else { Option::None }
+    Row { width: fill; Text("Start"); Text("End") }
+}
+```
+
+### SafeArea
+
+一个纵向容器，系统安全区（刘海、状态栏、Home 指示条）伸进它的盒子多深，就自动加多少内边距。它接受 `gap`、`justify`、`align`。内边距由运行时决定，所以给它写 `padding` 会报错，要内边距就加在它的内容上。嵌套的区域只加一次内边距。**子节点：**任意个。
+
+### KeyboardAvoiding
+
+一个纵向容器，软键盘遮住它的盒子多少，就自动加多少内边距。其余和 `SafeArea` 相同。**子节点：**任意个。
+
+```vs
+SafeArea {
+    width: fill
+    height: fill
+    KeyboardAvoiding {
+        width: fill
+        height: fill
+        TextInput { width: fill; placeholder: "Message"; bind value <=> draft }
+    }
+}
+```
+
+### BlurView
+
+一个玻璃纵向容器：和 `Column` 一样有 `gap`、`justify`、`align`，但 `backdrop` 默认就是标准玻璃 `Backdrop {}`。**子节点：**任意个。
+
+```vs
+BlurView {
+    width: 220dp
+    padding: 16dp
+    corner_radius: 22dp
+    backdrop: Backdrop { blur: 24dp, tint: #ffffff50 }
+    Text("Frosted") { font_weight: FontWeight::bold; color: #ffffff }
+}
+```
+
+### Fragment
+
+不生成节点的分组：它的子节点直接并入父节点的 slot。它不接受任何属性或事件。它也不算父节点，所以子节点照样可以用外层真实父节点提供的 `grid.*`、`stack.*` 或 `absolute.*`。组件视图需要产出多个节点时很好用。**子节点：**任意个。
+
+```vs
+view {
+    Fragment {
+        Text(tr(day_key(day))) { font_weight: FontWeight::medium }
+        for c in planned_courses() key c {
+            MealCell { course: c }
+        }
+    }
+}
+```
+
+### Island
+
+在 Web 目标把页面分给 DOM 和 GPU 渲染器时，标出一个交给 GPU 渲染器绘制的组件。在其他目标上，它就是包着这一个子节点的 `Stack`，接受 `content_align` 和 `stack.*`。**子节点：**至多一个：本文件中声明的某个组件的节点。Island 不能嵌套。见 [Web](/zh/guide/web)。
+
+```vs
+Island {
+    width: 200dp
+    height: 100dp
+    Chart { title: name; on picked(e) { last = e.at } }
+}
+```
+
+## 滚动与列表
+
+### Scroll
+
+单个子节点的视口，总是裁剪。默认 `fill` × `fill`。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `axis` | `Axis` | `Axis::column` | 滚动轴 |
+| `across` | `Bool` | `false` | 另一个轴也能滚动；必须是常量 |
+| `scroll_bars` | `Bool` | `true` | 必须是常量 |
+| `tail` | `Bool` | `false` | 从末端开始，停在末端时跟随内容增长，像日志或聊天那样 |
+| `refreshing` | `Bool` | `false` | 下拉刷新是否还在进行 |
+| `snap` | `Snap` | —（不吸附） | `start`、`center`、`end` 或 `pages`；吸附到内容节点的各个子节点 |
+| `snap_inset` | `MixedLength` | `0dp` | 常量 `dp`，项停靠时距视口边缘的距离 |
+| `page_dots` | `Bool` | `false` | 叠一排页点，显示并切换停靠的项 |
+
+**事件：**
+
+- `scroll_changed(ScrollChanged { offset, viewport, content })` 在布局之后投递，每帧至多一次。
+- 声明 `refresh` 即开启下拉刷新。
+- `snap_changed(SelectionChanged)` 报告视口停靠的项的序号。
+- `reordered(ReorderEvent)` 让其中的行可以重排。
+
+**子节点：**至多一个。具名的 Scroll 可以调用 `scroll_to(offset, smooth)` 和 `scroll_by(delta, smooth)`，任何具名节点都可以调用 `scroll_into_view(smooth)`。
+
+```vs
+node list: Scroll {
+    width: fill
+    height: 240dp
+    refreshing: refreshing
+    on refresh { refresh() }
+    on scroll_changed(e) { viewport = (e.viewport.height / 1dp) as I64 }
+    Column {
+        width: fill
+        for name in names key name {
+            Text(name)
+        }
+    }
+}
+```
+
+### VirtualList
+
+只挂载视口内和两侧少量行的滚动列表，离开窗口的行会被复用。默认 `fill` × `fill`。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `axis` | `Axis` | `Axis::column` | |
+| `estimated_extent` | `MixedLength` | `30dp` | 行测量前假定的尺寸；不能用 `%` |
+| `overscan` | `U32` | `4` | 视口之外额外挂载的行数；必须是常量 |
+| `across`、`scroll_bars`、`tail` | `Bool` | `false`、`true`、`false` | 同 `Scroll` |
+| `refreshing` | `Bool` | `false` | 同 `Scroll` |
+| `snap`、`snap_inset`、`page_dots` | `Snap`、`MixedLength`、`Bool` | —、`0dp`、`false` | 同 `Scroll`，吸附的项就是行 |
+| `pages` | `Bool` | `false` | 每行恰好一个视口长，列表就成了翻页器 |
+| `columns` | `U16` | —（单列） | 把行排进这么多条 |
+| `min_column` | `MixedLength` | — | 按这个最小宽度放得下几条就排几条 |
+| `masonry` | `Bool` | `false` | 每项放到当前最短那一条的末尾（瀑布流） |
+| `gap`、`column_gap` | `MixedLength` | `0dp` | 项与项的间距 / 条与条的间距 |
+
+**事件：**
+
+- `visible_range_changed(VisibleRange { first, last, count })`。
+- `refresh`。
+- `snap_changed(SelectionChanged)`。
+- `reordered(ReorderEvent)`。
+
+**子节点：**恰好一个 `for … key …`，作为行模板。缺少 `key`、多出一个 `for`，或者有其他子节点，编译器都会拒绝。每个行根节点还可以写：
+
+| 行属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `list.full_line` | `Bool` | `false` | 横跨所有条，像网格里的横幅 |
+
+行根节点写 `sticky: true`（按每项求值）就成了吸顶的分组标题。具名列表可以调用 `scroll_to_index(i, smooth)` 和 `scroll_to_key(key, smooth)`，滚到从未挂载过的行也可以。行被回收时，它的局部 `state` 会丢掉，所以需要长期保留的数据放在 model 里。
+
+```vs
+node list: VirtualList {
+    width: fill
+    height: fill
+    estimated_extent: 52dp
+    semantics.label: "People"
+    on visible_range_changed(e) { first = e.first; last = e.last }
+    for i in all key i {
+        Row {
+            width: fill
+            padding: EdgeInsets { start: 16dp, end: 16dp, top: 8dp, bottom: 8dp }
+            Text(row_name(i))
+        }
+    }
+}
+```
+
+### ReorderHandle
+
+可重排列表中某一行的把手。可重排列表是处理了 `reordered` 的 `Row`、`Column`、`Scroll` 或 `VirtualList`。拖动把手会提起所在的行，其他行随之让位。它是一个 `Stack`（接受 `content_align` 和 `stack.*`），可获得焦点，角色为 `button`，光标为 `grab`。用键盘时，Space 提起，方向键移动，Space 放下。列表的 `reordered` 事件报告这次移动，由你的 handler 搬动数据。**子节点：**任意个。示例见上面的 `Column`。
+
+### DragPreview
+
+拖放源的预览，写成带 `drag` 的节点的直接子节点。平时隐藏，拖动开始后跟随指针。它是一个 `Stack`，接受 `content_align` 和 `stack.*`。**子节点：**任意个。
+
+```vs
+Row {
+    focusable: true
+    semantics.role: Role::button
+    semantics.label: name
+    drag: Option::Some(name)
+    drag_kind: "fruit"
+    Text(name)
+    DragPreview {
+        Row { padding: 8dp; corner_radius: 20dp; background: tint(hue); Text(name) }
+    }
+}
+```
+
+### SwipeRow
+
+可以滑开露出操作的列表行。第一个不是 `SwipeActions` 的子节点是内容，`SwipeActions` 子节点在各自那一边下面等着。纵向拖动仍然滚动列表，同一时刻只有一行是打开的。默认裁剪。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `full_swipe` | `FullSwipe` | `FullSwipe::trailing` | 哪些边可以整行滑过去：`none`、`leading`、`trailing` 或 `both` |
+
+**事件：**`full_swiped(FullSwipeEvent { edge })`。**子节点：**任意个：内容，加上每边至多一个 `SwipeActions`。
+
+### SwipeActions
+
+`SwipeRow` 某一边的操作面板，是一个接受 `gap`、`justify`、`align` 的行。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `edge` | `SwipeEdge` | `SwipeEdge::trailing` | `leading` 或 `trailing` |
+
+**子节点：**任意个。
+
+```vs
+SwipeRow {
+    width: fill
+    on full_swiped { mails.retain(|m| m != mail) }
+    Row { width: fill; padding: 12dp; Text(mail.subject) }
+    SwipeActions {
+        edge: SwipeEdge::trailing
+        Button("Archive") { width: 86dp; height: fill; background: #3b6cf0; color: #ffffff }
+    }
+}
+```
+
+### InteractiveViewer
+
+可以用拖动、捏合、滚轮或按键来平移和缩放内容的查看器。内容按缩放 1 布局一次并居中，此后的平移和缩放只改变它的变换。它是交互 widget，默认裁剪。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `min_scale` | `F32` | `1.0` | |
+| `max_scale` | `F32` | `4.0` | |
+| `pan_margin` | `MixedLength` | `0dp` | 允许内容越过边界的距离 |
+| `double_tap` | `Option<F32>` | `2.5` | 双击时缩放到的倍数；`Option::None` 关闭双击 |
+
+**事件：**`zoom_changed(ZoomChanged { scale, pan })`。**子节点：**至多一个。具名的查看器可以调用 `zoom_to(scale, smooth)` 和 `zoom_by(factor, smooth)`。
+
+```vs
+InteractiveViewer {
+    width: fill
+    height: 340dp
+    max_scale: 6.0
+    semantics.label: "A landscape at dusk"
+    Image(asset("photos/landscape.png")) { width: 640dp; height: 400dp }
+}
+```
+
+## 文本
+
+### 文本样式属性
+
+`Text`、`LinkLabel`、`Button`、`TextInput`、`NumberField`、`Chip`、`Badge` 和 `Avatar` 都接受这些属性。除 `selectable` 和 `locale` 外，其余都可以由 style 设置。见[文本](/zh/guide/text)。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `font_size` | `MixedLength` | `1em`（继承） | `%` 和 `em` 相对父节点字号；根字号是 `theme.typography.base_size` |
+| `font_weight` | `FontWeight` | `FontWeight::regular` | `thin`、`light`、`regular`、`medium`、`semibold`、`bold`、`heavy` |
+| `font_style` | `FontStyle` | `FontStyle::normal` | `normal` 或 `italic` |
+| `font_family` | `Option<FontFamily>` | Theme 的字体族 | `system_ui`、`serif`、`monospace`、`named("…")` |
+| `line_height` | `Option<MixedLength>` | 字体度量 | |
+| `color` | `Color` | `theme.colors.foreground` | |
+| `text_shadow` | `List<TextShadow>` | `[]` | `TextShadow { x, y: 1dp, blur: 2dp, color, inset }` |
+| `soft_wrap` | `Bool` | `false` | 按盒子宽度换行 |
+| `max_lines` | `Option<U32>` | `Option::None` | |
+| `overflow` | `TextOverflow` | `TextOverflow::clip` | `ellipsis` 需要设了 `max_lines` 或不换行 |
+| `align` | `TextAlign` | `TextAlign::start` | `start`、`center` 或 `end` |
+| `selectable` | `Bool` | `false` | 让 `Text` 可以被选中和复制 |
+| `locale` | `Option<Locale>` | `env.locale` | |
+
+`TextInput` 不接受 `max_lines` 和 `overflow`。
+
+### Text
+
+显示一段文字，或由多个片段组成的富文本。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `text` | `String` | `""` | **主属性**，可本地化 |
+| `spans` | `List<Span>` | `[]` | 非空时取代 `text`，每个片段有自己的样式 |
+| `selectable` | `Bool` | `false` | 可以选中和复制，但不能输入 |
+
+`Span` 有 `text`，以及可选的 `color`、`background`、`font_weight`、`font_style`、`font_family`、`font_size`、`raise`，还有开关 `underline` 和 `strikethrough`。它的 `link: Option<String>` 让片段成为链接：链接可获得焦点，激活时触发 `link`，带 `LinkEvent { url }`。没有 handler 调用 `prevent_default()` 时，由系统打开这个 URL。**子节点：**无。
+
+```vs
+Text {
+    width: fill
+    soft_wrap: true
+    on link(e) { opened = e.url; e.prevent_default() }
+    spans: [
+        Span { text: "Read the " },
+        Span { text: "layout guide", link: Option::Some("app://layout"), underline: true },
+        Span { text: ".", font_weight: Option::Some(FontWeight::bold) },
+    ]
+}
+```
+
+### LinkLabel
+
+整段文字就是一个链接。它可获得焦点，点击或按 Enter 激活。没有 `on link` handler 时，由系统打开 `url`。没设 `color` 时显示为链接蓝。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `text` | `String` | `""` | **主属性**，可本地化 |
+| `url` | `String` | `""` | 为空时就是普通文字 |
+
+**子节点：**无。
+
+```vs
+LinkLabel("Open the Viso repository") { url: "https://github.com/visoui/viso" }
+```
+
+## 输入
+
+所有交互 widget 默认可获得焦点，遵循 `enabled`，焦点在它上面时按 Space 或 Enter 等同于点击。
+
+### Button
+
+按钮。接受文本样式属性和 `padding`。**事件：**`click`，来自标准事件。**子节点：**无。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `text` | `String` | `""` | **主属性**，可本地化 |
+
+```vs
+Button("Save") {
+    styles: [Filled]
+    access_key: "s"
+    enabled: !saving
+    on click { save() }
+}
+```
+
+### TextInput
+
+单行或多行文本框，自带平台惯例的编辑、选择、撤销、输入法和编辑菜单。接受文本样式属性和 `padding`。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `value` | `String` | `""` | **双向** |
+| `placeholder` | `String` | `""` | 可本地化；文本框为空时显示 |
+| `secure` | `Bool` | `false` | 密码输入：显示圆点，不能复制，没有撤销历史 |
+| `multiline` | `Bool` | `false` | 文字会换行，Enter 插入换行符 |
+| `input` | `InputKind` | `InputKind::text` | `text`、`digits`、`integer`、`decimal`、`phone`、`email`、`url`、`search`；决定软键盘，并过滤输入的内容 |
+| `max_length` | `Option<U32>` | `Option::None` | 按字符计数 |
+| `invalid` | `Bool` | `false` | 在无障碍层面标为无效，并开启 `when invalid` |
+
+**事件：**`changed(TextChanged { value })`；`submitted` 在按 Enter 时触发，`multiline` 时是加速键加 Enter。**子节点：**无。
+
+```vs
+TextInput {
+    width: fill
+    input: InputKind::email
+    placeholder: "name@example.com"
+    invalid: email_bad
+    semantics.label: "Email"
+    bind value <=> email
+    on submitted { next.focus() }
+}
+```
+
+### NumberField
+
+存放一个限定范围内的数的输入框。没有焦点时，在上面横向拖动可以刮动数值。有焦点时，Up/Down 增减一步，Enter 把文字落定为范围和精度内的数。接受文本样式属性。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `value` | `F64` | `0.0` | **双向** |
+| `min`、`max` | `Option<F64>` | `Option::None` | |
+| `step` | `F64` | `1.0` | |
+| `precision` | `Option<U8>` | `Option::None` | 显示的小数位数；没给时取 `step` 的小数位数 |
+
+**事件：**`changed(NumberChanged { value })`。**子节点：**无。
+
+```vs
+NumberField {
+    width: 140dp
+    min: Option::Some(0.0)
+    max: Option::Some(10.0)
+    step: 0.1
+    semantics.label: "Width"
+    bind value <=> width
+}
+```
+
+### Toggle
+
+开关，画在标签前面。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `checked` | `Bool` | `false` | **双向** |
+| `label` | `String` | `""` | **主属性**，可本地化；同时也是可访问名称 |
+
+**事件：**`changed(ToggleChanged { value })`。**子节点：**无。
+
+```vs
+Toggle("Airplane mode") {
+    bind checked <=> airplane
+    on changed(e) { if e.value { wifi = false } }
+}
+```
+
+### CheckBox
+
+复选框，画在标签前面。属性和事件都与 `Toggle` 相同。
+
+```vs
+CheckBox("Email") { bind checked <=> email }
+```
+
+### Chip
+
+紧凑的纸片。给它 `selected` 就成了可以切换的筛选纸片；给它 `removable` 就会带一个删除叉。两样都没给时，它的行为和按钮一样。接受文本样式属性。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `selected` | `Bool` | 不可选中 | **双向**；写了它，纸片就能切换，角色为 `check_box` |
+| `removable` | `Bool` | `false` | 在末端画一个叉 |
+| `label` | `String` | `""` | 可本地化 |
+
+**事件：**
+
+- `changed(ToggleChanged)` 报告取反后的值。
+- 点击叉，或在纸片有焦点时按 Delete/Backspace，触发 `removed`。
+- 不可选中的纸片触发 `click`。
+
+**子节点：**无。
+
+```vs
+Chip {
+    label: name
+    selected: picked.contains(name)
+    on changed(e) { toggle(name, e.value) }
+}
+```
+
+### Stepper
+
+用减号和加号按钮步进一个数，按住会连续步进。默认尺寸 96 × 32 dp。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `value` | `F64` | `0.0` | **双向** |
+| `min`、`max` | `Option<F64>` | `Option::None` | |
+| `step` | `F64` | `1.0` | |
+| `wrap` | `Bool` | `false` | 越过一端时绕到另一端；需要两端都有界 |
+| `tint` | `Option<Color>` | 文字色 | 可样式化 |
+| `label` | `String` | `""` | 可本地化；即可访问名称 |
+
+**事件：**`changed(NumberChanged)`。**子节点：**无。
+
+```vs
+Stepper {
+    min: Option::Some(1.0)
+    max: Option::Some(8.0)
+    label: "Guests"
+    bind value <=> guests
+}
+```
+
+### Slider
+
+在一个范围内取值的滑块，可以拖动、点轨道，或者用方向键、Page Up/Down、Home/End 调节。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `value` | `F32` | `0.0` | **双向** |
+| `min`、`max` | `F32` | `0.0`、`1.0` | |
+| `step` | `Option<F32>` | `Option::None` | 把值吸附到网格上 |
+| `origin` | `Option<F32>` | `Option::None` | 填充的起点；双击回到这里 |
+| `marks` | `Bool` | `false` | 每一步画一个刻度 |
+| `axis` | `Axis` | `Axis::row` | `column` 时竖立，向上增长 |
+| `tint` | `Option<Color>` | `Option::None` | 可样式化；填充色 |
+
+**事件：**`changed(SliderChanged { value })`。**子节点：**无。
+
+```vs
+Slider {
+    width: fill
+    min: 1.0
+    max: 5.0
+    step: Option::Some(1.0)
+    marks: true
+    semantics.label: "Rating"
+    bind value <=> rating
+}
+```
+
+### Knob
+
+画成旋钮的滑块，向上或向右拖动来转。属性同 `Slider`，只是没有 `marks` 和 `axis`。默认尺寸 40 × 40 dp。**事件：**`changed(SliderChanged)`。**子节点：**无。
+
+```vs
+Knob { width: 56dp; height: 56dp; semantics.label: "Gain"; bind value <=> gain }
+```
+
+### ComboBox
+
+文本框加一个随输入过滤的选项列表。封闭集合只接受列表里的选项；开了 `free_text` 就接受任意文字。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `value` | `String` | `""` | **双向**；所选项的标签 |
+| `options` | `List<String>` | `[]` | |
+| `free_text` | `Bool` | `false` | 按 Enter 或焦点离开时接受任意文字 |
+| `placeholder` | `String` | `""` | 可本地化 |
+| `empty_text` | `String` | `"No matches"` | 可本地化 |
+| `label` | `String` | `""` | 可本地化；文本框的名称 |
+
+**事件：**`changed(TextChanged)`。**子节点：**无，各部分由框架自己搭建。
+
+```vs
+ComboBox {
+    width: 260dp
+    label: "Fruit"
+    placeholder: "Pick a fruit"
+    options: fruits()
+    bind value <=> fruit
+}
+```
+
+### SearchField
+
+带放大镜、清除按钮和建议列表的搜索框。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `value` | `String` | `""` | **双向**；查询内容 |
+| `suggestions` | `List<String>` | `[]` | 最多显示 8 条 |
+| `debounce` | `Duration` | `0ms` | 输入停顿多久才报告查询 |
+| `placeholder` | `String` | `"Search"` | 可本地化 |
+| `label` | `String` | `""` | 可本地化 |
+
+**事件：**`changed(TextChanged)`；`submitted` 在按 Enter 或选用某条建议时触发。**子节点：**无。
+
+```vs
+SearchField {
+    width: 360dp
+    label: "Search languages"
+    debounce: 150ms
+    suggestions: matching(query)
+    bind value <=> query
+    on submitted { searched = query }
+}
+```
+
+### ColorPicker
+
+饱和度/明度方块，加色相条、不透明度条和十六进制输入框。没设 `width` 时宽 232 dp。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `value` | `Color` | `#417ed9` | **双向** |
+| `alpha` | `Bool` | `true` | `false` 时颜色保持不透明，并隐藏不透明度条 |
+| `wheel` | `Bool` | `false` | 用色相环围住方块 |
+| `label` | `String` | `""` | 可本地化；这一组控件的名称 |
+
+**事件：**`changed(ColorChanged { value })`。**子节点：**无。
+
+```vs
+ColorPicker { label: "Paint"; wheel: true; alpha: false; bind value <=> paint }
+```
+
+### RadioGroup
+
+一个纵向容器，每个直接子节点是一个选项。纯文字的选项前会画一个圆圈；带子节点的选项自己绘制外观，比如用 `when selected`。整组只占一个 Tab 停靠点，用方向键切换选中项。接受 `gap`、`justify`、`align`。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `selected` | `U32` | `0` | **双向**；选中的子节点序号 |
+
+**事件：**`selected_changed(SelectionChanged)`。**子节点：**任意个。
+
+```vs
+RadioGroup {
+    gap: 10dp
+    semantics.label: "Size"
+    bind selected <=> size
+    Text("Small")
+    Text("Medium")
+    Text("Large")
+}
+```
+
+### SegmentedControl
+
+一行带滑块的分段，纯文字的段平分宽度。和 `RadioGroup` 一样只占一个 Tab 停靠点。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `selected` | `U32` | `0` | **双向** |
+| `tint` | `Option<Color>` | 文字色 | 可样式化；轨道、滑块和分隔线的颜色 |
+
+**事件：**`selected_changed(SelectionChanged)`。**子节点：**任意个，每个是一段。
+
+```vs
+SegmentedControl {
+    width: 260dp
+    semantics.label: "Calendar view"
+    bind selected <=> view_at
+    for name in views() key name {
+        Text(name)
+    }
+}
+```
+
+## 媒体
+
+资源用 `asset("…")` 引用，编译器会检查它在项目的 `assets/` 目录里确实存在。见[资源](/zh/guide/assets)。
+
+`ImageFit` 有 `contain`、`cover`、`fill` 和 `tile`。媒体 widget 的 `tint` 与像素相乘，所以白色图标会变成 tint 的颜色。
+
+### Image
+
+位图。动画 GIF、APNG、WebP 和 AVIF 会自动播放。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `source` | `ImageAsset` | —（不绘制） | **主属性** |
+| `url` | `String` | `""` | 非空时代替 `source`，由应用的图片加载器取回 |
+| `fit` | `ImageFit` | `ImageFit::contain` | 可样式化 |
+| `tint` | `Option<Color>` | `Option::None` | 可样式化 |
+| `animate` | `Bool` | `true` | `false` 时停在第一帧 |
+
+**事件：**图片画出来后投递 `loaded(SizeDp)`；读不到或无法解码时触发 `failed`。**子节点：**无。
+
+```vs
+Image(asset("photos/landscape.png")) {
+    width: fill
+    height: 240dp
+    corner_radius: 16dp
+    fit: ImageFit::cover
+    semantics.label: "A landscape at dusk"
+}
+```
+
+### Svg
+
+矢量图。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `source` | `SvgAsset` | — | **主属性** |
+| `fit` | `ImageFit` | `ImageFit::contain` | 可样式化 |
+| `tint` | `Option<Color>` | `Option::None` | 可样式化；给单色图标重新着色 |
+
+**事件：**`loaded(SizeDp)`、`failed`。**子节点：**无。
+
+```vs
+Svg(asset("icons/bell.svg")) {
+    width: 22dp
+    height: 22dp
+    tint: Option::Some(theme.colors.foreground)
+    semantics.label: "Notifications"
+}
+```
+
+### Video
+
+用平台自带的播放器播放视频，来源可以是资源、文件、`https://` 地址或 HLS 播放列表。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `source` | `Option<VideoAsset>` | `Option::None` | **主属性** |
+| `url` | `String` | `""` | 非空时改为播放它 |
+| `fit` | `ImageFit` | `ImageFit::contain` | 可样式化 |
+| `tint` | `Option<Color>` | `Option::None` | 可样式化 |
+| `playing` | `Bool` | `false` | **双向**；播放到末尾时写回 |
+| `looping` | `Bool` | `false` | |
+| `muted` | `Bool` | `false` | |
+| `volume` | `F32` | `1.0` | 0 到 1 |
+| `rate` | `F32` | `1.0` | 播放速度 |
+| `controls` | `Bool` | `false` | 叠加框架自带的控制条 |
+| `fullscreen` | `Bool` | `false` | **双向** |
+
+**事件：**
+
+- `playing_changed(Bool)`。
+- `fullscreen_changed(Bool)`。
+- `progress(VideoProgress { position, duration, playing, waiting })`。
+- `ended`。
+- `loaded(SizeDp)`。
+- `failed`。
+
+**子节点：**无。
+
+```vs
+Video(asset("clip.mp4")) {
+    width: fill
+    height: 320dp
+    controls: true
+    looping: looping
+    bind playing <=> playing
+    semantics.label: "A test pattern with a tone"
+}
+```
+
+### CameraView
+
+摄像头的实时画面。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `facing` | `Option<CameraFacing>` | `Option::None`（平台默认的摄像头） | `front`、`back` 或 `external` |
+| `device` | `String` | `""` | 平台给的摄像头 ID，优先于 `facing` |
+| `fit` | `ImageFit` | `ImageFit::cover` | 可样式化 |
+| `tint` | `Option<Color>` | `Option::None` | 可样式化 |
+| `playing` | `Bool` | `true` | **双向**；暂停时释放摄像头 |
+| `mirror` | `Option<Bool>` | `Option::None`（朝向用户的摄像头会镜像显示） | |
+
+**事件：**
+
+- `playing_changed(Bool)`。
+- 第一帧显示时投递 `loaded(SizeDp)`。
+- 没有这个摄像头或用户拒绝授权时触发 `failed`。
+
+**子节点：**无。
+
+```vs
+CameraView {
+    facing: CameraFacing::back
+    width: fill
+    height: 240dp
+    bind playing <=> on
+    semantics.label: "Camera"
+}
+```
+
+### ShaderView
+
+用 `.vs` 里声明的 `shader` 绘制的盒子，参数像普通属性一样绑定。见[着色器](/zh/guide/shaders)。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `shader` | `Shader` | — | 一个 shader record，如 `Plasma { a: …, b: …, speed: … }` |
+
+**子节点：**无。
+
+```vs
+ShaderView {
+    shader: Plasma { a: #4b3fd8, b: #1fa2c4, speed: speed }
+    width: fill
+    height: 200dp
+    semantics.label: "A moving plasma"
+}
+```
+
+## 反馈
+
+这一组都不是交互 widget，也都不获得焦点。
+
+### ProgressBar
+
+胶囊形的轨道，从起始边开始填充。没有 `value` 时来回扫动，表示时长未知。默认尺寸 160 × 4 dp。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `value` | `Option<F32>` | `Option::None` | `None` 表示时长未知 |
+| `min`、`max` | `F32` | `0.0`、`1.0` | |
+| `tint` | `Option<Color>` | 强调蓝 | 可样式化 |
+| `label` | `String` | `""` | 可本地化；即可访问名称 |
+
+**子节点：**无。
+
+```vs
+ProgressBar { width: fill; value: Option::Some(done); label: "Upload" }
+```
+
+### ProgressRing
+
+32 dp 的圆环，从顶部顺时针填充。属性同 `ProgressBar`。
+
+```vs
+ProgressRing { value: Option::Some(done); tint: Option::Some(#0ca678); label: "Sync" }
+```
+
+### Spinner
+
+系统样式的转圈，只说明工作正在进行，不说明进行到哪里。默认尺寸 20 dp。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `tint` | `Option<Color>` | 强调蓝 | 可样式化 |
+| `label` | `String` | `""` | 可本地化 |
+
+```vs
+Spinner { label: "Loading" }
+```
+
+### Badge
+
+胶囊里的计数；没有计数时是一个圆点。接受文本样式属性，文字默认 11 sp、白色。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `count` | `Option<I32>` | `Option::None`（8 dp 圆点） | |
+| `max` | `I32` | `99` | 超过时显示 `99+` |
+| `tint` | `Option<Color>` | `#b3261e` | 可样式化 |
+| `label` | `String` | `""` | 可本地化；可访问名称，代替计数朗读 |
+
+**子节点：**无。
+
+```vs
+Badge { count: Option::Some(count as I32); max: 9; tint: Option::Some(#3b6cf0) }
+```
+
+### Avatar
+
+裁成圆形的照片，或者在由名字决定的底色上显示姓名首字母，同一个名字总是同一种颜色。默认是 40 dp 的圆。接受文本样式属性。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `name` | `String` | — | 可本地化；首字母从这里取，也是可访问名称 |
+| `image` | `Option<ImageAsset>` | `Option::None` | 照片，铺满整个圆 |
+| `tint` | `Option<Color>` | 由 `name` 决定 | 可样式化 |
+
+**子节点：**无。
+
+```vs
+Avatar { name: "Ada Lovelace"; image: Option::Some(asset("photos/portrait.png")) }
+```
+
+## 导航与浮层
+
+### Tabs
+
+一行页签，每个子节点是一个页签。`selected` 决定选中哪个，下面用 `match` 显示对应的页面。整组页签只占一个 Tab 停靠点，用方向键在页签间移动。它不接受 `gap`、`justify`、`align`，页签之间的距离用各自的 padding 拉开。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `selected` | `U32` | `0` | **双向** |
+
+**事件：**`selected_changed(SelectionChanged)`。**子节点：**任意个，每个是一个页签。
+
+```vs
+Column {
+    Tabs {
+        semantics.label: "Account"
+        bind selected <=> tab
+        Row { padding: 8dp; Text("Profile") }
+        Row { padding: 8dp; Text("Security") }
+    }
+    match tab {
+        0 => { Text("Your name and photo.") }
+        _ => { Text("Your password and sessions.") }
+    }
+}
+```
+
+### NavigationStack
+
+页面栈：只显示第 `current` 个子节点，换页时页面滑动交替。换到序号更小的页算作返回。Escape、Backspace 和系统的返回操作会请求上一页。默认裁剪。它接受 `content_align`，子节点可以写 `stack.*`。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `current` | `U32` | `0` | **双向** |
+| `page_transition` | `PageTransition` | `PageTransition::native` | 可样式化；`native`、`slide`、`shared_axis`、`fade` 或 `none` |
+
+**事件：**`current_changed(SelectionChanged)`。**子节点：**任意个，每个是一页。
+
+```vs
+NavigationStack {
+    width: fill
+    height: 200dp
+    bind current <=> step
+    Column { Text("Inbox"); Button("Open") { on click { step = 1 } } }
+    Column { Text("Message"); Button("Back") { on click { step = 0 } } }
+}
+```
+
+### RouterView
+
+Rust 中定义的类型化路由的出口。页面来自 Rust 的 `routes!` 表，由传进来的 `Navigator` 驱动。它会铺满给它的空间。见[导航](/zh/guide/navigation)。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `navigator` | `Navigator<R>` | — | 必填 |
+
+**事件：**系统返回操作弹出页面之前触发 `back_requested(BackRequest)`；调用 `e.prevent_default()` 可以留在当前页。**子节点：**无。
+
+```vs
+RouterView {
+    navigator: nav
+    on back_requested(e) { if editing { e.prevent_default() } }
+}
+```
+
+### Disclosure
+
+可展开的分组：第一个子节点是标题，其余是正文。点击标题，或按 Space/Enter，会翻转 `expanded`。折叠时，正文退出布局、绘制和无障碍树。它是一个接受 `gap`、`justify`、`align` 的纵向容器。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `expanded` | `Bool` | `false` | **双向**；开启 `when expanded` |
+
+**事件：**`changed(ToggleChanged)`。**子节点：**任意个。
+
+```vs
+Disclosure {
+    width: fill
+    gap: 6dp
+    bind expanded <=> shipping
+    Text("Shipping") { font_weight: FontWeight::semibold }
+    Text("Orders ship within two working days.") { width: fill; soft_wrap: true }
+}
+```
+
+浮层（`Modal`、`Sheet` 和 `Toast`）画在窗口内容之上，但仍留在书写的位置，保留所有者、handler 和阅读顺序。它们不占布局空间，记得写在任何滚动视图之外。
+
+### Modal
+
+对话框浮层：半透明遮罩，内容居中。打开时把焦点移进来，并把 Tab 限定在层内。按 Escape 或点击遮罩会请求关闭，关闭时焦点回到原处。它接受 `content_align`，子节点可以写 `stack.*`。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `open` | `Bool` | `false` | **双向** |
+
+**事件：**请求关闭时触发 `changed(ToggleChanged)`，值为 `false`。**子节点：**任意个。
+
+```vs
+Modal {
+    bind open <=> confirm
+    Column {
+        width: 360dp
+        padding: 22dp
+        corner_radius: 16dp
+        background: theme.colors.surface
+        semantics.role: Role::dialog
+        semantics.label: "Delete the album?"
+        Text("Delete the album?") { font_weight: FontWeight::bold }
+        Button("Delete") { on click { confirm = false } }
+    }
+}
+```
+
+### Sheet
+
+从某一边滑入、停在若干停靠点的面板。第一个子节点是面板本身，拖动面板可以在停靠点之间切换，或者关掉它。它接受 `content_align`，子节点可以写 `stack.*`。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `open` | `Bool` | `false` | **双向** |
+| `detent` | `U32` | `0` | **双向**；`detents` 中的序号 |
+| `detents` | `List<MixedLength>` | `[]`（整个面板） | 至多 4 个，从小到大；`%` 是窗口沿滑动方向的份额 |
+| `edge` | `SheetEdge` | `SheetEdge::bottom` | `bottom`、`top`、`leading` 或 `trailing`；必须是常量 |
+| `dismissible` | `Bool` | `true` | 拖过最小停靠点时关闭面板；必须是常量 |
+
+**事件：**`changed(ToggleChanged)`、`detent_changed(SelectionChanged)`。**子节点：**任意个。
+
+```vs
+Sheet {
+    bind open <=> sheet
+    bind detent <=> detent
+    detents: [40%, 90%]
+    Column {
+        width: fill
+        height: fill
+        padding: 20dp
+        background: theme.colors.surface
+        Text("Share") { font_weight: FontWeight::bold }
+    }
+}
+```
+
+### Toast
+
+窗口底部的提示浮层。它不获得焦点，也从不自行关闭，什么时候关由所有者决定。它自身的盒子不拦截指针，只有内容能被点中。内容会以 polite 方式播报。它接受 `content_align`，子节点可以写 `stack.*`。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `open` | `Bool` | `false` | 单向 |
+
+**事件：**只有标准事件。**子节点：**任意个。
+
+```vs
+Toast {
+    open: showing
+    Row {
+        margin: EdgeInsets { bottom: 28dp }
+        padding: 12dp
+        corner_radius: 12dp
+        background: #1f2328
+        Text(message) { color: #ffffff }
+    }
+}
+```
+
+## 焦点与键盘
+
+### FocusScope
+
+一个划分焦点范围的纵向容器。它不接受标准事件。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `trap` | `Bool` | `false` | 让 Tab 只在范围内循环 |
+| `restore_focus` | `Bool` | `true` | 范围消失时，焦点回到进入前的位置 |
+
+**子节点：**任意个。`Modal` 和 `Sheet` 自带焦点陷阱。
+
+```vs
+FocusScope {
+    trap: trapped
+    Row {
+        gap: 10dp
+        Button("Inside 1")
+        Button("Inside 2")
+    }
+}
+```
+
+### KeyShortcut
+
+不可见、不占空间的节点，监听一个组合键。它唯一的事件是 `triggered`。冲突时，离焦点最近的快捷键生效。文本框有焦点时，不带 Control、Alt 或 Command 的组合键不会触发。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `chord` | `KeyChord` | — | 必填。`KeyChord { key: Key::char('s'), primary: true }`；`primary` 在 Apple 系统上是 Command，其他平台是 Control。另有 `shift`、`alt`、`control` |
+| `scope` | `ShortcutScope` | `ShortcutScope::parent` | `parent`（焦点在父节点内时生效）或 `window` |
+
+**事件：**`triggered`。**子节点：**无。
+
+```vs
+KeyShortcut {
+    chord: KeyChord { key: Key::char('k'), primary: true }
+    scope: ShortcutScope::window
+    on triggered { search.focus() }
+}
+```
+
+::: warning 规划中
+快捷键还不会作为宿主节点的键盘快捷键出现在无障碍树里。
+:::
+
+::: tip 提示
+有些 widget 是用 Rust 写的，比如数据表格、日历、菜单和分隔面板，它们同样可以在视图中使用。见[原生 widget](/zh/guide/native-widgets)。
+:::

@@ -1,0 +1,452 @@
+# 平台插件
+
+`viso-ext` 仓库里是 Viso 的平台插件。每个插件是一个 Rust crate，用各平台自己的实现封装一项系统服务（HTTP、钥匙串、相机、GPS、推送……），对外只有一套 API。本页列出全部插件，并给出常用插件的用法。
+
+怎样把插件加进 `Cargo.toml`、在 `Viso.toml` 里写权限、为 `.vs` 包装，见[生态概览](/zh/ecosystem/)。
+
+## 插件目录 {#catalog}
+
+平台缩写：**mac** macOS · **iOS** · **And** Android · **Win** Windows · **Lin** Linux 与 BSD · **Web** 浏览器。
+
+### 网络与数据 {#network-and-data}
+
+| Crate | 作用 | 平台 |
+|---|---|---|
+| `viso-net` | HTTP 与 WebSocket 客户端：base URL、拦截器、重试、JSON 与 ASUN body、multipart 上传、流式下载、取消、mock | mac · iOS · And · Win · Lin · Web |
+| `viso-secure-storage` | 把小块机密（token、密码、密钥）存进系统凭据库，按应用隔离 | mac · iOS · And · Win · Lin |
+| `viso-connectivity` | 当前连接类型（Wi-Fi、蜂窝、以太网……）及变化监听 | mac · iOS · And · Win · Lin · Web |
+| `viso-network` | 当前 Wi-Fi 的名称、BSSID、地址、子网掩码与网关 | mac · iOS · And · Win · Lin |
+| `viso-dir` | 标准目录：配置、缓存、数据、文档、下载…… | mac · iOS · And · Win · Lin |
+| `viso-background` | 应用挂起或关闭时由系统运行的后台任务 | iOS · And · mac（运行期间）· Web |
+| `viso-push` | 推送通知：经 APNs、FCM、Web Push 获取设备 token、接收消息 | mac · iOS · And · Web |
+
+### 媒体与设备 {#media-and-devices}
+
+| Crate | 作用 | 平台 |
+|---|---|---|
+| `viso-camera` | 核心 `CameraView` widget 背后的相机提供者 | mac · iOS · And · Win · Lin · Web |
+| `viso-audio` | 音频设备、实时输出/输入流、音效与音乐混音器、录制为 WAV 或 AAC | mac · iOS · And · Win · Lin · Web |
+| `viso-ble` | 低功耗蓝牙 central：扫描、连接、GATT 服务、读写与通知 | mac · iOS · And · Win · Lin |
+| `viso-geolocator` | 单次定位、跟随设备的持续定位、上次位置、权限 | mac · iOS · And · Win · Lin · Web |
+| `viso-sensors` | 加速度计、陀螺仪、磁力计、气压计（移动端）；环境光（And · Win · Lin） | iOS · And · Win · Lin |
+| `viso-battery` | 电量、充电状态、省电模式及变化监听 | mac · iOS · And · Win · Lin |
+| `viso-brightness` | 屏幕亮度：系统亮度、应用自己的亮度、保持屏幕常亮 | mac · iOS · And · Win · Lin · Web |
+| `viso-device` | 设备与系统信息，每个平台一个结构体 | mac · iOS · And · Win · Lin |
+
+### 系统界面 {#system-ui}
+
+| Crate | 作用 | 平台 |
+|---|---|---|
+| `viso-share` | 系统分享面板，可分享文本、URL、文件 | mac · iOS · And · Win · Lin · Web |
+| `viso-file-picker` | 原生打开/保存对话框、照片与视频选择器，不需要权限 | mac · iOS · And · Win · Lin · Web |
+| `viso-local-notification` | 显示、替换、撤回本地通知，申请权限 | mac · iOS · And · Win · Lin · Web |
+| `viso-webview` | 叠在节点上的平台自带 Web 视图 | mac · And |
+| `viso-auth` | 生物识别：Touch ID、Face ID、Optic ID、Windows Hello、BiometricPrompt、fprintd、WebAuthn | mac · iOS · And · Win · Lin · Web |
+| `viso-auth-web` | 通过系统托管的浏览器会话完成 OAuth 与 SSO | iOS |
+| `viso-open` | 用对应的应用打开 URI（`https:`、`tel:`、`mailto:`、`file:`……） | mac · iOS · And · Win · Lin |
+| `viso-print` | 经系统打印对话框打印 PDF | mac · iOS · And · Win · Lin · Web |
+| `viso-pdf` | 把 view 导出成文本可选的矢量 PDF，读取 PDF，并用滚动阅读器显示 | 全平台（纯 Rust） |
+
+### 地图 {#maps}
+
+| Crate | 作用 | 平台 |
+|---|---|---|
+| `viso-tiles` | 地图瓦片：PMTiles 与 MBTiles 归档（本地或 HTTP）、带磁盘缓存的 XYZ 服务、TileJSON、离线区域下载 | mac · iOS · And · Win · Lin · Web |
+| `viso-map-nav` | 离线地点搜索、路线规划、逐向导航、海拔剖面 | 全平台（纯 Rust） |
+| `viso-map-build` | 桌面命令行工具，从 OpenStreetMap 生成瓦片、搜索索引和路网 | 桌面 |
+
+这三个插件与 `viso-map` extra 配合使用，见[地图](/zh/ecosystem/map)。
+
+::: info 辅助 crate
+`viso-common` 存放所有插件共用的类型：`Reply`、`ServiceError`、`ServiceResult`、`PermissionState`、`FileLocation`。各插件会重新导出自己用到的类型，所以一般不需要直接依赖它。`viso-android-env` 在 Android 上为插件提供 Java VM 和当前 Activity。Viso 的 Android 后端已经设置好它，插件不需要额外的初始化代码。
+:::
+
+平台缺少某项服务时，插件返回 `ServiceError::Unsupported`，不会编译失败。所以同一份代码可以在所有平台上构建，运行时再分支处理。
+
+## viso-net
+
+只需配置一次客户端，请求就会经由 URLSession、HttpURLConnection、libcurl、WinHTTP 或 `fetch` 发出。每个构建只包含本平台的后端，并直接使用系统的证书、代理、VPN 和 cookie。
+
+```toml [Cargo.toml]
+[dependencies]
+viso-net = { path = "../viso-ext/viso-net", features = ["json"] }
+```
+
+`asun` 默认开启，`json` 提供基于 serde 的 JSON body。
+
+```rust
+use std::time::Duration;
+
+let api = viso_net::Client::builder()
+    .base_url("https://api.example.com/v1")
+    .timeout(Duration::from_secs(15))
+    .interceptor(viso_net::Retry::new(2))
+    .on_request(|request| {
+        request.headers.set("Authorization", format!("Bearer {}", token()));
+        Ok(())
+    })
+    .build();
+
+let users: Vec<User> = api.get("/users").query("page", 2).send().await?.json().await?;
+api.post("/users").json(&new_user).send().await?;
+
+let form = viso_net::Form::new().text("title", "Trip").file("photo", &path, "image/jpeg");
+api.post("/photos").multipart(form).on_send(|sent, of| show(sent, of)).send().await?;
+api.get("/backup").send().await?.save(&backup_path).await?;
+
+let mut socket = api.websocket("/live").protocols(["v1"]).connect().await?;
+socket.send("hello").await?;
+```
+
+非 2xx 状态码会以 `Error::Status` 失败，响应仍然可读。drop 掉 future 即取消请求。测试时用 `viso_net::Mock` 应答，不需要真实服务器。
+
+要在 `.vs` 里调用，把它包成一个需要 `network.http` 的 native task。下面摘自 OpenStreetMap 示例：
+
+```rust [src/lib.rs]
+native!(task "search" async |_cx, query: String, lat: f64, lon: f64, zoom: f64| -> Result<Vec<Place>, String> {
+    Ok(async move { Ok(osm::search(query, lat, lon, zoom).await) })
+})
+.requires(&["network.http"]),
+```
+
+```toml [Viso.toml]
+[package]
+capabilities = ["network.http"]
+
+[package.permissions]
+network = "Loads the map and looks up places"
+```
+
+::: tip 提示
+Android 的 release 构建只允许 HTTPS。dev 构建也允许明文 HTTP，方便连接本机上的服务器。
+:::
+
+## viso-secure-storage
+
+数据存放位置：macOS 与 iOS 是钥匙串，Windows 是凭据管理器，Linux 是 Secret Service，Android 是 Android keystore。每个调用都返回 `Reply`。
+
+```rust
+use viso_secure_storage::SecureStorage;
+
+let storage = SecureStorage::new("com.example.notes");
+storage.set("token", b"s3cr3t").await?;
+let token: Option<Vec<u8>> = storage.get("token").await?;
+storage.remove("token").await?;
+```
+
+包装给 `.vs` 用：
+
+```rust [src/lib.rs]
+use viso::native::{NativeLibrary, native};
+use viso_secure_storage::SecureStorage;
+
+pub static NATIVES: &[&NativeLibrary] = &[&VAULT];
+
+const APP_ID: &str = "com.example.notes";
+
+static VAULT: NativeLibrary = NativeLibrary {
+    path: "vault",
+    version: 1,
+    functions: &[
+        // Whether a sign-in token is kept.
+        native!(task "signed_in" async |_cx| -> bool {
+            let reply = SecureStorage::new(APP_ID).get("token");
+            Ok(async move { Ok(matches!(reply.await, Ok(Some(_)))) })
+        }),
+    ],
+    types: &[],
+    traits: &[],
+    derives: &[],
+    widgets: &[],
+    session: None,
+};
+```
+
+```vs [src/app.vs]
+import vault::{signed_in}
+
+export component Account {
+    state known = false
+
+    task check() -> Bool {
+        await signed_in()
+    }
+
+    action refresh() {
+        start check() as checking {
+            success (yes) { known = yes }
+        }
+    }
+
+    view {
+        Column {
+            gap: 8dp
+            Button("Check sign-in") {
+                on click { refresh() }
+            }
+            Text(if known { "Signed in" } else { "Signed out" })
+        }
+    }
+}
+```
+
+值应该尽量小（Windows 凭据最多 2560 字节）。在 Web 上所有调用都返回 `Unsupported`。测试可以用 `SecureStorage::in_memory(..)`。
+
+## viso-camera
+
+核心已经提供 `CameraView` widget，这个插件负责供给画面，底层是 AVCaptureSession、Camera2、Media Foundation、GStreamer 或 `getUserMedia`。画面直接从采集时所在的内存交给 GPU。在应用运行前安装一次：
+
+```rust [src/main.rs]
+fn main() {
+    viso_camera::install();
+    viso::run::<Camera>();
+}
+```
+
+```toml [Viso.toml]
+[package.permissions]
+camera = "Shows what the camera sees"
+```
+
+```vs [src/camera.vs]
+export component Camera {
+    state playing = true
+    state back = false
+    state shown = false
+
+    view {
+        Column {
+            width: 100%
+            gap: 8dp
+            CameraView {
+                facing: if back { CameraFacing::back } else { CameraFacing::front }
+                width: 100%
+                height: 480dp
+                bind playing <=> playing
+                on loaded(size) { shown = true }
+                semantics.label: "The camera's picture"
+            }
+            Row {
+                gap: 8dp
+                Button(if playing { "Pause" } else { "Play" }) {
+                    on click { playing = !playing }
+                }
+                Button(if back { "Front camera" } else { "Back camera" }) {
+                    on click { back = !back }
+                }
+                Text(if shown { "Capturing" } else { "Opening the camera" })
+            }
+        }
+    }
+}
+```
+
+暂停时释放相机，播放时重新申请。`viso_camera::permission()` 与 `request_permission()` 可以提前查询或申请权限。`CameraView` 的全部属性见 [widget 参考](/zh/reference/widgets#cameraview)。
+
+## viso-geolocator
+
+底层是 CoreLocation、Android 的 `LocationManager`（不依赖 Play 服务）、WinRT、GeoClue2 或 `navigator.geolocation`。
+
+```rust
+use viso_geolocator::{Geolocator, LocationAccuracy, LocationSettings, PermissionState};
+
+let geolocator = Geolocator::new();
+if geolocator.request_permission().await? != PermissionState::Granted {
+    return Ok(());
+}
+let here = geolocator.current_position(LocationAccuracy::High).await?;
+println!("{}, {} within {} m", here.latitude, here.longitude, here.accuracy);
+
+// Every move of 10 m or more, until the watch is dropped.
+let mut watch = geolocator.watch_position(LocationSettings {
+    accuracy: LocationAccuracy::BestForNavigation,
+    distance_filter: 10.0,
+});
+while let Some(report) = watch.next().await {
+    if let Ok(position) = report {
+        println!("moved to {}, {}", position.latitude, position.longitude);
+    }
+}
+```
+
+做成返回 record 的 `.vs` task：
+
+```rust [src/lib.rs]
+use viso::native::{NativeData, NativeLibrary, native};
+use viso_geolocator::{Geolocator, LocationAccuracy, PermissionState};
+
+#[derive(Debug, Clone, Copy, PartialEq, NativeData)]
+#[native(path = "geo::Here")]
+pub struct Here {
+    pub lat: f64,
+    pub lon: f64,
+    pub accuracy: f64,
+}
+
+static GEO: NativeLibrary = NativeLibrary {
+    path: "geo",
+    version: 1,
+    functions: &[
+        native!(task "locate" async |_cx| -> Result<Here, String> {
+            let geolocator = Geolocator::new();
+            Ok(async move {
+                match geolocator.request_permission().await {
+                    Ok(PermissionState::Granted) => {}
+                    _ => return Ok(Err("Location is off for this app".to_owned())),
+                }
+                Ok(match geolocator.current_position(LocationAccuracy::High).await {
+                    Ok(p) => Ok(Here { lat: p.latitude, lon: p.longitude, accuracy: p.accuracy }),
+                    Err(e) => Err(e.to_string()),
+                })
+            })
+        }),
+    ],
+    types: &[Here::TYPE],
+    traits: &[],
+    derives: &[],
+    widgets: &[],
+    session: None,
+};
+```
+
+在 `[package.permissions]` 下写上 `location`。`distance_between` 和 `bearing_between` 计算两个坐标之间的距离和方位角，测试时可以用 `Geolocator::mock` 按脚本给出定位结果。
+
+## viso-share
+
+```rust
+use viso_share::ShareSheet;
+
+ShareSheet::new()
+    .set_title("Share")
+    .set_subject("Trip notes")
+    .add_text("Shared from a Viso app")
+    .add_url("https://viso.im/")
+    .add_file_with_mime_type(path, "text/plain")
+    .share()?;
+```
+
+| 平台 | 实现 |
+|---|---|
+| macOS · iOS | `NSSharingServicePicker` · `UIActivityViewController` |
+| Android | Android Sharesheet（`ACTION_SEND`） |
+| Windows | WinRT Share UI |
+| Linux | XDG desktop portal，不可用时退回 `xdg-open` |
+| Web | `navigator.share`，只支持文本和 URL，且只能在点击或按键处理器中调用 |
+
+包装成 `.vs` action 的写法见[生态概览](/zh/ecosystem/#use-a-plugin-from-vs)。
+
+## viso-file-picker
+
+```rust
+use viso_file_picker::FileDialog;
+
+let picked = FileDialog::new()
+    .set_title("Open a video")
+    .pick_video()
+    .await?;
+// picked.contents: the bytes; picked.location: a path, a content:// URI, or none.
+```
+
+`pick_file`、`pick_files`、`pick_image`、`pick_video`、`pick_image_or_video` 和 `save_data` 覆盖常见的对话框，`add_filter` 和 `set_mime_type` 用来限定可选的文件。在 Web 上要从点击处理器里打开选择器。[视频播放器示例](https://github.com/visoui/viso/tree/main/examples/video-player)把它包成了 `.vs` task。
+
+## viso-webview
+
+这是一个平台视图：macOS 上是 WKWebView，Android 上是 `android.webkit.WebView`。它跟随节点盒子的移动、滚动和裁剪，并自己处理输入。在 Rust 中构建：
+
+```rust
+use viso_webview::{WebEvent, WebSource, WebViewHandle, web_view};
+
+let browser: WebViewHandle = cx.handle();
+button("Back").on_click(move |ev| browser.go_back(ev)).build(cx);
+web_view(WebSource::url("https://viso.im/"))
+    .on_event(move |event, states| {
+        if let WebEvent::Loaded { .. } = event {
+            let title = browser.eval(states, "document.title");
+        }
+    })
+    .handle(browser)
+    .build(cx);
+```
+
+`WebSource::html(..)` 显示自己的页面。handle 提供 `load`、`reload`、`stop`、`go_back`、`go_forward` 和 `eval`。还没有平台 Web 视图的地方（iOS、Windows、Linux、Web、headless），盒子保持空白，第一个事件是 `WebEvent::Failed`。另见[原生控件](/zh/guide/native-widgets#平台视图)。
+
+## viso-push
+
+```rust
+use viso_push::{Config, Firebase, Push};
+
+let push = Push::new();
+let mut messages = push.messages();
+let config = Config::new()
+    .firebase(Firebase {
+        project_id: "notes-1234".into(),
+        app_id: "1:123456789012:android:0123456789abcdef".into(),
+        api_key: "AIza…".into(),
+        sender_id: "123456789012".into(),
+    })
+    .vapid_key("BN4GvZtEZiZuqFJiLNpT1Bc…");
+let token = push.register(&config).await?;
+// Send `token` to your server, which pushes to it.
+let message = messages.next().await;
+if message.is_opened() {
+    // The user tapped its notification.
+}
+```
+
+| 平台 | 服务 | Token |
+|---|---|---|
+| iOS · macOS | APNs | 十六进制的设备 token |
+| Android | 经 Google Play 服务的 FCM（不需要 Firebase SDK） | FCM 注册 token |
+| Web | 浏览器的推送服务 | JSON 形式的订阅 |
+
+插件自带 APNs entitlement、`remote-notification` 后台模式、Android receiver 与权限，以及 Web service worker 脚本，Viso 打包时会把它们合并进来。要在应用启动完成前创建 `Push`，这样才能收到启动应用的那条通知。显示通知前要用 `viso-local-notification` 申请权限。测试时可以用 `Push::mock` 投递消息。
+
+## viso-ble
+
+```rust
+use viso_ble::{Bluetooth, ScanFilter};
+
+let bt = Bluetooth::new();
+bt.start_scan(ScanFilter::default()).await?;
+let _sub = bt
+    .watch_scan_results(|r| println!("found {:?} ({} dBm)", r.platform_name, r.rssi))
+    .await?;
+```
+
+`bt.device(id)` 得到的 `Device` 支持 `connect`、`discover_services`、`read_characteristic`、`write_characteristic`、`set_notify` 配合 `watch_characteristic`、`read_rssi` 和 `read_battery_level`。持有 `Subscription` 期间推送会一直送达。`request_mtu`、`create_bond`、`remove_bond` 仅限 Android。在 `[package.permissions]` 下写上 `bluetooth`，Android 权限由插件自带。
+
+## viso-local-notification
+
+```rust
+use viso_local_notification::{Notification, Notifier, PermissionState};
+
+let notifier = Notifier::new("Notes");
+if notifier.request_permission().await? == PermissionState::Granted {
+    notifier
+        .notify(Notification::new("reminder", "Stand-up", "In five minutes"))
+        .await?;
+}
+notifier.withdraw("reminder");
+```
+
+相同的 id 会替换已有的通知。macOS 与 iOS 上，只有从 bundle 启动的应用才能发通知，单独的可执行文件会返回 `Unsupported`，不会崩溃。
+
+## 其他插件速览 {#other-plugins-at-a-glance}
+
+| Crate | 入口 |
+|---|---|
+| `viso-audio` | `viso_audio::play(&Config::default(), \|frames\| ..)`、`capture(..)`、`Mixer`、`Sound`、`record(..)`、`request_permission()` |
+| `viso-auth` | `Authenticator::new().availability()`、`.authenticate("unlock your notes")`、`Prompt::new(..).biometrics_only()` |
+| `viso-background` | `viso_background::tasks! { "com.example.sync" => sync }`、`Scheduler::new().schedule(&Request::new(..).every(..))` |
+| `viso-battery` | `Battery::new().level()`、`.state()`、`.is_in_power_save_mode()`、`.watch_state(..)` |
+| `viso-brightness` | `Brightness::new().system()`、`.set_application(1.0)`、`.keep_awake(true)`、`.watch_system()` |
+| `viso-connectivity` | `Connectivity::new().check()`、`.watch(..)` |
+| `viso-device` | `device_info()` → `DeviceInfo::{Android, Ios, MacOs, Linux, Windows}` |
+| `viso-dir` | `BaseDirs::new()`、`UserDirs::new()`、`ProjectDirs` |
+| `viso-network` | `NetworkInfo::new().wifi_name()`、`.wifi_ip()`、`.wifi_gateway_ip()`……（系统不给时返回 `Ok(None)`） |
+| `viso-open` | `Uri::new("tel:+86 123 456 789").open()` |
+| `viso-pdf` | `export(Pdf)` → PDF 字节，`read` 模块打开文件，`pdf_view(doc)` 显示 |
+| `viso-print` | `PrintJob::new(pdf).title("Invoice").print()`、`is_supported()` |
+| `viso-sensors` | `watch_accelerometer(SensorInterval::NORMAL, \|e\| ..)`、`watch_gyroscope`、`watch_light`…… |
+
+各 crate 的文档写有各平台的细节，比如最低 Android API 26、所需 entitlement、没有桌面 session bus 时的行为。有几个 crate 带默认开启的 `desktop` feature，用于 Linux 的 D-Bus 服务；没有 session bus 的嵌入式板子上可以关掉它。

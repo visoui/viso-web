@@ -1,0 +1,354 @@
+# Rust 集成
+
+每个 Viso 应用都是一个 Rust crate。Rust 掌管入口、窗口以及与外部世界打交道的部分；`.vs` 掌管 view。本页介绍 `Application` trait、把 Viso 代码带进 Rust 的三个宏、Rust builder API，以及 native library：`.vs` 代码可以调用的 Rust 函数、类型与 capability。
+
+## 应用
+
+应用是一个实现了 `Application` 的类型，由 `viso::run` 运行。下面是 `viso new` 生成的内容：
+
+::: code-group
+
+```rust [src/main.rs]
+mod app;
+
+use app::App;
+
+fn main() {
+    viso::run::<App>();
+}
+```
+
+```rust [src/app.rs]
+use viso::prelude::*;
+
+/// The app, whose view is `app.vs`.
+pub struct App;
+
+impl Application for App {
+    fn new(cx: &mut AppCx) -> Self {
+        // Text renders with the faces in `assets/fonts/`, the same on every
+        // platform and in headless snapshots.
+        cx.use_packaged_fonts(viso::packaged_fonts!());
+        App
+    }
+
+    fn build(&mut self, cx: &mut BuildCx<'_>) {
+        viso::view!("app.vs")(cx);
+    }
+}
+```
+
+:::
+
+`new` 在启动时运行一次，此时还没有窗口；`build` 构建窗口内容。其他方法都有缺省实现，需要时再写：
+
+| 方法 | 调用时机 |
+|---|---|
+| `new(cx: &mut AppCx) -> Self` | 启动时一次 |
+| `build(&mut self, cx: &mut BuildCx)` | 构建窗口内容 |
+| `window_config(&self) -> WindowConfig` | 启动窗口的标题、尺寸等 |
+| `on_open_url(&mut self, cx: &mut EventCx, url: &str)` | 每个打开应用的链接（见 [导航](/zh/guide/navigation)） |
+| `on_lifecycle(&mut self, cx: &mut EventCx, event: Lifecycle)` | `Suspended`、`Resumed` 与 `LowMemory` |
+| `menu(&self)`、`on_menu_command(..)` | 应用菜单栏 |
+| `on_tray(..)` | 托盘图标事件 |
+| `memory_budget()`、`image_loader()` | 调整内存与图片加载 |
+
+```rust
+fn window_config(&self) -> WindowConfig {
+    WindowConfig {
+        title: "Moonmint".to_owned(),
+        size: (960.0, 600.0),
+        ..WindowConfig::default()
+    }
+}
+```
+
+`AppCx` 是启动上下文，负责加载字体：`use_packaged_fonts(viso::packaged_fonts!())` 内嵌 `assets/fonts/` 中的字体，`load_font(bytes)` 与 `load_font_file(path)` 添加其他字体。启动参数用 `viso::platform::launch_var("NAME")` 读取，在包括移动端在内的所有平台上都可用。
+
+## 挂载 `.vs` 文件：`view!`
+
+`viso::view!("file.vs")` 在 crate 编译时编译一个 `.vs` 文件，路径相对于 Rust 文件。它展开为一个闭包，把该文件导出的组件（或唯一的组件）构建进 `BuildCx`：
+
+```rust
+fn build(&mut self, cx: &mut BuildCx<'_>) {
+    viso::view!("inbox.vs")(cx);
+}
+```
+
+根组件的 input 可以按名字从 Rust 传入：
+
+```rust
+viso::view!("app.vs", opened: self.source.clone(), muted: self.muted)(cx);
+```
+
+标量（`Bool`、`I32`、`F32`、`I64`、`F64`、`String`）按值传递，`RouterView` 成为 `Navigator` input。类型不符、未知的名字、缺少没有默认值的 input 都是编译错误。
+
+view 的诊断就是指向 `.vs` 文件的 Rust 编译错误。该文件、`i18n/` 中的目录和 `Viso.toml` 都是编译依赖，编辑它们会触发重新编译。`viso run` 期间这些文件还会热重载，无需重新编译。
+
+根组件只构建一次的具名节点会以类型化 handle 返回：
+
+```rust
+let view = viso::view!("editor.vs")(cx);
+let save: Handle<kind::Button> = view.nodes.save_button;
+```
+
+## 内联 Viso：`component!` 与 `ui!`
+
+小块代码可以直接写在 Rust 文件里。`component!` 声明一个完整组件；`ui!` 是无状态的 view 片段：
+
+::: code-group
+
+```rust [component!]
+viso::component! {
+    Counter {
+        state count = 0;
+        view {
+            Column {
+                Text("{count}")
+                Button("Add") {
+                    on click { count += 1; }
+                }
+            }
+        }
+    }
+}
+```
+
+```rust [ui!]
+let page = viso::ui! {
+    Column {
+        Text("Counter")
+        Counter {}
+    }
+};
+```
+
+:::
+
+- `component!` 展开为一个 struct，每个 state 一个 `StateId` 字段；`Counter::build(cx)` 返回它以及挂载好的 view。
+- `ui!` 返回一个 `|cx| -> Handle` 闭包。它不能声明 state，也不读取 Rust 变量。不是 widget 的节点类型就是作用域内的 Rust 组件，原样挂载：这里的 `Counter` 由上面的 `component!` 声明。这类节点不接受属性、handler 或子节点。
+- Rust 的词法分析会把 `1em` 读成写坏的数字，所以 `em` 长度请写在 `.vs` 文件里。
+- 内联代码通过重新编译更新；`viso run` 会保留 state 重启应用。
+
+`component!` 把它的 state 交给 Rust，Rust 通过 `State` 读写：
+
+```rust
+viso::component! {
+    Draft {
+        @persist("draft.words")
+        state words = 0;
+        view {
+            Text("{words} words") { width: 200dp; height: 40dp }
+        }
+    }
+}
+
+fn build(&mut self, cx: &mut BuildCx<'_>) {
+    let (Draft { words }, _) = Draft::build(cx);
+    self.words = Some(State::from_id(words));
+}
+
+fn on_lifecycle(&mut self, cx: &mut EventCx<'_>, event: Lifecycle) {
+    if let (Lifecycle::Suspended, Some(words)) = (event, self.words) {
+        words.set(cx, 41);
+    }
+}
+```
+
+## Builder API
+
+宏的底下是一套普通的 Rust API。可以完全用它构建 view，也可以和 `.vs` 混用：
+
+```rust
+use viso::prelude::*;
+
+struct Counter {
+    count: Option<State<i32>>,
+}
+
+impl Application for Counter {
+    fn new(_cx: &mut AppCx) -> Self {
+        Counter { count: None }
+    }
+
+    fn build(&mut self, cx: &mut BuildCx<'_>) {
+        let count = cx.state_of(0);
+        self.count = Some(count);
+
+        cx.flex(
+            FlexStyle {
+                axis: Axis::Row,
+                gap: 12.0,
+                padding: Inset::all(16.0),
+                size: Sizing::fill(),
+                ..Default::default()
+            },
+            |cx| {
+                // Clicking the button increments the count.
+                cx.component(
+                    &button("Count")
+                        .size(Sizing::fixed(96.0, 48.0))
+                        .on_click(move |ev| {
+                            count.update(ev, |n| n + 1);
+                        }),
+                );
+
+                // A bar that carries the count as its accessible label.
+                let bar = cx.leaf(LeafStyle {
+                    size: Sizing::fixed(160.0, 24.0),
+                    style: BoxStyle::solid(Rgba { r: 0.15, g: 0.75, b: 0.45, a: 1.0 }),
+                });
+                let bar = cx.semantics(bar, Semantics::role(Role::Label).with_label("Count"));
+                cx.bind(count, bar, DirtyClass::SEMANTICS);
+                cx.bind(count, bar, DirtyClass::PAINT);
+            },
+        );
+    }
+}
+```
+
+| 调用 | 作用 |
+|---|---|
+| `cx.flex(style, \|cx\| ..)` | 按 `FlexStyle`（axis、gap、padding、对齐、尺寸）布局的容器 |
+| `cx.leaf(style)` | 没有子节点的盒子 |
+| `label("..")`、`button("..")` | widget builder，以 `.build(cx)` 或 `cx.component(&..)` 结束 |
+| `cx.state_of(initial)` | 响应式 `State<T>` 单元（`i32`、`f32`、`bool` 或 `Rgba`） |
+| `state.get(cx)`、`.set(cx, v)`、`.update(cx, f)` | 在 handler 中读写 |
+| `cx.bind(state, node, DirtyClass::..)` | state 变化时只重新派生该节点的这一部分 |
+| `cx.semantics(node, ..)` | 节点在辅助技术中的角色与标签 |
+| `cx.handle()` | 控件的类型化 handle，在控件构建时填充 |
+
+修改 state 从不重建树：只有绑定到它的节点、按绑定时的 dirty class 更新。`ev.spawn_then(future, |cx, value| ..)` 在 handler 中运行一个 future，并带着结果回到 UI（见 [异步任务](/zh/guide/async)）。
+
+## Native library
+
+native library 是一组供 `.vs` 代码 import 的 Rust 函数与类型。view 通过它调用 Rust 能做的任何事：网络 API、文件选择器、你自己的引擎。
+
+**声明 library**：一个 static，每个函数是一个 `native!`，它的 Rust 签名就是 schema：
+
+```rust [src/lib.rs]
+use viso::native::{NativeLibrary, native};
+use viso::prelude::*;
+
+/// The app's native libraries: what its views import from `tv`.
+pub static NATIVES: &[&NativeLibrary] = &[&TV];
+
+static TV: NativeLibrary = NativeLibrary {
+    path: "tv",
+    version: 1,
+    functions: &[
+        // The system's picker; the path or URL the player opens, none when
+        // the user cancels.
+        native!(task "pick_video" async |_cx| -> Option<String> {
+            let reply = pick::dialog();
+            Ok(async move { Ok(pick::located(reply.await)) })
+        }),
+        // What a path or URL is called: its last segment.
+        native!(fn "file_name" |_cx, path: String| -> String { Ok(pick::file_name(&path)) }),
+    ],
+    types: &[],
+    traits: &[],
+    derives: &[],
+    widgets: &[],
+    session: None,
+};
+```
+
+| 种类 | 在 `.vs` 中 | 用途 |
+|---|---|---|
+| `native!(fn ..)` | 任何地方都能调用，包括 view 与 computed | 无副作用的读取或计算 |
+| `native!(action ..)` | 在 action 与 handler 中 | 同步的副作用 |
+| `native!(task .. async ..)` | 在 task 中 `await` | 需要等待的一切：body 返回 future，丢弃即取消 |
+
+body 返回 `Ok(value)`。`Err(NativeError::new(..))` 是运行时故障，会回滚当前 transaction，所以可预期的失败请以 `Result` 值返回：`-> Result<Profile, String>`，由 `.vs` 去 match。
+
+native 接收或返回的 **record 与 enum** 派生 `NativeData`，并列在 `types` 中。`.vs` 读取 record 的字段，把 enum 当作自己的 enum 使用（variant 名为 snake case）：
+
+```rust
+#[derive(Debug, Clone, PartialEq, NativeData)]
+#[native(path = "osm::Place")]
+pub struct Place {
+    pub id: i64,
+    pub name: String,
+    pub lat: f64,
+    pub lon: f64,
+}
+```
+
+**在 `Cargo.toml` 中指明 library**，并在旁边放一份 JSON schema，供不编译 Rust 就要编译 `.vs` 的工具（`viso check`、语言服务器）使用：
+
+```toml [Cargo.toml]
+[package.metadata.viso.natives]
+schema = "natives.json"
+library = "NATIVES"
+```
+
+**用测试保持 schema 同步**。`natives.json` 与代码不一致时测试失败；以 `BLESS=1` 运行即可写出该文件：
+
+```rust
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn schema() {
+        viso::native::check(super::NATIVES, "natives.json");
+    }
+}
+```
+
+**在 `.vs` 中 import**，和标准库一样。不需要注册代码：`view!` 会找到应用自身包及其直接依赖中的 library。
+
+```vs
+import tv::{pick_video, file_name}
+
+task choose() -> Option<String> {
+    await pick_video()
+}
+```
+
+应用自己的包可以像上面这样携带 library（放在它的 library target，即 `src/lib.rs` 中）。多个应用共用的 library 放进单独的 crate，它不带默认 feature 依赖 `viso`，以免替应用选择 feature：
+
+```toml
+[dependencies]
+viso = { version = "1", default-features = false }
+
+[dev-dependencies]
+viso = "1"
+```
+
+::: tip 提示
+`viso schema` 显示 view 能调用的一切的类型化接口，包括你的 native：`viso schema tv::file_name`、`viso schema --list natives`。参见 [检查](/zh/guide/checking)。
+:::
+
+## Capability
+
+访问应用之外资源的 native 声明它需要的 capability，包在 `Viso.toml` 中授予：
+
+```rust
+native!(task "search" async |_cx, query: String| -> Result<Vec<Place>, String> {
+    Ok(async move { Ok(osm::search(query).await) })
+})
+.requires(&["network.http"]),
+```
+
+```toml [Viso.toml]
+[package]
+name = "osm-map"
+capabilities = ["network.http", "clipboard.write"]
+```
+
+| Capability | 需要它的 |
+|---|---|
+| `storage.persist` | `@persist` state |
+| `network.http` | 使用网络的 native |
+| `clipboard.read`、`clipboard.write` | `viso::clipboard` |
+| `audio.play` | 播放声音的 native |
+
+在授权之外调用 native 会以 `E6103` 故障：handler 的写入回滚，view 继续运行。授权被编译进 module，所以热重载永远无法扩大它。
+
+只在部分平台存在的 native 用 `.only_on(&["ios", "android"])` 声明。在其他平台的构建中调用它是 `E6104`，由 `viso check <target>` 与 `viso build <target>` 报告。
+
+## Rust widget 与原生视图
+
+library 还可以携带用 Rust 实现的 widget，在 `.vs` 中像其他节点一样书写；Rust 代码也可以在节点上放置平台视图（web view、地图）。参见 [原生控件](/zh/guide/native-widgets)。
+
+源码：[examples/hello_world](https://github.com/visoui/viso/tree/main/examples/hello_world)、[examples/01-counter](https://github.com/visoui/viso/tree/main/examples/01-counter)、[examples/video-player](https://github.com/visoui/viso/tree/main/examples/video-player)、[examples/04-navigation](https://github.com/visoui/viso/tree/main/examples/04-navigation)。

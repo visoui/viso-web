@@ -1,0 +1,16 @@
+{
+  "name": "viso-website",
+  "private": true,
+  "type": "module",
+  "description": "viso.im — the Viso website: home, demos, guide and reference in English and Chinese",
+  "scripts": {
+    "dev": "vitepress dev docs",
+    "build": "vitepress build docs",
+    "preview": "vitepress preview docs",
+    "demos": "bash scripts/build-demos.sh"
+  },
+  "devDependencies": {
+    "vitepress": "^1.6.4",
+    "vue": "^3.5.13"
+  }
+}

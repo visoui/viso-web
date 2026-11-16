@@ -1,0 +1,284 @@
+# 构建与打包
+
+`viso build` 产出能运行的东西；`viso package` 产出能发布的东西——经过优化，带上名字、版本和图标，并且签好名。本页两者都讲：构建 profile、包需要的元数据、权限和深链接、各平台的签名，以及每次构建留下的清单。
+
+## `viso build`
+
+```bash
+viso build                             # for this machine, dev profile
+viso build --release                   # the release profile
+viso build ios                         # an iOS Simulator .app
+viso build android                     # an APK for the emulator
+viso build web-gpu --profile shipping  # the smallest web bundle, precompressed
+viso build headless                    # for tests and tooling
+```
+
+`viso build` 只构建，不启动任何东西。输出写到 `dist/<platform>/`，旁边附一份 `artifact.json`：
+
+```text
+Built headless (dev) in 4.3 s
+  binary     dist/headless/my_app         25.7 MiB
+  manifest   dist/headless/artifact.json  341 B
+```
+
+Cargo 运行之前，构建会先做 `viso check` 的全部检查；有错误就在这里停下。构建结果按所有输入缓存，没有变化的构建会被复用并报告为 `unchanged`。`dist/<platform>/` 是原子替换的：里面要么是旧的完整输出，要么是新的完整输出。
+
+### Profile {#profiles}
+
+**target** 决定应用跑在哪里；**profile** 决定它怎么构建。profile 只有三个：
+
+| Profile | 用途 | `opt_level` | `strip` | `source_maps` | Dev runtime |
+|---|---|---|---|---|---|
+| `dev` | `viso run`、日常构建 | `0` | 否 | 是 | 有 |
+| `release` | 试一试 release 构建 | `3` | 否 | 否 | 无 |
+| `shipping` | 要发布的东西；`viso package` 的默认值 | `s`（体积） | 是 | 否 | 无 |
+
+```bash
+viso build --profile release
+viso build --release          # the same
+```
+
+profile 的设置来自 `Viso.toml` 里的 `[profile.<name>]`，覆盖在其默认值之上：
+
+```toml [Viso.toml]
+[profile.release]
+source_maps = true
+
+[profile.shipping]
+opt_level = 3
+```
+
+`viso config show --profile shipping` 显示某个 profile 最终解析成什么，以及每个值来自哪里。
+
+::: info 说明
+profile 永远不会和 target 组合成 `web-release`、`android-debug` 这样的名字。要写成 `viso build web-gpu --profile release`。
+:::
+
+## `viso package`
+
+```bash
+viso package                   # this machine: macOS, Windows or Linux
+viso package ios               # an .ipa
+viso package android           # an APK and an app bundle
+viso package web-gpu           # a site directory and a zip
+viso package --dry-run         # say what it would make, build nothing
+```
+
+默认构建 `shipping` profile。可以用 `--profile release`；`dev` 不行——包里永远不含 dev runtime。
+
+| 平台 | 在 `dist/<platform>/` 里写出 |
+|---|---|
+| macOS | `<Display Name>.app`，以及带 `/Applications` 链接的 `<name>-<version>-<arch>.dmg` |
+| Windows | `<name>-<version>-<arch>.zip`，有图标时还有 `<name>-<version>-<arch>.msix` |
+| Linux | `<name>-<version>-<arch>.tar.gz`：可执行文件、`.desktop` 条目、512 px 图标 |
+| iOS | `<name>-<version>.ipa`，面向真机，图标编译进 asset catalog |
+| Android | `<name>-<version>.apk` 和 `.aab`，每个 ABI 一个库 |
+| Web（`web-gpu`、`web-dom`、`web-hybrid`） | `site/` 和 `<name>-<version>-<target>.zip` |
+
+归档由 Viso 自己写出：同样的文件得到同样的字节。
+
+## 描述应用 {#describe-the-app}
+
+`viso package` 读取 `Viso.toml` 的 `[package]`：
+
+```toml [Viso.toml]
+[package]
+name = "notes"
+display_name = "Notes"          # the name under the icon; `name` by default
+bundle_id = "com.example.notes" # needed on macOS, iOS and Android
+version = "1.0.0"               # needed everywhere
+build = 42                      # iOS CFBundleVersion, Android versionCode; 1 by default
+orientation = "portrait"        # any, portrait or landscape
+
+[package.icons]
+source = "assets/icon.png"      # a square PNG of at least 1024 px
+```
+
+所有尺寸的图标都从这一张源图渲染。这些在构建开始之前就全部检查完，每个问题都指向对应行：
+
+```text
+error[C0006]: `package.version` is required to package
+ = note: add `version = "1.0.0"` under `[package]`
+
+error[C0006]: `package.bundle_id` is required to package for macOS
+ = note: add `bundle_id = "com.example.app"` under `[package]`
+
+warning[C0006]: no `[package.icons] source`: the app shows the system's default icon
+ = note: add `[package.icons]` with `source = "assets/icon.png"`, a square PNG of at least 1024 pixels
+```
+
+### 权限 {#permissions}
+
+```toml [Viso.toml]
+[package.permissions]           # what the app asks for, and the reason the system shows
+camera = "Scans receipts into notes"
+microphone = "Records voice notes"
+network = "Syncs notes with your account"
+```
+
+| 权限 | 变成 |
+|---|---|
+| `camera`、`microphone`、`location`、`photos`、`contacts`、`bluetooth`、`notifications` | Apple 平台上的 Info.plist 用途说明和 entitlement，Android 上的 `<uses-permission>`，Windows MSIX 里的 capability |
+| `biometrics` | iOS 上 Face ID 的说明，Android 上的 `USE_BIOMETRIC`；Touch ID 和 Windows Hello 不需要 |
+| `network` | Android 上的 `INTERNET`、MSIX 里的 capability；release 构建只有声明了它才能联网 |
+
+### 打开应用的链接 {#links-that-open-the-app}
+
+```toml [Viso.toml]
+[package.links]
+schemes = ["notes"]             # notes://… opens the app
+hosts = ["notes.example.com"]   # https://notes.example.com/… opens it on iOS and Android
+```
+
+每一项都会变成平台能读懂的形式：Apple 平台上的 `CFBundleURLTypes` 和 associated domains，Android 上的 intent filter，MSIX 里的 protocol extension，Linux `.desktop` 条目里的 scheme handler。每个 host 的站点都要通过 `/.well-known/apple-app-site-association`（iOS）和 `/.well-known/assetlinks.json`（Android）为应用作证。开发构建也声明同样的链接，所以模拟器也能打开它们。
+
+应用在 `Application::on_open_url` 里按顺序收到每一个链接——启动它的那个，以及运行期间到达的每一个：
+
+```rust
+fn on_open_url(&mut self, cx: &mut viso::ui::EventCx<'_>, url: &str) {
+    if let Some(id) = url.strip_prefix("notes://open/") {
+        // write state, spawn a task, open a window
+    }
+}
+```
+
+把链接路由到某个页面，见[导航](/zh/guide/navigation)。
+
+### 链接的 package 能声明什么 {#what-linked-packages-declare}
+
+应用链接的 package——[扩展](/zh/ecosystem/extensions)里的某个插件，或者应用自己——可以在代码旁边携带平台声明。只要链接它，其余什么都不用做：
+
+```text
+some-plugin/
+├── android/java/…            Java compiled into the APK
+├── android/manifest.xml      joins the Android manifest
+├── ios/Info.plist            merges into the iOS Info.plist
+├── ios/entitlements.plist    entitlements the iOS app is signed with
+├── macos/Info.plist          merges into the macOS Info.plist
+├── macos/entitlements.plist  entitlements the macOS app is signed with
+└── web/worker.js             runs in the app's service worker
+```
+
+manifest 和 plist 按 key 合并；应用自己的文件最后合并，所以它能补上只有它知道的东西。两个互相冲突的声明是错误，报错会同时点名两个文件，并且在构建开始前就检查。
+
+## 签名 {#signing}
+
+```bash
+viso package --signing auto        # the default
+viso package --signing required    # only with a real identity
+viso package --signing off
+```
+
+`auto` 用你配置的或它找到的身份签名。找不到时，就按平台允许的程度签——macOS 上 ad hoc，Android 上 debug keystore，iOS 和 Windows 上不签——并警告 `PACKAGE_UNSIGNED`。`required` 则直接以 `PACKAGE_SIGNING` 失败。你点名了但找不到的身份，在 `auto` 下也是错误：Viso 绝不会悄悄换成别的身份签名。
+
+| 平台 | 身份 | `auto` 找不到时 |
+|---|---|---|
+| macOS | `[package.macos] identity`，否则 keychain 里第一个 `Developer ID Application:`；hardened runtime、带时间戳，然后公证并 staple | ad hoc（只能在本机运行） |
+| iOS | `[package.ios] identity`（否则 keychain 里的 Apple Distribution，再其次 Development）加 `provisioning_profile` | 不签 |
+| Android | `[package.android] keystore` 和 `key_alias`；密码来自环境变量 | debug keystore |
+| Windows | `[package.windows] identity`，系统证书库里的证书，用 `signtool` 签 | 不签 |
+| Linux、Web | — | — |
+
+::: code-group
+
+```toml [macOS]
+[package.macos]
+identity = "Developer ID Application: Example (ABCDE12345)"
+notary_profile = "example-notary"    # saved with `xcrun notarytool store-credentials`
+```
+
+```toml [iOS]
+[package.ios]
+team_id = "ABCDE12345"
+provisioning_profile = "signing/notes.mobileprovision"
+```
+
+```toml [Android]
+[package.android]
+keystore = "signing/release.jks"
+key_alias = "upload"
+abis = ["arm64-v8a", "armeabi-v7a"]   # arm64-v8a, armeabi-v7a, x86_64, x86
+```
+
+```toml [Windows]
+[package.windows]
+identity = "Example Ltd"                           # subject name or SHA-1 thumbprint
+timestamp_url = "http://timestamp.example.com"
+publisher = "CN=Example Ltd, O=Example Ltd, C=US"  # the certificate's exact subject
+```
+
+:::
+
+::: danger 警告
+secret 永远不写进 `Viso.toml`。密钥留在 keychain 或证书库里。Android keystore 的密码由签名工具自己从 `VISO_ANDROID_KEYSTORE_PASSWORD` 读取（key 的密码不同时还有 `VISO_ANDROID_KEY_PASSWORD`）。macOS 公证也可以从 `VISO_NOTARY_KEY`、`VISO_NOTARY_KEY_ID` 和 `VISO_NOTARY_ISSUER` 读取 App Store Connect API key。日志、`--verbose` 输出和 `artifact.json` 只写身份的名字，从不写 secret。
+:::
+
+```bash
+export VISO_ANDROID_KEYSTORE_PASSWORD=…   # from your CI's secret store
+viso package android --signing required
+```
+
+### Windows
+
+可执行文件在构建时就链接进了图标和版本信息。Windows 的版本号是四个最大 65535 的数字，所以 `version` 和 `build` 必须在这个范围内。
+
+有图标时，`viso package` 还会写出 MSIX。签名的 MSIX 需要把 `publisher` 设为签名证书的完整 subject；publisher 与签名不一致的包，Windows 会拒绝安装。未签名的 MSIX 在开发机上这样安装：
+
+```powershell
+Add-AppxPackage -AllowUnsigned .\notes-1.0.0-x86_64.msix
+```
+
+## 构建前先检查 {#check-before-you-build}
+
+```bash
+viso package android --dry-run
+```
+
+会打印元数据、选中的签名身份、步骤以及要写出的文件——并且校验它们，所以缺身份、缺文件在这里就会失败，不用等漫长的构建：
+
+```text
+warning[PACKAGE_UNSIGNED]: the package is signed with the debug keystore: a store refuses it
+ = note: name the release keystore in `[package.android] keystore` and `key_alias`
+
+Package android (shipping)
+  id           com.example.myapp
+  name         My App
+  version      1.0.0 (3)
+  orientation  any
+  permissions  camera
+  signing      signed with the debug keystore
+  steps        1. compile for arm64-v8a
+               2. pack and align my_app-1.0.0.apk
+               3. lay out the app bundle my_app-1.0.0.aab
+               4. sign both with the debug keystore
+  output       dist/android/my_app-1.0.0.apk
+               dist/android/my_app-1.0.0.aab
+```
+
+## `artifact.json`
+
+每次构建和打包都会在输出旁边写一份清单：
+
+```json
+{"project":"notes","version":"1.0.0","build":42,"target":"macos","profile":"shipping",
+ "build_id":"…","toolchain":"rustc 1.99.1 (…)",
+ "signing":{"policy":"auto","status":"signed","identity":"Developer ID Application: Example (ABCDE12345)"},
+ "artifacts":[{"kind":"app-bundle","path":"Notes.app","size":…,"hash":"sha256:…"},
+              {"kind":"dmg","path":"notes-1.0.0-aarch64.dmg","size":…,"hash":"sha256:…"}]}
+```
+
+`signing.status` 是 `none`、`ad-hoc`、`debug-keystore` 或 `signed`。把它和你的 release 一起发布，任何人都能核对自己下载的东西。
+
+## 一个发布任务 {#a-release-job}
+
+```bash
+set -e
+viso test --json
+viso package --dry-run --signing required
+viso package --signing required    # fails rather than shipping unsigned
+```
+
+## 下一步 {#next}
+
+- [所有 `[package]` key](/zh/reference/viso-toml#package)
+- [`viso build` 和 `viso package` 的选项](/zh/reference/cli#viso-package)

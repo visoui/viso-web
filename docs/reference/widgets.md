@@ -1,0 +1,1428 @@
+# Widgets
+
+This page lists every built-in widget you can write in a `.vs` view, along with its properties, events and children. Start with [Common properties](#common-properties), which every widget takes, and then look up the widgets you need.
+
+## Reading this page
+
+- **Primary**: you can write the primary property in parentheses after the widget name. `Text("Hi")` is the same as `Text { text: "Hi" }`.
+- **Two-way**: the property can sit on the left of `bind`, as in `bind value <=> name;`. The widget writes changes back through its `changed` event, or through `<property>_changed` for a second two-way property. If you write `value: name;` instead, the property is controlled: it only changes when your handler changes the state.
+- **Styleable**: a `style` can set the property, including under `when hover` and other state selectors. See [Styling](/guide/styling).
+- **Localizable**: the property shows text that people read, so give it `tr("key")`. See [Internationalization](/guide/i18n).
+- **Children**: bare child nodes go into the widget's default slot. *Any number*, *at most one* and *none* say how many it takes.
+
+Unless a section says otherwise, every widget takes the [common properties](#common-properties), the `semantics.*` and `transition.*` groups, and the [standard events](#standard-events). A widget's own properties come on top of those.
+
+### Value promotions
+
+On the right of a property binding, a few conversions happen for you at compile time:
+
+| You write | Expected type | Becomes |
+| --- | --- | --- |
+| `640dp` | `Option<MixedLength>` | `Option::Some(640dp)`. Any `T` promotes to `Option<T>` |
+| `100% - 32dp` | `Sizing` | `Sizing::fixed(100% - 32dp)` |
+| `12dp` | `EdgeInsets` | `EdgeInsets::all(12dp)` |
+| `#3b6cf0` | `List<Fill>` | `[Fill::color(#3b6cf0)]`. `Color` promotes to `Fill`, and `T` to `List<T>` |
+| `center`, `fill`, `semibold` | an enum | `Align::center`, `Sizing::fill {}`, `FontWeight::semibold` |
+
+Variant shorthand only works where the expected type is known. If the name is also a state or input in scope, the compiler reports the ambiguity. These promotions don't apply to function arguments or `let`.
+
+## Common properties
+
+### Layout
+
+Every node except `Fragment` takes these. A style may set all of them except `styles`.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `width` | `Sizing` | per widget | `%` is of the parent's content box |
+| `height` | `Sizing` | per widget | |
+| `min_width` | `MixedLength` | `0dp` | |
+| `min_height` | `MixedLength` | `0dp` | |
+| `max_width` | `Option<MixedLength>` | `Option::None` | no upper bound when `None` |
+| `max_height` | `Option<MixedLength>` | `Option::None` | |
+| `padding` | `EdgeInsets` | `EdgeInsets::zero()` | containers, `Button` and `TextInput` only. Anywhere else it is a compile error |
+| `margin` | `EdgeInsets` | `EdgeInsets::zero()` | can be negative and never collapses |
+| `corner_radius` | `MixedLength` | `0dp` | `%` is of the box's shorter side |
+| `background` | `List<Fill>` | `[]` | layers, painted bottom first |
+| `border` | `Option<Border>` | `Option::None` | drawn inside the box and doesn't take layout space |
+| `shadow` | `List<Shadow>` | `[]` | outer or `inset`. `theme.elevation.*` are shadows |
+| `backdrop` | `Option<Backdrop>` | `Option::None` | makes the box glass: blurs, saturates and tints what is behind it |
+| `ripple` | `Bool` | platform | press ink. On by default for `Button` and `Chip` on Android |
+| `glass_merge` | `Dp` | `0dp` | merges identical child glass closer than this into one surface |
+| `styles` | `List<StyleRef<T>>` | `[]` | styles to apply, such as `styles: [Filled]` |
+
+`Sizing` decides how a box takes up room on one axis:
+
+| Value | Meaning |
+| --- | --- |
+| a length, or `Sizing::fixed(v)` | that size, clamped by `min_*`/`max_*` |
+| `fill`, or `Sizing::fill { weight: 2.0 }` | a share of the space left on a flex main axis, and the full available size on other axes |
+| `fit` | the content's size, kept within the available room |
+| `min_content` / `max_content` | the narrowest size the content allows / its unwrapped size |
+
+Leaves such as `Text`, `Button` and `Image` default to `fit` on both axes. A view's root fills the window. The container defaults are listed with each container below. `100%` isn't the same as `fill`: a percentage is of the parent's content box, while `fill` takes a share of the space that is left. See [Layout](/guide/layout).
+
+::: details The records these properties take
+```vs
+export record EdgeInsets {
+    top: MixedLength = 0dp
+    end: MixedLength = 0dp
+    bottom: MixedLength = 0dp
+    start: MixedLength = 0dp
+}
+export record Border { width: Dp = 1dp; color: Color }
+export record Shadow {
+    x: Dp = 0dp
+    y: Dp = 2dp
+    blur: Dp = 8dp
+    spread: Dp = 0dp
+    color: Color
+    inset: Bool = false
+}
+export enum Fill {
+    color(Color)
+    linear { angle: Angle = 180deg; colors: List<Color>; stops: List<F32> = []; inset: EdgeInsets = 0dp }
+    radial { x: F32 = 0.5; y: F32 = 0.5; colors: List<Color>; stops: List<F32> = []; inset: EdgeInsets = 0dp }
+    image { asset: ImageAsset; fit: ImageFit = ImageFit::cover; opacity: F32 = 1.0; inset: EdgeInsets = 0dp }
+}
+```
+`EdgeInsets` also has the constructors `EdgeInsets::zero()`, `EdgeInsets::all(v)` and `EdgeInsets::axes(inline: a, block: b)`. `Backdrop` has the fields `blur` (`30dp`), `saturation` (`1.8`), `tint` (`#ffffff40`), `noise`, `luminosity`, `refraction`, `bevel` (`20dp`), `dispersion`, `highlight`, `light` (`315deg`), `adaptive`, `fallback` and `interactive`. The presets are `Backdrop::regular()` and `Backdrop::clear()`.
+:::
+
+### Transform and visibility
+
+Transforms apply after layout, so they never move siblings. Hit testing uses the transformed shape.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `translate` | `Offset` | `Offset::zero()` | physical `x`/`y`, not flipped in right-to-left layouts. No `%` |
+| `scale` | `F32` | `1.0` | around `transform_origin` |
+| `rotation` | `Angle` | `0deg` | clockwise |
+| `transform_origin` | `Alignment2D` | `Alignment2D::center` | |
+| `opacity` | `F32` | `1.0` | clamped to 0..1. A node at `0.0` can still be hit |
+| `clip` | `Bool` | `false` | clips the subtree's painting and hits to the rounded box |
+| `visible` | `Bool` | `true` | `false` keeps the layout space but hides the node from painting, hits and accessibility. Use `if` to remove the space too |
+| `sticky` | `Bool` | `false` | holds the node at the start edge of the nearest scroll viewport until its parent pushes it off |
+| `hero` | `Option<String>` | `Option::None` | a shared-element tag that flies between pages of a `NavigationStack` |
+
+### Focus, pointer and drag
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `focusable` | `Bool` | `false`, or `true` for interactive widgets | Tab order is source order |
+| `autofocus` | `Bool` | `false` | read once, at first mount |
+| `focus_ring` | `Bool` | `true` | `false` when you draw focus yourself, for example with `when focus_visible` |
+| `access_key` | `String` | none | Alt plus the key activates the node. It has no effect on Apple systems |
+| `enabled` | `Bool` | `true` | `false` makes the subtree inert and turns on `disabled` |
+| `cursor` | `Cursor` | inherited | `pointer`, `text`, `grab`, `not_allowed`, `resize_ew`, … |
+| `drag_axis` | `Option<Axis>` | `Option::None` | limits a drag to one axis, so the other axis still scrolls |
+| `drag` | `Option<String>` | `Option::None` | makes the node a drag-and-drop source carrying this text |
+| `drag_kind` | `String` | `"text"` | `"text"`, `"uri"`, `"files"` (one path per line) or a kind the app names |
+| `drop_accepts` | `List<String>` | `[]` | makes the node a drop target for these kinds |
+| `drop_operation` | `DropOperation` | `DropOperation::move` | `move`, `copy` or `link` |
+
+### `semantics.*`
+
+These change only the accessibility tree. See [Accessibility](/guide/accessibility).
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `semantics.role` | `Role` | the widget's role | must be a constant `Role::…` |
+| `semantics.label` | `Option<String>` | from content | localizable. The accessible name |
+| `semantics.hint` | `Option<String>` | `Option::None` | localizable |
+| `semantics.value` | `Option<String>` | from the widget | for custom controls. Standard widgets project their own value |
+| `semantics.live` | `LiveRegion` | `LiveRegion::off` | `polite` or `assertive`. Must be a constant |
+| `semantics.hidden` | `Bool` | `false` | removes the subtree from the tree but still paints it |
+| `semantics.heading_level` | `Option<U8>` | `Option::None` | use with `Role::heading` |
+| `semantics.merge` | `Bool` | `false` | reads the subtree as one item. Must be a constant |
+
+Default roles: `Button` → `button`. `Toggle` and `CheckBox` → `check_box`. `Chip` → `check_box` when it has `selected`, otherwise `button`. `Slider` and `Knob` → `slider`. `TextInput` → `text_field`. `NumberField` and `Stepper` → `spin_button`. `Tabs` → `tab_list`, and each tab is `tab`. Each option of a `RadioGroup` or `SegmentedControl` is `radio`. `Text`, `LinkLabel` and `Badge` → `label`. `Avatar` → `image`. `Modal` and `Sheet` → `dialog`. `Toast` → `status`. The three progress widgets → `progress_indicator`. `NavigationStack` → `navigation`. `VirtualList` → `list`. Other containers → `group`. `Image`, `Svg`, `Video` and `CameraView` read as `image` when they have a `semantics.label`. Without one, they are decoration.
+
+If you put `click`, `tap`, `long_press`, `drag_*`, `swipe`, `pinch_*` or `key_down` handlers on a plain container, the compiler warns unless the node has a role other than `group`, a name, and `focusable: true` with an `on click`.
+
+### `transition.*`
+
+Each member eases one property of the same node whenever that property's value changes after mount. The members are `transition.translate`, `transition.scale`, `transition.rotation`, `transition.opacity`, `transition.background`, `transition.color`, `transition.corner_radius`, `transition.width` and `transition.height`. Each takes a `Transition`:
+
+| Field | Type | Default |
+| --- | --- | --- |
+| `duration` | `Duration` | `200ms` |
+| `delay` | `Duration` | `0ms` |
+| `easing` | `Easing` | `Easing::ease_out` (`linear`, `ease_in_out`, `out_back`, `out_bounce`, `cubic_bezier(..)`, `spring(stiffness, damping, mass)`, …) |
+| `reduced` | `ReducedMotion` | `ReducedMotion::instant`: skips the motion when the system asks for reduced motion |
+
+```vs
+Stack {
+    width: 120dp
+    height: 120dp
+    corner_radius: if lit { 60dp } else { 12dp }
+    background: if lit { #f08c00 } else { #3b6cf0 }
+    transition.background: Transition { duration: 400ms }
+    transition.corner_radius: Transition { duration: 400ms, easing: Easing::out_back }
+}
+```
+
+`width` and `height` animate only between fixed sizes, and they lay out on every frame. The other members animate without layout.
+
+### Standard events
+
+A node only takes part in an input when it declares a handler for it. Routed events go capture → target → bubble, and a handler can call `e.stop_propagation()` or `e.prevent_default()`.
+
+| Event | Payload | Routed | Fires when |
+| --- | --- | --- | --- |
+| `click` | `ClickEvent` | yes | a tap, Enter or Space on the focused node, or an assistive technology's click |
+| `tap`, `double_tap` | `TapEvent` | yes | the pointer only. `tap` waits out the double-tap time when the node also has `double_tap` |
+| `long_press` | `LongPressEvent` | yes | a press held for 500 ms |
+| `drag_start`, `drag_move`, `drag_end` | `DragEvent` | yes | a pan past the slop |
+| `swipe` | `SwipeEvent` | yes | a drag released at 400 dp/s or faster |
+| `pinch_start`, `pinch_move`, `pinch_end` | `PinchEvent` | yes | two fingers, a trackpad pinch or rotation, or Control with the wheel |
+| `pointer_down`, `pointer_move`, `pointer_up` | `PointerEvent` | yes | raw pointer samples |
+| `hover_enter`, `hover_leave` | `HoverEvent` | no | the mouse only. Never make a feature depend on hover alone |
+| `key_down`, `key_up` | `KeyEvent` | yes, along the focus chain | key presses and releases |
+| `link` | `LinkEvent` | yes | a link in the node's text, or in text under it, is activated |
+| `drop`, `drop_enter`, `drop_leave` | `DropEvent` | yes | a drop target receives data |
+| `drop_end` | `DropEnd` | yes | the source's drag ended, either dropped or put back |
+| `animation_end` | `AnimationEnd` | no | an animation started from a node reference ended |
+
+The payload fields are:
+
+- `ClickEvent { position: Option<Point>, modifiers }`. `position` is `None` for keyboard and assistive activation.
+- `TapEvent`, `LongPressEvent` and `HoverEvent` have `{ position, pointer_kind }`.
+- `PointerEvent { position, button, buttons, pointer_kind, modifiers }`.
+- `DragEvent { position, delta, total, velocity }`.
+- `SwipeEvent { direction, position, velocity }`.
+- `PinchEvent { position, scale, rotation, scale_delta, rotation_delta, pan }`.
+- `KeyEvent { key, repeat, modifiers }`.
+- `LinkEvent { url }`.
+- `DropEvent { position, kind, text, files, operation }` and `DropEnd { operation }`.
+- `AnimationEnd { target, finished }`.
+
+Positions are in the node's local dp.
+
+::: warning Planned
+The schema already declares `pointer_cancel` (`PointerEvent`), `scroll` (`ScrollEvent`), `focus` and `blur` (`FocusEvent`), but the runtime doesn't deliver them yet. A handler for any of them fails to compile with a "does not deliver … yet" error. Until then, use a scroll viewport's `scroll_changed` instead of `scroll`.
+:::
+
+### State selectors
+
+Styles switch on these with `when`. A widget supports the selectors that fit what it is.
+
+| Selector | True when |
+| --- | --- |
+| `hover`, `pressed` | the pointer is over the node / the primary button is held on it |
+| `focused`, `focus_visible` | the node has focus / the focus arrived by keyboard or assistive technology |
+| `disabled` | `enabled: false` |
+| `checked`, `selected`, `expanded`, `invalid` | the widget's own state (`Toggle`/`CheckBox`, a selected tab or option, `Disclosure`, `TextInput`) |
+| `dragging`, `drop_over` | the node is being dragged / a drop it accepts is over it |
+
+## Layout
+
+### Row
+
+Lays out its children along the inline axis, from start to end. Defaults to `fit` × `fit`.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `gap` | `MixedLength` | `0dp` | the space between neighbours |
+| `justify` | `Justify` | `Justify::start` | `start`, `center` or `end` along the main axis |
+| `align` | `Align` | `Align::start` | `start`, `center`, `end` or `stretch` on the cross axis |
+
+**Events:** `reordered(ReorderEvent { from, to })`. Handling it makes the row a reorderable list. **Children:** any number.
+
+```vs
+Row {
+    width: fill
+    gap: 8dp
+    align: center
+    Text("Volume") { width: 72dp }
+    Slider { width: fill; semantics.label: "Volume"; bind value <=> volume }
+}
+```
+
+### Column
+
+The same as `Row`, along the block axis (top to bottom): `gap`, `justify`, `align`, and the `reordered` event. Defaults to `fit` × `fit`. **Children:** any number.
+
+```vs
+Column {
+    width: fill
+    on reordered(e) {
+        let chore = chores.remove(e.from as I64)
+        chores.insert(e.to as I64, chore)
+    }
+    for chore in chores key chore {
+        Row {
+            width: fill
+            Text(chore) { width: fill }
+            ReorderHandle { width: 40dp; height: 40dp; semantics.label: "Move " + chore }
+        }
+    }
+}
+```
+
+### Flex
+
+A flex container whose main axis is a value, so one container can lay out as a row or a column. It takes `gap`, `justify`, `align`, plus:
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `axis` | `Axis` | `Axis::row` | `row` or `column` |
+
+**Children:** any number.
+
+```vs
+Flex {
+    axis: if column { Axis::column } else { Axis::row }
+    gap: spacing * 1dp
+    Text("A")
+    Text("B")
+}
+```
+
+### Wrap
+
+Lays out its children along a line and starts a new line when the next child doesn't fit, which suits tags and chips. Defaults to `fill` × `fit`.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `gap` | `MixedLength` | `0dp` | between neighbours on a line |
+| `row_gap` | `MixedLength` | `0dp` | between lines |
+| `justify` | `Justify` | `Justify::start` | distributes each line's leftover width |
+| `align` | `Align` | `Align::start` | places children within their line |
+
+**Children:** any number. A `fill`-width child takes a whole line.
+
+```vs
+Wrap {
+    width: fill
+    gap: 8dp
+    row_gap: 8dp
+    for name in cuisines() key name {
+        Chip { label: name }
+    }
+}
+```
+
+### Grid
+
+A track grid. Defaults to `fill` × `fill`, so write `height: Sizing::fit` for a grid that sizes to its rows.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `columns` | `List<Track>` | `[]` | `Track::fixed(v)`, `Track::fr(n)`, `Track::auto`, `Track::minmax(min, max)`, `Track::fit_content(v)`. `tracks(n, t)` repeats a track |
+| `rows` | `List<Track>` | `[]` | |
+| `auto_rows` | `Track` | `Track::auto` | the track for implicit rows |
+| `column_gap` | `MixedLength` | `0dp` | |
+| `row_gap` | `MixedLength` | `0dp` | |
+| `align_items` | `GridAlign` | `GridAlign::stretch` | `stretch`, `start`, `center` or `end` |
+| `areas` | `List<String>` | `[]` | one string per row of space-separated names, with `.` for an empty cell. Must be a constant |
+| `adaptive_columns` | `Option<AdaptiveColumns>` | `Option::None` | as many columns as fit, each at least `min` wide. Replaces `columns` |
+
+**Children:** any number. Rows and columns count from 0. Children without a position flow row by row into the free cells.
+
+Each child of a `Grid` can also set:
+
+| Child property | Type | Default |
+| --- | --- | --- |
+| `grid.column` | `Option<U16>` | `Option::None` |
+| `grid.row` | `Option<U16>` | `Option::None` |
+| `grid.column_span` | `U16` | `1` |
+| `grid.row_span` | `U16` | `1` |
+| `grid.area` | `Option<String>` | `Option::None`: a name from `areas`, resolved at compile time |
+
+```vs
+Grid {
+    width: fill
+    height: Sizing::fit
+    columns: [Track::fixed(120dp), Track::fr(1.0), Track::fr(2.0)]
+    auto_rows: Track::fixed(52dp)
+    column_gap: 8dp
+    row_gap: 8dp
+    Text("120dp")
+    Text("1fr")
+    Text("2fr")
+    Text("spans two columns") { grid.column_span: 2 }
+}
+```
+
+### Stack
+
+Layers its children in one box as big as the largest child. Defaults to `fit` × `fit`.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `content_align` | `Alignment2D` | `Alignment2D::top_start` | `top_start`, `top`, `top_end`, `start`, `center`, `end`, `bottom_start`, `bottom`, `bottom_end` |
+
+**Children:** any number. Each child can also set:
+
+| Child property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `stack.align` | `Option<Alignment2D>` | `Option::None` | overrides `content_align` for this child |
+| `stack.layer` | `I32` | `0` | paint order, low to high. Reading and focus order stay in source order |
+
+The `stack.*` properties also work on children of `Island`, `DragPreview`, `ReorderHandle`, `NavigationStack`, `Modal`, `Sheet` and `Toast`.
+
+```vs
+Stack {
+    Avatar { name: "Alan Turing"; width: 56dp; height: 56dp }
+    Badge { count: Option::Some(7); stack.align: Option::Some(Alignment2D::top_end) }
+}
+```
+
+### Absolute
+
+Places each child by insets from its content box. The children don't affect the container's size. Defaults to `fill` × `fill`.
+
+**Children:** any number. Each child can also set:
+
+| Child property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `absolute.top`, `absolute.bottom` | `Option<MixedLength>` | `Option::None` | `%` is of the content box's height |
+| `absolute.start`, `absolute.end` | `Option<MixedLength>` | `Option::None` | `%` is of its width. The edges follow the layout direction |
+
+A `fit` child given both insets on an axis stretches between them. A child given neither sits at the top start. Use `translate` rather than insets for anything that moves every frame.
+
+```vs
+Absolute {
+    width: fill
+    height: 180dp
+    Text("top start") { absolute.top: Option::Some(12dp); absolute.start: Option::Some(12dp) }
+    Text("bottom, 30% in") { absolute.bottom: Option::Some(12dp); absolute.start: Option::Some(30%) }
+}
+```
+
+### AdaptiveScope
+
+A column that sets `env.size_class` for its subtree from its own width, so a panel adapts to the room it is given rather than to the window. It takes `gap`, `justify` and `align`, plus:
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `basis` | `Option<MixedLength>` | `Option::None` | classifies by this constant `dp` width instead of the incoming width |
+| `layout_direction` | `Option<LayoutDirection>` | `Option::None` | `ltr` or `rtl` for the subtree. `None` keeps the parent's direction |
+
+**Children:** any number. The subtree is only rebuilt when the size class changes, not on every change of width.
+
+```vs
+AdaptiveScope {
+    width: fill
+    gap: 10dp
+    layout_direction: if rtl { Option::Some(LayoutDirection::rtl) } else { Option::None }
+    Row { width: fill; Text("Start"); Text("End") }
+}
+```
+
+### SafeArea
+
+A column padded by however much of its box the system's safe area (notch, status bar, home indicator) covers. It takes `gap`, `justify` and `align`. The runtime sets its padding, so writing `padding` on it is an error; pad its content instead. Nested regions only pad once. **Children:** any number.
+
+### KeyboardAvoiding
+
+A column padded by however much of its box the software keyboard covers. Otherwise it is the same as `SafeArea`. **Children:** any number.
+
+```vs
+SafeArea {
+    width: fill
+    height: fill
+    KeyboardAvoiding {
+        width: fill
+        height: fill
+        TextInput { width: fill; placeholder: "Message"; bind value <=> draft }
+    }
+}
+```
+
+### BlurView
+
+A column of glass: like `Column`, with `gap`, `justify` and `align`, but its `backdrop` defaults to the standard glass `Backdrop {}`. **Children:** any number.
+
+```vs
+BlurView {
+    width: 220dp
+    padding: 16dp
+    corner_radius: 22dp
+    backdrop: Backdrop { blur: 24dp, tint: #ffffff50 }
+    Text("Frosted") { font_weight: FontWeight::bold; color: #ffffff }
+}
+```
+
+### Fragment
+
+A grouping that creates no node: its children join the parent's slot directly. It takes no properties and no events. It doesn't count as a parent, so its children can use the `grid.*`, `stack.*` or `absolute.*` properties of the real parent. This is handy when a component's view has to yield several nodes. **Children:** any number.
+
+```vs
+view {
+    Fragment {
+        Text(tr(day_key(day))) { font_weight: FontWeight::medium }
+        for c in planned_courses() key c {
+            MealCell { course: c }
+        }
+    }
+}
+```
+
+### Island
+
+Marks one component for the GPU renderer to draw when a web target splits the page between the DOM and the renderer. On every other target it acts as a `Stack` of that one child, with `content_align` and `stack.*`. **Children:** at most one: a single node of a component declared in the same file. Islands don't nest. See [Web](/guide/web).
+
+```vs
+Island {
+    width: 200dp
+    height: 100dp
+    Chart { title: name; on picked(e) { last = e.at } }
+}
+```
+
+## Scrolling and lists
+
+### Scroll
+
+A viewport over one child. It always clips, and it defaults to `fill` × `fill`.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `axis` | `Axis` | `Axis::column` | the scroll axis |
+| `across` | `Bool` | `false` | also scrolls on the other axis. Must be a constant |
+| `scroll_bars` | `Bool` | `true` | constant |
+| `tail` | `Bool` | `false` | starts at the end and follows growth while it rests there, as a log or a chat does |
+| `refreshing` | `Bool` | `false` | whether a pull-to-refresh is still running |
+| `snap` | `Snap` | — (no snapping) | `start`, `center`, `end` or `pages`. Snaps to the content node's children |
+| `snap_inset` | `MixedLength` | `0dp` | a constant `dp` inset where items come to rest |
+| `page_dots` | `Bool` | `false` | overlays dots that show and move the resting item |
+
+**Events:**
+- `scroll_changed(ScrollChanged { offset, viewport, content })` arrives after layout, at most once per frame.
+- `refresh` makes the viewport support pull-to-refresh.
+- `snap_changed(SelectionChanged)` reports the index of the item the viewport rests on.
+- `reordered(ReorderEvent)` makes the rows reorderable.
+
+**Children:** at most one. A named scroll can call `scroll_to(offset, smooth)` and `scroll_by(delta, smooth)`, and any named node can call `scroll_into_view(smooth)`.
+
+```vs
+node list: Scroll {
+    width: fill
+    height: 240dp
+    refreshing: refreshing
+    on refresh { refresh() }
+    on scroll_changed(e) { viewport = (e.viewport.height / 1dp) as I64 }
+    Column {
+        width: fill
+        for name in names key name {
+            Text(name)
+        }
+    }
+}
+```
+
+### VirtualList
+
+A scrolling list that only mounts the rows in view, plus a few on either side. Rows that leave the window are reused. Defaults to `fill` × `fill`.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `axis` | `Axis` | `Axis::column` | |
+| `estimated_extent` | `MixedLength` | `30dp` | the size assumed for a row before it is measured. No `%` |
+| `overscan` | `U32` | `4` | rows mounted beyond the viewport. Must be a constant |
+| `across`, `scroll_bars`, `tail` | `Bool` | `false`, `true`, `false` | as on `Scroll` |
+| `refreshing` | `Bool` | `false` | as on `Scroll` |
+| `snap`, `snap_inset`, `page_dots` | `Snap`, `MixedLength`, `Bool` | —, `0dp`, `false` | as on `Scroll`. The items are the rows |
+| `pages` | `Bool` | `false` | makes every row exactly one viewport long, so the list works as a pager |
+| `columns` | `U16` | — (one lane) | lays the rows out in this many lanes |
+| `min_column` | `MixedLength` | — | as many lanes as fit at this minimum width |
+| `masonry` | `Bool` | `false` | puts each item at the end of the shortest lane |
+| `gap`, `column_gap` | `MixedLength` | `0dp` | the space between items / between lanes |
+
+**Events:**
+- `visible_range_changed(VisibleRange { first, last, count })`.
+- `refresh`.
+- `snap_changed(SelectionChanged)`.
+- `reordered(ReorderEvent)`.
+
+**Children:** exactly one `for … key …`, which is the row template. The compiler rejects a missing `key`, a second `for`, or any other child. Each row root can also set:
+
+| Row property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `list.full_line` | `Bool` | `false` | spans every lane, like a banner in a grid |
+
+A row root with `sticky: true` (evaluated per item) is a sticky group header. A named list can call `scroll_to_index(i, smooth)` and `scroll_to_key(key, smooth)`, even for rows it has never mounted. A row's local `state` is dropped when the row is recycled, so keep lasting data in the model.
+
+```vs
+node list: VirtualList {
+    width: fill
+    height: fill
+    estimated_extent: 52dp
+    semantics.label: "People"
+    on visible_range_changed(e) { first = e.first; last = e.last }
+    for i in all key i {
+        Row {
+            width: fill
+            padding: EdgeInsets { start: 16dp, end: 16dp, top: 8dp, bottom: 8dp }
+            Text(row_name(i))
+        }
+    }
+}
+```
+
+### ReorderHandle
+
+The grip for a row in a reorderable list, which is a `Row`, `Column`, `Scroll` or `VirtualList` that handles `reordered`. Dragging the grip lifts the row, and the other rows make way. It is a `Stack` (with `content_align` and `stack.*`) that is focusable, has the role `button` and the cursor `grab`. With the keyboard, Space lifts the row, the arrow keys move it and Space drops it. The list's `reordered` event reports the move. Your handler moves the data. **Children:** any number. See the `Column` example above.
+
+### DragPreview
+
+The preview of a drag-and-drop source. Write it as a direct child of the node that has `drag`. It stays hidden until a drag starts, then follows the pointer. It is a `Stack` with `content_align` and `stack.*`. **Children:** any number.
+
+```vs
+Row {
+    focusable: true
+    semantics.role: Role::button
+    semantics.label: name
+    drag: Option::Some(name)
+    drag_kind: "fruit"
+    Text(name)
+    DragPreview {
+        Row { padding: 8dp; corner_radius: 20dp; background: tint(hue); Text(name) }
+    }
+}
+```
+
+### SwipeRow
+
+A list row that slides aside to reveal actions. Its first child that isn't a `SwipeActions` is the content. Its `SwipeActions` children wait under each edge. A vertical drag still scrolls the list, and only one row is open at a time. It clips by default.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `full_swipe` | `FullSwipe` | `FullSwipe::trailing` | the edges that a full swipe across runs: `none`, `leading`, `trailing` or `both` |
+
+**Events:** `full_swiped(FullSwipeEvent { edge })`. **Children:** any number: the content plus up to one `SwipeActions` per edge.
+
+### SwipeActions
+
+The action panel for one edge of a `SwipeRow`. It is a row with `gap`, `justify` and `align`.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `edge` | `SwipeEdge` | `SwipeEdge::trailing` | `leading` or `trailing` |
+
+**Children:** any number.
+
+```vs
+SwipeRow {
+    width: fill
+    on full_swiped { mails.retain(|m| m != mail) }
+    Row { width: fill; padding: 12dp; Text(mail.subject) }
+    SwipeActions {
+        edge: SwipeEdge::trailing
+        Button("Archive") { width: 86dp; height: fill; background: #3b6cf0; color: #ffffff }
+    }
+}
+```
+
+### InteractiveViewer
+
+Pan and zoom its content by dragging, pinching, the wheel or the keys. The content lays out once at scale 1 and is centered. After that, panning and zooming only move its transform. It is interactive and clips by default.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `min_scale` | `F32` | `1.0` | |
+| `max_scale` | `F32` | `4.0` | |
+| `pan_margin` | `MixedLength` | `0dp` | lets the content move this far past its bounds |
+| `double_tap` | `Option<F32>` | `2.5` | the scale a double tap zooms to. `Option::None` turns double tap off |
+
+**Events:** `zoom_changed(ZoomChanged { scale, pan })`. **Children:** at most one. A named viewer can call `zoom_to(scale, smooth)` and `zoom_by(factor, smooth)`.
+
+```vs
+InteractiveViewer {
+    width: fill
+    height: 340dp
+    max_scale: 6.0
+    semantics.label: "A landscape at dusk"
+    Image(asset("photos/landscape.png")) { width: 640dp; height: 400dp }
+}
+```
+
+## Text
+
+### Text style properties
+
+`Text`, `LinkLabel`, `Button`, `TextInput`, `NumberField`, `Chip`, `Badge` and `Avatar` all take these. All of them are styleable except `selectable` and `locale`. See [Text](/guide/text).
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `font_size` | `MixedLength` | `1em` (inherited) | `%` and `em` are of the parent's size. The root size is `theme.typography.base_size` |
+| `font_weight` | `FontWeight` | `FontWeight::regular` | `thin`, `light`, `regular`, `medium`, `semibold`, `bold`, `heavy` |
+| `font_style` | `FontStyle` | `FontStyle::normal` | `normal` or `italic` |
+| `font_family` | `Option<FontFamily>` | the theme's family | `system_ui`, `serif`, `monospace`, `named("…")` |
+| `line_height` | `Option<MixedLength>` | from the font | |
+| `color` | `Color` | `theme.colors.foreground` | |
+| `text_shadow` | `List<TextShadow>` | `[]` | `TextShadow { x, y: 1dp, blur: 2dp, color, inset }` |
+| `soft_wrap` | `Bool` | `false` | wraps at the box's width |
+| `max_lines` | `Option<U32>` | `Option::None` | |
+| `overflow` | `TextOverflow` | `TextOverflow::clip` | `ellipsis` needs `max_lines` or no wrapping |
+| `align` | `TextAlign` | `TextAlign::start` | `start`, `center` or `end` |
+| `selectable` | `Bool` | `false` | lets people select and copy a `Text` |
+| `locale` | `Option<Locale>` | `env.locale` | |
+
+`TextInput` doesn't take `max_lines` or `overflow`.
+
+### Text
+
+Shows a run of text, or rich text made of spans.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `text` | `String` | `""` | **primary**, localizable |
+| `spans` | `List<Span>` | `[]` | when not empty, the spans replace `text`, each with its own style |
+| `selectable` | `Bool` | `false` | select and copy, with no typing |
+
+A `Span` has `text`, plus optional `color`, `background`, `font_weight`, `font_style`, `font_family`, `font_size` and `raise`, and the flags `underline` and `strikethrough`. Its `link: Option<String>` makes the span a link: it becomes focusable and fires `link` with `LinkEvent { url }`. If no handler calls `prevent_default()`, the system opens the URL. **Children:** none.
+
+```vs
+Text {
+    width: fill
+    soft_wrap: true
+    on link(e) { opened = e.url; e.prevent_default() }
+    spans: [
+        Span { text: "Read the " },
+        Span { text: "layout guide", link: Option::Some("app://layout"), underline: true },
+        Span { text: ".", font_weight: Option::Some(FontWeight::bold) },
+    ]
+}
+```
+
+### LinkLabel
+
+Text that is a single link. It is focusable and activates on a click or Enter. Without an `on link` handler, the system opens its `url`. Unless you set `color`, it is drawn in link blue.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `text` | `String` | `""` | **primary**, localizable |
+| `url` | `String` | `""` | when empty, the label is plain text |
+
+**Children:** none.
+
+```vs
+LinkLabel("Open the Viso repository") { url: "https://github.com/visoui/viso" }
+```
+
+## Input
+
+Every interactive widget is focusable by default, honours `enabled`, and treats Space and Enter on it as a click.
+
+### Button
+
+A push button. It takes the text style properties and `padding`. **Events:** `click`, from the standard events. **Children:** none.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `text` | `String` | `""` | **primary**, localizable |
+
+```vs
+Button("Save") {
+    styles: [Filled]
+    access_key: "s"
+    enabled: !saving
+    on click { save() }
+}
+```
+
+### TextInput
+
+A single-line or multi-line text field with platform editing, selection, undo, input-method support and an edit menu. It takes the text style properties and `padding`.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `value` | `String` | `""` | **two-way** |
+| `placeholder` | `String` | `""` | localizable. Shown while the field is empty |
+| `secure` | `Bool` | `false` | password entry: dots, no copy, no undo history |
+| `multiline` | `Bool` | `false` | wraps the text, and Enter inserts a newline |
+| `input` | `InputKind` | `InputKind::text` | `text`, `digits`, `integer`, `decimal`, `phone`, `email`, `url`, `search`. Picks the soft keyboard and filters what is typed |
+| `max_length` | `Option<U32>` | `Option::None` | counted in characters |
+| `invalid` | `Bool` | `false` | exposes the field as invalid and turns on `when invalid` |
+
+**Events:** `changed(TextChanged { value })`, and `submitted`, which fires on Enter, or on primary+Enter when `multiline`. **Children:** none.
+
+```vs
+TextInput {
+    width: fill
+    input: InputKind::email
+    placeholder: "name@example.com"
+    invalid: email_bad
+    semantics.label: "Email"
+    bind value <=> email
+    on submitted { next.focus() }
+}
+```
+
+### NumberField
+
+A field that holds a number in bounds. While unfocused, you can drag across it to scrub the value. While focused, Up and Down step the value, and Enter settles the text to the bounds and precision. It takes the text style properties.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `value` | `F64` | `0.0` | **two-way** |
+| `min`, `max` | `Option<F64>` | `Option::None` | |
+| `step` | `F64` | `1.0` | |
+| `precision` | `Option<U8>` | `Option::None` | the number of decimals shown. Defaults to as many as `step` has |
+
+**Events:** `changed(NumberChanged { value })`. **Children:** none.
+
+```vs
+NumberField {
+    width: 140dp
+    min: Option::Some(0.0)
+    max: Option::Some(10.0)
+    step: 0.1
+    semantics.label: "Width"
+    bind value <=> width
+}
+```
+
+### Toggle
+
+A switch drawn before its label.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `checked` | `Bool` | `false` | **two-way** |
+| `label` | `String` | `""` | **primary**, localizable. It is also the accessible name |
+
+**Events:** `changed(ToggleChanged { value })`. **Children:** none.
+
+```vs
+Toggle("Airplane mode") {
+    bind checked <=> airplane
+    on changed(e) { if e.value { wifi = false } }
+}
+```
+
+### CheckBox
+
+A check box drawn before its label. It has the same properties and events as `Toggle`.
+
+```vs
+CheckBox("Email") { bind checked <=> email }
+```
+
+### Chip
+
+A compact chip. Give it `selected` to make it a filter chip that toggles, and `removable` to give it a remove cross. A chip with neither behaves like a button. It takes the text style properties.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `selected` | `Bool` | not selectable | **two-way**. Present means the chip toggles and has the role `check_box` |
+| `removable` | `Bool` | `false` | draws a cross at the end |
+| `label` | `String` | `""` | localizable |
+
+**Events:**
+- `changed(ToggleChanged)` reports the flipped value.
+- `removed` fires on a click on the cross, or Delete or Backspace while the chip has focus.
+- `click` fires for a chip that doesn't select.
+
+**Children:** none.
+
+```vs
+Chip {
+    label: name
+    selected: picked.contains(name)
+    on changed(e) { toggle(name, e.value) }
+}
+```
+
+### Stepper
+
+Minus and plus buttons that step a number. Holding one down repeats the step. Its default size is 96 × 32 dp.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `value` | `F64` | `0.0` | **two-way** |
+| `min`, `max` | `Option<F64>` | `Option::None` | |
+| `step` | `F64` | `1.0` | |
+| `wrap` | `Bool` | `false` | goes round from one bound to the other. Needs both bounds |
+| `tint` | `Option<Color>` | text color | styleable |
+| `label` | `String` | `""` | localizable. The accessible name |
+
+**Events:** `changed(NumberChanged)`. **Children:** none.
+
+```vs
+Stepper {
+    min: Option::Some(1.0)
+    max: Option::Some(8.0)
+    label: "Guests"
+    bind value <=> guests
+}
+```
+
+### Slider
+
+A value in a range, set by dragging, by clicking the track, or with the arrow keys, Page Up and Page Down, Home and End.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `value` | `F32` | `0.0` | **two-way** |
+| `min`, `max` | `F32` | `0.0`, `1.0` | |
+| `step` | `Option<F32>` | `Option::None` | snaps the value to a grid |
+| `origin` | `Option<F32>` | `Option::None` | the value the fill starts from. A double click returns to it |
+| `marks` | `Bool` | `false` | a tick at each step |
+| `axis` | `Axis` | `Axis::row` | `column` stands the slider up, growing upward |
+| `tint` | `Option<Color>` | `Option::None` | styleable. The fill color |
+
+**Events:** `changed(SliderChanged { value })`. **Children:** none.
+
+```vs
+Slider {
+    width: fill
+    min: 1.0
+    max: 5.0
+    step: Option::Some(1.0)
+    marks: true
+    semantics.label: "Rating"
+    bind value <=> rating
+}
+```
+
+### Knob
+
+A slider drawn as a dial. Drag up or right to turn it. It takes the same properties as `Slider` except `marks` and `axis`. Its default size is 40 × 40 dp. **Events:** `changed(SliderChanged)`. **Children:** none.
+
+```vs
+Knob { width: 56dp; height: 56dp; semantics.label: "Gain"; bind value <=> gain }
+```
+
+### ComboBox
+
+A text field over a list of options that filters as you type. A closed set only accepts its options. With `free_text`, it accepts any text.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `value` | `String` | `""` | **two-way**. The chosen option's label |
+| `options` | `List<String>` | `[]` | |
+| `free_text` | `Bool` | `false` | takes any text on Enter or when focus leaves |
+| `placeholder` | `String` | `""` | localizable |
+| `empty_text` | `String` | `"No matches"` | localizable |
+| `label` | `String` | `""` | localizable. The field's name |
+
+**Events:** `changed(TextChanged)`. **Children:** none, because the framework builds its parts.
+
+```vs
+ComboBox {
+    width: 260dp
+    label: "Fruit"
+    placeholder: "Pick a fruit"
+    options: fruits()
+    bind value <=> fruit
+}
+```
+
+### SearchField
+
+A search box with a magnifier, a clear button and a list of suggestions.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `value` | `String` | `""` | **two-way**. The query |
+| `suggestions` | `List<String>` | `[]` | up to 8 are shown |
+| `debounce` | `Duration` | `0ms` | the pause in typing before the query is reported |
+| `placeholder` | `String` | `"Search"` | localizable |
+| `label` | `String` | `""` | localizable |
+
+**Events:** `changed(TextChanged)`, and `submitted`, which fires on Enter or when a suggestion is taken. **Children:** none.
+
+```vs
+SearchField {
+    width: 360dp
+    label: "Search languages"
+    debounce: 150ms
+    suggestions: matching(query)
+    bind value <=> query
+    on submitted { searched = query }
+}
+```
+
+### ColorPicker
+
+A saturation and value square with hue and opacity bars, plus a hex field. If you don't set `width`, it is 232 dp wide.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `value` | `Color` | `#417ed9` | **two-way** |
+| `alpha` | `Bool` | `true` | `false` keeps the color opaque and hides the opacity bar |
+| `wheel` | `Bool` | `false` | rings the square with a hue wheel |
+| `label` | `String` | `""` | localizable. The group's name |
+
+**Events:** `changed(ColorChanged { value })`. **Children:** none.
+
+```vs
+ColorPicker { label: "Paint"; wheel: true; alpha: false; bind value <=> paint }
+```
+
+### RadioGroup
+
+A column whose direct children are its options. A text-only option gets a radio circle. An option with children draws itself, for example with `when selected`. The group is one Tab stop, and the arrow keys move the choice. It takes `gap`, `justify` and `align`.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `selected` | `U32` | `0` | **two-way**. The index of the selected child |
+
+**Events:** `selected_changed(SelectionChanged)`. **Children:** any number.
+
+```vs
+RadioGroup {
+    gap: 10dp
+    semantics.label: "Size"
+    bind selected <=> size
+    Text("Small")
+    Text("Medium")
+    Text("Large")
+}
+```
+
+### SegmentedControl
+
+A row of segments with a sliding thumb. A text segment takes an equal share of the width. Like a radio group, it is one Tab stop.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `selected` | `U32` | `0` | **two-way** |
+| `tint` | `Option<Color>` | text color | styleable. Colors the track, thumb and dividers |
+
+**Events:** `selected_changed(SelectionChanged)`. **Children:** any number, one per segment.
+
+```vs
+SegmentedControl {
+    width: 260dp
+    semantics.label: "Calendar view"
+    bind selected <=> view_at
+    for name in views() key name {
+        Text(name)
+    }
+}
+```
+
+## Media
+
+Assets come from `asset("…")`, which the compiler checks against the project's `assets/` folder. See [Assets](/guide/assets).
+
+`ImageFit` is `contain`, `cover`, `fill` or `tile`. A media widget's `tint` multiplies its pixels, so a white icon takes the tint's color.
+
+### Image
+
+A raster image. Animated GIF, APNG, WebP and AVIF images play.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `source` | `ImageAsset` | — (draws nothing) | **primary** |
+| `url` | `String` | `""` | when not empty, replaces `source` and is fetched by the app's image loader |
+| `fit` | `ImageFit` | `ImageFit::contain` | styleable |
+| `tint` | `Option<Color>` | `Option::None` | styleable |
+| `animate` | `Bool` | `true` | `false` holds the first frame |
+
+**Events:** `loaded(SizeDp)` arrives once the image is drawn. `failed` fires when the source can't be read or decoded. **Children:** none.
+
+```vs
+Image(asset("photos/landscape.png")) {
+    width: fill
+    height: 240dp
+    corner_radius: 16dp
+    fit: ImageFit::cover
+    semantics.label: "A landscape at dusk"
+}
+```
+
+### Svg
+
+A vector image.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `source` | `SvgAsset` | — | **primary** |
+| `fit` | `ImageFit` | `ImageFit::contain` | styleable |
+| `tint` | `Option<Color>` | `Option::None` | styleable. Recolors a monochrome icon |
+
+**Events:** `loaded(SizeDp)`, `failed`. **Children:** none.
+
+```vs
+Svg(asset("icons/bell.svg")) {
+    width: 22dp
+    height: 22dp
+    tint: Option::Some(theme.colors.foreground)
+    semantics.label: "Notifications"
+}
+```
+
+### Video
+
+A video played by the platform's own player. It can play an asset, a file, an `https://` URL or an HLS playlist.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `source` | `Option<VideoAsset>` | `Option::None` | **primary** |
+| `url` | `String` | `""` | when not empty, plays this instead |
+| `fit` | `ImageFit` | `ImageFit::contain` | styleable |
+| `tint` | `Option<Color>` | `Option::None` | styleable |
+| `playing` | `Bool` | `false` | **two-way**. Written back when the clip ends |
+| `looping` | `Bool` | `false` | |
+| `muted` | `Bool` | `false` | |
+| `volume` | `F32` | `1.0` | 0 to 1 |
+| `rate` | `F32` | `1.0` | playback speed |
+| `controls` | `Bool` | `false` | overlays the framework's control bar |
+| `fullscreen` | `Bool` | `false` | **two-way** |
+
+**Events:**
+- `playing_changed(Bool)`.
+- `fullscreen_changed(Bool)`.
+- `progress(VideoProgress { position, duration, playing, waiting })`.
+- `ended`.
+- `loaded(SizeDp)`.
+- `failed`.
+
+**Children:** none.
+
+```vs
+Video(asset("clip.mp4")) {
+    width: fill
+    height: 320dp
+    controls: true
+    looping: looping
+    bind playing <=> playing
+    semantics.label: "A test pattern with a tone"
+}
+```
+
+### CameraView
+
+A live camera feed.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `facing` | `Option<CameraFacing>` | `Option::None` (the platform's default camera) | `front`, `back` or `external` |
+| `device` | `String` | `""` | a platform camera ID. Takes precedence over `facing` |
+| `fit` | `ImageFit` | `ImageFit::cover` | styleable |
+| `tint` | `Option<Color>` | `Option::None` | styleable |
+| `playing` | `Bool` | `true` | **two-way**. Pausing releases the camera |
+| `mirror` | `Option<Bool>` | `Option::None` (cameras that face the user are mirrored) | |
+
+**Events:**
+- `playing_changed(Bool)`.
+- `loaded(SizeDp)` arrives with the first frame.
+- `failed` fires when there is no such camera or permission was denied.
+
+**Children:** none.
+
+```vs
+CameraView {
+    facing: CameraFacing::back
+    width: fill
+    height: 240dp
+    bind playing <=> on
+    semantics.label: "Camera"
+}
+```
+
+### ShaderView
+
+A box painted by a `shader` declared in `.vs`. You bind its parameters like any other property. See [Shaders](/guide/shaders).
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `shader` | `Shader` | — | a shader record, such as `Plasma { a: …, b: …, speed: … }` |
+
+**Children:** none.
+
+```vs
+ShaderView {
+    shader: Plasma { a: #4b3fd8, b: #1fa2c4, speed: speed }
+    width: fill
+    height: 200dp
+    semantics.label: "A moving plasma"
+}
+```
+
+## Feedback
+
+None of these are interactive, and none take focus.
+
+### ProgressBar
+
+A pill-shaped track that fills from its start edge. With no `value`, it sweeps to show work of unknown length. Its default size is 160 × 4 dp.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `value` | `Option<F32>` | `Option::None` | `None` means the length is unknown |
+| `min`, `max` | `F32` | `0.0`, `1.0` | |
+| `tint` | `Option<Color>` | accent blue | styleable |
+| `label` | `String` | `""` | localizable. The accessible name |
+
+**Children:** none.
+
+```vs
+ProgressBar { width: fill; value: Option::Some(done); label: "Upload" }
+```
+
+### ProgressRing
+
+A 32 dp ring that fills clockwise from the top. It has the same properties as `ProgressBar`.
+
+```vs
+ProgressRing { value: Option::Some(done); tint: Option::Some(#0ca678); label: "Sync" }
+```
+
+### Spinner
+
+The system's spinner. It says work is happening without saying how far along it is. Its default size is 20 dp.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `tint` | `Option<Color>` | accent blue | styleable |
+| `label` | `String` | `""` | localizable |
+
+```vs
+Spinner { label: "Loading" }
+```
+
+### Badge
+
+A count in a pill, or a dot when there is no count. It takes the text style properties, and its text defaults to 11 sp white.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `count` | `Option<I32>` | `Option::None` (an 8 dp dot) | |
+| `max` | `I32` | `99` | above this, shows `99+` |
+| `tint` | `Option<Color>` | `#b3261e` | styleable |
+| `label` | `String` | `""` | localizable. The accessible name, used instead of the count |
+
+**Children:** none.
+
+```vs
+Badge { count: Option::Some(count as I32); max: 9; tint: Option::Some(#3b6cf0) }
+```
+
+### Avatar
+
+A person's photo cropped to a circle, or their initials on a color picked from the name. The same name always gets the same color. Its default size is a 40 dp circle. It takes the text style properties.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `name` | `String` | — | localizable. The source of the initials and the accessible name |
+| `image` | `Option<ImageAsset>` | `Option::None` | the photo, which covers the circle |
+| `tint` | `Option<Color>` | picked from `name` | styleable |
+
+**Children:** none.
+
+```vs
+Avatar { name: "Ada Lovelace"; image: Option::Some(asset("photos/portrait.png")) }
+```
+
+## Navigation and overlays
+
+### Tabs
+
+A row whose children are tabs. `selected` picks a tab, and a `match` below it shows that tab's page. The tabs are one Tab stop, and the arrow keys move between them. It doesn't take `gap`, `justify` or `align`, so space the tabs with their own padding.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `selected` | `U32` | `0` | **two-way** |
+
+**Events:** `selected_changed(SelectionChanged)`. **Children:** any number, one per tab.
+
+```vs
+Column {
+    Tabs {
+        semantics.label: "Account"
+        bind selected <=> tab
+        Row { padding: 8dp; Text("Profile") }
+        Row { padding: 8dp; Text("Security") }
+    }
+    match tab {
+        0 => { Text("Your name and photo.") }
+        _ => { Text("Your password and sessions.") }
+    }
+}
+```
+
+### NavigationStack
+
+A stack of pages that shows only its `current` child and slides between pages. Moving to a smaller index counts as going back. Escape, Backspace and the system back action request the previous page. It clips by default. It takes `content_align`, and its children take `stack.*`.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `current` | `U32` | `0` | **two-way** |
+| `page_transition` | `PageTransition` | `PageTransition::native` | styleable. `native`, `slide`, `shared_axis`, `fade` or `none` |
+
+**Events:** `current_changed(SelectionChanged)`. **Children:** any number, one per page.
+
+```vs
+NavigationStack {
+    width: fill
+    height: 200dp
+    bind current <=> step
+    Column { Text("Inbox"); Button("Open") { on click { step = 1 } } }
+    Column { Text("Message"); Button("Back") { on click { step = 0 } } }
+}
+```
+
+### RouterView
+
+The outlet for typed routes defined in Rust. Its pages come from the Rust `routes!` table, and the `Navigator` you pass in drives it. It fills the space you give it. See [Navigation](/guide/navigation).
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `navigator` | `Navigator<R>` | — | required |
+
+**Events:** `back_requested(BackRequest)` fires before a system back action pops a page. Call `e.prevent_default()` to keep the page. **Children:** none.
+
+```vs
+RouterView {
+    navigator: nav
+    on back_requested(e) { if editing { e.prevent_default() } }
+}
+```
+
+### Disclosure
+
+A section that expands. Its first child is the header, and the rest are the body. A click on the header, or Space or Enter, flips `expanded`. A folded body leaves layout, painting and the accessibility tree. It is a column with `gap`, `justify` and `align`.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `expanded` | `Bool` | `false` | **two-way**. Turns on `when expanded` |
+
+**Events:** `changed(ToggleChanged)`. **Children:** any number.
+
+```vs
+Disclosure {
+    width: fill
+    gap: 6dp
+    bind expanded <=> shipping
+    Text("Shipping") { font_weight: FontWeight::semibold }
+    Text("Orders ship within two working days.") { width: fill; soft_wrap: true }
+}
+```
+
+Layers (`Modal`, `Sheet` and `Toast`) draw above the window's content but stay where you write them, keeping their owner, handlers and reading order. They take no layout space. Write them outside any scroll view.
+
+### Modal
+
+A dialog layer with a dim scrim, its content centered. It moves focus inside and keeps Tab there. Escape or a click on the scrim requests closing it, and focus returns where it was when it closes. It takes `content_align`, and its children take `stack.*`.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `open` | `Bool` | `false` | **two-way** |
+
+**Events:** `changed(ToggleChanged)` fires with `false` when the modal asks to close. **Children:** any number.
+
+```vs
+Modal {
+    bind open <=> confirm
+    Column {
+        width: 360dp
+        padding: 22dp
+        corner_radius: 16dp
+        background: theme.colors.surface
+        semantics.role: Role::dialog
+        semantics.label: "Delete the album?"
+        Text("Delete the album?") { font_weight: FontWeight::bold }
+        Button("Delete") { on click { confirm = false } }
+    }
+}
+```
+
+### Sheet
+
+A panel that slides in from an edge and rests at detents. Its first child is the panel. Dragging the panel moves it between detents, or dismisses it. It takes `content_align`, and its children take `stack.*`.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `open` | `Bool` | `false` | **two-way** |
+| `detent` | `U32` | `0` | **two-way**. The index into `detents` |
+| `detents` | `List<MixedLength>` | `[]` (the whole panel) | up to 4, smallest first. `%` is of the window along the slide |
+| `edge` | `SheetEdge` | `SheetEdge::bottom` | `bottom`, `top`, `leading` or `trailing`. Must be a constant |
+| `dismissible` | `Bool` | `true` | a drag below the smallest detent closes the sheet. Must be a constant |
+
+**Events:** `changed(ToggleChanged)`, `detent_changed(SelectionChanged)`. **Children:** any number.
+
+```vs
+Sheet {
+    bind open <=> sheet
+    bind detent <=> detent
+    detents: [40%, 90%]
+    Column {
+        width: fill
+        height: fill
+        padding: 20dp
+        background: theme.colors.surface
+        Text("Share") { font_weight: FontWeight::bold }
+    }
+}
+```
+
+### Toast
+
+A notice layer at the bottom of the window. It doesn't take focus and never closes itself, so its owner decides when it closes. Its own box lets the pointer through, and only its content can be hit. Its content is announced politely. It takes `content_align`, and its children take `stack.*`.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `open` | `Bool` | `false` | one-way |
+
+**Events:** only the standard events. **Children:** any number.
+
+```vs
+Toast {
+    open: showing
+    Row {
+        margin: EdgeInsets { bottom: 28dp }
+        padding: 12dp
+        corner_radius: 12dp
+        background: #1f2328
+        Text(message) { color: #ffffff }
+    }
+}
+```
+
+## Focus and keyboard
+
+### FocusScope
+
+A column that groups focus. It takes no standard events.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `trap` | `Bool` | `false` | keeps Tab cycling inside the scope |
+| `restore_focus` | `Bool` | `true` | when the scope goes away, focus returns to where it was before |
+
+**Children:** any number. `Modal` and `Sheet` already trap focus.
+
+```vs
+FocusScope {
+    trap: trapped
+    Row {
+        gap: 10dp
+        Button("Inside 1")
+        Button("Inside 2")
+    }
+}
+```
+
+### KeyShortcut
+
+An invisible node that takes no space and listens for a key chord. Its only event is `triggered`. In a conflict, the shortcut nearest the focus wins. While a text field has focus, chords without Control, Alt or Command don't fire.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `chord` | `KeyChord` | — | required. `KeyChord { key: Key::char('s'), primary: true }`. `primary` is Command on Apple systems and Control elsewhere. Also takes `shift`, `alt` and `control` |
+| `scope` | `ShortcutScope` | `ShortcutScope::parent` | `parent` (focus is inside the parent) or `window` |
+
+**Events:** `triggered`. **Children:** none.
+
+```vs
+KeyShortcut {
+    chord: KeyChord { key: Key::char('k'), primary: true }
+    scope: ShortcutScope::window
+    on triggered { search.focus() }
+}
+```
+
+::: warning Planned
+Shortcuts are not yet listed in the accessibility tree as their host node's keyboard shortcut.
+:::
+
+::: tip
+Some widgets are written in Rust, such as data grids, calendars, menus and splitters. You can use them in your views too. See [Native widgets](/guide/native-widgets).
+:::
