@@ -8,9 +8,9 @@ Viso 应用可以运行在桌面、iOS 与 Android、浏览器、用于测试的
 |---|---|---|---|
 | macOS | 本机 | Metal | 已验证 |
 | Windows | 本机 | Direct3D 12 | 已实现；尚未在 Windows 机器上运行 |
-| Linux | 本机 | Vulkan，运行于 X11 或 Wayland | 已实现；渲染已在 Mesa 上验证，窗口会话尚未验证 |
+| Linux | 本机 | Vulkan，运行于 X11 或 Wayland | 已在 Mesa 软件驱动的 X11 与 Wayland 会话中验证；硬件 GPU 尚未验证 |
 | iOS | `ios` | Metal | 已在 iOS Simulator 上验证 |
-| Android | `android` | Vulkan，回退到 OpenGL ES 3 | 已在 Android Emulator 上验证（OpenGL ES） |
+| Android | `android` | Vulkan，回退到 OpenGL ES 3 | 已在 Android Emulator 上验证（Vulkan 与 OpenGL ES） |
 | Web | `web-gpu` | WebGPU；没有 WebGPU 时用 CPU 光栅画到 2D canvas | 已在 Chromium 上验证 |
 | Web | `web-dom` | 无：view 变成 DOM 元素 | 可用（预览）；构建、检查和开发会话已在 headless Chrome 上验证 |
 | Web | `web-hybrid` | DOM 页面加一个 WebGPU island | 可用（预览）；构建、检查和开发会话已在 headless Chrome 上验证 |
@@ -36,7 +36,7 @@ Viso 应用可以运行在桌面、iOS 与 Android、浏览器、用于测试的
 
 ::: warning 尚未验证
 - **Windows**：所有部分都已实现，并针对 `x86_64-pc-windows-msvc` 通过编译检查，但还没有在 Windows 机器上运行过：包括 Direct3D 12 设备、WASAPI 音频，以及用 `signtool` 给可执行文件和 MSIX 签名。
-- **Linux**：渲染已在 Mesa 的软件 Vulkan（lavapipe）和 OpenGL ES（llvmpipe）上验证。在真实的 X11 或 Wayland 会话中运行应用尚未验证。
+- **Linux**：示例已在 X11（Xvfb）和 Wayland（sway）下、基于 Mesa 的软件 Vulkan（lavapipe）和 OpenGL ES（llvmpipe）启动并检查过。硬件 GPU 以及 GNOME、KDE 这类完整桌面会话尚未验证。
 - **macOS**：Developer ID 签名和公证已实现，尚未用真实凭据验证。
 :::
 
@@ -69,7 +69,7 @@ viso run android --env VISO_GPU=gles
 
 ::: warning 尚未验证
 - **真机**：`.ipa` 和 `.apk` 已能生成，但还没有在手机或平板上安装运行过。
-- **Android Vulkan**：模拟器的 Vulkan 打不开，所以目前验证过的 Android 路径是 OpenGL ES。真实 Android 设备上的 Vulkan 尚未验证。
+- **Android Vulkan**：Vulkan 和 OpenGL ES 回退都已在 API 36 模拟器上验证，包括屏幕旋转。真实 Android 设备上的 Vulkan 尚未验证。
 - **iOS 手势**：单指拖动和点击已在 Simulator 上验证。捏合、旋转和双指倾斜在 Simulator 和真机上都尚未验证。
 :::
 

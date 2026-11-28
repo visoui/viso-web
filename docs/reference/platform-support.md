@@ -8,9 +8,9 @@ Viso apps run on the desktop, on iOS and Android, in the browser, headless for t
 |---|---|---|---|
 | macOS | this machine | Metal | Verified |
 | Windows | this machine | Direct3D 12 | Built; not yet run on a Windows machine |
-| Linux | this machine | Vulkan, on X11 or Wayland | Built; rendering verified on Mesa, windowed sessions not yet verified |
+| Linux | this machine | Vulkan, on X11 or Wayland | Verified in X11 and Wayland sessions on Mesa's software drivers; hardware GPUs not yet verified |
 | iOS | `ios` | Metal | Verified on the iOS Simulator |
-| Android | `android` | Vulkan, falling back to OpenGL ES 3 | Verified on the Android Emulator (OpenGL ES) |
+| Android | `android` | Vulkan, falling back to OpenGL ES 3 | Verified on the Android Emulator (Vulkan and OpenGL ES) |
 | Web | `web-gpu` | WebGPU; CPU raster into a 2D canvas without it | Verified in Chromium |
 | Web | `web-dom` | None: the view becomes DOM elements | Available (preview); build, check and dev session verified in headless Chrome |
 | Web | `web-hybrid` | DOM page with one WebGPU island | Available (preview); build, check and dev session verified in headless Chrome |
@@ -36,7 +36,7 @@ On Linux, Viso uses Wayland when `WAYLAND_DISPLAY` is set and X11 otherwise. Lig
 
 ::: warning Not yet verified
 - **Windows**: everything is built and compile-checked for `x86_64-pc-windows-msvc`, but nothing has run on a Windows machine yet: the Direct3D 12 device, WASAPI audio, and `signtool` signing of the executable and the MSIX.
-- **Linux**: rendering is verified on Mesa's software Vulkan (lavapipe) and OpenGL ES (llvmpipe). Apps in a live X11 or Wayland session are not yet verified.
+- **Linux**: the examples are launched and checked under X11 (Xvfb) and Wayland (sway), on Mesa's software Vulkan (lavapipe) and OpenGL ES (llvmpipe). Hardware GPUs and full desktop sessions such as GNOME and KDE are not yet verified.
 - **macOS**: Developer ID signing and notarization are built, and not yet verified with real credentials.
 :::
 
@@ -69,7 +69,7 @@ viso run android --env VISO_GPU=gles
 
 ::: warning Not yet verified
 - **Physical devices**: `.ipa` and `.apk` packages are built but not yet installed and run on a phone or tablet.
-- **Android Vulkan**: the emulator's Vulkan does not open, so the Android path verified so far is OpenGL ES. Vulkan on a real Android device is not yet verified.
+- **Android Vulkan**: Vulkan and the OpenGL ES fallback are verified on an API 36 emulator, rotation included. Vulkan on a real Android device is not yet verified.
 - **iOS gestures**: one-finger pans and taps are verified on the Simulator. Pinch, rotate and two-finger tilt are not yet verified there or on a device.
 :::
 
