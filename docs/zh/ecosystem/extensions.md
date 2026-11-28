@@ -32,6 +32,10 @@
 | `viso-battery` | 电量、充电状态、省电模式及变化监听 | mac · iOS · And · Win · Lin |
 | `viso-brightness` | 屏幕亮度：系统亮度、应用自己的亮度、保持屏幕常亮 | mac · iOS · And · Win · Lin · Web |
 | `viso-device` | 设备与系统信息，每个平台一个结构体 | mac · iOS · And · Win · Lin |
+| `viso-video` | 逐帧精确的视频解码，以及硬件 H.264/HEVC 编码，输出 MP4 文件或数据包流 | mac · iOS · And · Win · Lin |
+| `viso-screen-capture` | 把一个显示器或窗口作为 BGRA 帧流捕获 | mac · Win · Lin (X11) · Web |
+| `viso-midi` | MIDI 端口：列出、打开、接收与发送 | mac · iOS · Win · Lin |
+| `viso-xr-remote` | XR 头显远程渲染：桌面端绘制画面并串流，头显回传追踪数据 | 桌面端主机 · Lin / And 头显 |
 
 ### 系统界面 {#system-ui}
 
@@ -40,12 +44,13 @@
 | `viso-share` | 系统分享面板，可分享文本、URL、文件 | mac · iOS · And · Win · Lin · Web |
 | `viso-file-picker` | 原生打开/保存对话框、照片与视频选择器，不需要权限 | mac · iOS · And · Win · Lin · Web |
 | `viso-local-notification` | 显示、替换、撤回本地通知，申请权限 | mac · iOS · And · Win · Lin · Web |
-| `viso-webview` | 叠在节点上的平台自带 Web 视图 | mac · And |
 | `viso-auth` | 生物识别：Touch ID、Face ID、Optic ID、Windows Hello、BiometricPrompt、fprintd、WebAuthn | mac · iOS · And · Win · Lin · Web |
 | `viso-auth-web` | 通过系统托管的浏览器会话完成 OAuth 与 SSO | iOS |
 | `viso-open` | 用对应的应用打开 URI（`https:`、`tel:`、`mailto:`、`file:`……） | mac · iOS · And · Win · Lin |
 | `viso-print` | 经系统打印对话框打印 PDF | mac · iOS · And · Win · Lin · Web |
-| `viso-pdf` | 把 view 导出成文本可选的矢量 PDF，读取 PDF，并用滚动阅读器显示 | 全平台（纯 Rust） |
+| `viso-pty` | 伪终端及其上运行的子进程，供终端视图使用 | mac · And · Win · Lin |
+
+Web 视图（`viso-webview`）和 PDF 文档（`viso-pdf`）是随框架提供的 [extra](/zh/ecosystem/#extras)。
 
 ### 地图 {#maps}
 
@@ -349,27 +354,6 @@ let picked = FileDialog::new()
 
 `pick_file`、`pick_files`、`pick_image`、`pick_video`、`pick_image_or_video` 和 `save_data` 覆盖常见的对话框，`add_filter` 和 `set_mime_type` 用来限定可选的文件。在 Web 上要从点击处理器里打开选择器。[视频播放器示例](https://github.com/visoui/viso/tree/main/examples/video-player)把它包成了 `.vs` task。
 
-## viso-webview
-
-这是一个平台视图：macOS 上是 WKWebView，Android 上是 `android.webkit.WebView`。它跟随节点盒子的移动、滚动和裁剪，并自己处理输入。在 Rust 中构建：
-
-```rust
-use viso_webview::{WebEvent, WebSource, WebViewHandle, web_view};
-
-let browser: WebViewHandle = cx.handle();
-button("Back").on_click(move |ev| browser.go_back(ev)).build(cx);
-web_view(WebSource::url("https://viso.im/"))
-    .on_event(move |event, states| {
-        if let WebEvent::Loaded { .. } = event {
-            let title = browser.eval(states, "document.title");
-        }
-    })
-    .handle(browser)
-    .build(cx);
-```
-
-`WebSource::html(..)` 显示自己的页面。handle 提供 `load`、`reload`、`stop`、`go_back`、`go_forward` 和 `eval`。还没有平台 Web 视图的地方（iOS、Windows、Linux、Web、headless），盒子保持空白，第一个事件是 `WebEvent::Failed`。另见[原生控件](/zh/guide/native-widgets#平台视图)。
-
 ## viso-push
 
 ```rust
@@ -444,9 +428,13 @@ notifier.withdraw("reminder");
 | `viso-device` | `device_info()` → `DeviceInfo::{Android, Ios, MacOs, Linux, Windows}` |
 | `viso-dir` | `BaseDirs::new()`、`UserDirs::new()`、`ProjectDirs` |
 | `viso-network` | `NetworkInfo::new().wifi_name()`、`.wifi_ip()`、`.wifi_gateway_ip()`……（系统不给时返回 `Ok(None)`） |
+| `viso-midi` | `inputs()`、`outputs()`、`open_input(&port, ..)`、`open_output(&port)`，测试用 `Loopback` |
 | `viso-open` | `Uri::new("tel:+86 123 456 789").open()` |
-| `viso-pdf` | `export(Pdf)` → PDF 字节，`read` 模块打开文件，`pdf_view(doc)` 显示 |
 | `viso-print` | `PrintJob::new(pdf).title("Invoice").print()`、`is_supported()` |
+| `viso-pty` | `spawn(&Command::new("bash"), cols, rows)` → 可写入、调整大小、结束的 `Pty`，以及用来读取的 `Output` |
+| `viso-screen-capture` | `sources()`、`start(&source, CaptureOptions, on_frame)`、`request_permission()` |
 | `viso-sensors` | `watch_accelerometer(SensorInterval::NORMAL, \|e\| ..)`、`watch_gyroscope`、`watch_light`…… |
+| `viso-video` | `VideoDecoder::open(path)`、`.seek(..)`、`.next_frame()`；`VideoEncoder::create(..)`、`.push(picture, pts)` |
+| `viso-xr-remote` | 桌面端 `RemoteHost::bind(addr)`，头显端 `RemoteClient` |
 
 各 crate 的文档写有各平台的细节，比如最低 Android API 26、所需 entitlement、没有桌面 session bus 时的行为。有几个 crate 带默认开启的 `desktop` feature，用于 Linux 的 D-Bus 服务；没有 session bus 的嵌入式板子上可以关掉它。

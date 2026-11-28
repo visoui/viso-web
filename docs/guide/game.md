@@ -5,7 +5,7 @@ Viso games are written in the same `.vs` language as apps. Game logic lives in `
 ## Start a game project
 
 ```bash
-viso new my_game --template game --framework path/to/viso
+viso new my_game --template game
 cd my_game
 viso run
 ```
@@ -31,8 +31,8 @@ tick_rate = 60
 default = ["viso/desktop", "viso/native-vulkan", "viso/rasterizer", "viso/complex-line-break"]
 
 [dependencies]
-viso = { path = "../viso/crates/viso", default-features = false }
-viso-game-view = { path = "../viso/extras/game/view" }
+viso = { version = "0.1.0", default-features = false }
+viso-game-view = { version = "0.1.0" }
 ```
 
 :::
@@ -123,6 +123,8 @@ export const CONTROLS: InputMap<Act> = InputMap::new()
 
 Then `frame.input.pressed(Act::Jump)`. The map is evaluated at compile time; an action with no gamepad or touch binding on a target that has one is a warning (`E9107`). Snapshots and tapes record actions, not keys, so rebinding never breaks a replay.
 
+Analog input comes through `frame.input.axis(InputAxis::..)`: the move vector (`move_x`, `move_z`), the right stick (`look_x`, `look_y`), the triggers, a racing wheel's `steering`, `gas`, `brake` and `clutch`, and a flight stick's `roll`, `pitch`, `yaw` and `throttle`. Axes are recorded in tapes and carried by rollback and server packets like actions.
+
 ## The world
 
 `Startup` spawns the world's entities through `cx.world`, and `cx.kit` sets up the camera, lights and the rest of the presentation:
@@ -143,7 +145,7 @@ action startup(cx: GameStart) {
 }
 ```
 
-The kit (`viso::game::kit`) covers prefabs, models, sprites and tile maps, camera rigs (`third_person`, `follow`, `top_down`, `fixed`, with `.ortho(..)` for 2D), behaviors (`wander`, `chase`, `patrol`), particles, lights, sound effects and music. Calls that change the world are simulation actions; particles, sounds and camera shake are presentation commands that never feed back into the simulation. See the [game ecosystem](/ecosystem/game) page for the full kit.
+The kit (`viso::game::kit`) covers prefabs, models, sprites and tile maps, camera rigs (`third_person`, `follow`, `top_down`, `fixed`, with `.ortho(..)` for 2D), behaviors (`wander`, `chase`, `patrol`), particles, lights, sound effects and music, plus cutscenes (`Sequence`), vehicles, ragdolls, mesh carving, voxel terrain, scenery such as water, grass and sky, and a picture grade (including `.cube` color tables). Calls that change the world are simulation actions; particles, sounds and camera shake are presentation commands that never feed back into the simulation. See the [game ecosystem](/ecosystem/game) page for the full kit.
 
 ## Physics
 

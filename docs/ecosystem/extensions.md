@@ -32,6 +32,10 @@ Platforms: **mac** macOS · **iOS** · **And** Android · **Win** Windows · **L
 | `viso-battery` | Battery level, charging state, power-save mode, and a watch for changes | mac · iOS · And · Win · Lin |
 | `viso-brightness` | Screen brightness: the system's level, an app-only level, and keeping the screen awake | mac · iOS · And · Win · Lin · Web |
 | `viso-device` | Device and OS information, with a struct per platform | mac · iOS · And · Win · Lin |
+| `viso-video` | Frame-accurate video decoding and hardware H.264/HEVC encoding, to MP4 files or packet streams | mac · iOS · And · Win · Lin |
+| `viso-screen-capture` | A display or a window as a stream of BGRA frames | mac · Win · Lin (X11) · Web |
+| `viso-midi` | MIDI ports: list, open, receive and send | mac · iOS · Win · Lin |
+| `viso-xr-remote` | Remote rendering to an XR headset: frames drawn on a desktop, streamed, with the headset's tracking sent back | desktop host · Lin / And headset |
 
 ### System UI
 
@@ -40,12 +44,13 @@ Platforms: **mac** macOS · **iOS** · **And** Android · **Win** Windows · **L
 | `viso-share` | The system share sheet, with text, URLs and files | mac · iOS · And · Win · Lin · Web |
 | `viso-file-picker` | Native open and save dialogs, plus photo and video pickers. No permission needed | mac · iOS · And · Win · Lin · Web |
 | `viso-local-notification` | Show, replace and withdraw local notifications, and ask permission | mac · iOS · And · Win · Lin · Web |
-| `viso-webview` | The platform's own web view shown over a node | mac · And |
 | `viso-auth` | Biometric checks: Touch ID, Face ID, Optic ID, Windows Hello, BiometricPrompt, fprintd, WebAuthn | mac · iOS · And · Win · Lin · Web |
 | `viso-auth-web` | OAuth and SSO through a system-managed browser session | iOS |
 | `viso-open` | Open a URI (`https:`, `tel:`, `mailto:`, `file:`…) in the app that handles it | mac · iOS · And · Win · Lin |
 | `viso-print` | Print a PDF through the OS print dialog | mac · iOS · And · Win · Lin · Web |
-| `viso-pdf` | Export a view to a vector PDF with selectable text, read PDFs, and show them in a scrolling viewer | all (pure Rust) |
+| `viso-pty` | A pseudo-terminal and the child process on it, for terminal views | mac · And · Win · Lin |
+
+The web view (`viso-webview`) and PDF documents (`viso-pdf`) are [extras](/ecosystem/#extras) that ship with the framework.
 
 ### Maps
 
@@ -349,27 +354,6 @@ let picked = FileDialog::new()
 
 `pick_file`, `pick_files`, `pick_image`, `pick_video`, `pick_image_or_video` and `save_data` cover the common dialogs. `add_filter` and `set_mime_type` narrow what can be picked. On the web, open the picker from a click handler. The [video player example](https://github.com/visoui/viso/tree/main/examples/video-player) wraps it as a `.vs` task.
 
-## viso-webview
-
-A platform view. WKWebView on macOS and `android.webkit.WebView` on Android follow a node's box as it moves, scrolls and clips, and handle their own input. Build it from Rust:
-
-```rust
-use viso_webview::{WebEvent, WebSource, WebViewHandle, web_view};
-
-let browser: WebViewHandle = cx.handle();
-button("Back").on_click(move |ev| browser.go_back(ev)).build(cx);
-web_view(WebSource::url("https://viso.im/"))
-    .on_event(move |event, states| {
-        if let WebEvent::Loaded { .. } = event {
-            let title = browser.eval(states, "document.title");
-        }
-    })
-    .handle(browser)
-    .build(cx);
-```
-
-`WebSource::html(..)` shows a page of your own. The handle can `load`, `reload`, `stop`, `go_back`, `go_forward` and `eval`. Where there's no platform web view yet (iOS, Windows, Linux, the web, headless), the box stays empty and the first event is `WebEvent::Failed`. See [Native widgets](/guide/native-widgets#platform-views).
-
 ## viso-push
 
 ```rust
@@ -444,9 +428,13 @@ The same id replaces a notification. On macOS and iOS, notifications only work i
 | `viso-device` | `device_info()` → `DeviceInfo::{Android, Ios, MacOs, Linux, Windows}` |
 | `viso-dir` | `BaseDirs::new()`, `UserDirs::new()`, `ProjectDirs` |
 | `viso-network` | `NetworkInfo::new().wifi_name()`, `.wifi_ip()`, `.wifi_gateway_ip()`, … (`Ok(None)` when the OS withholds a value) |
+| `viso-midi` | `inputs()`, `outputs()`, `open_input(&port, ..)`, `open_output(&port)`, `Loopback` for tests |
 | `viso-open` | `Uri::new("tel:+86 123 456 789").open()` |
-| `viso-pdf` | `export(Pdf)` → PDF bytes, the `read` module to open a file, `pdf_view(doc)` to show it |
 | `viso-print` | `PrintJob::new(pdf).title("Invoice").print()`, `is_supported()` |
+| `viso-pty` | `spawn(&Command::new("bash"), cols, rows)` → a `Pty` to write, resize and kill, and an `Output` to read |
+| `viso-screen-capture` | `sources()`, `start(&source, CaptureOptions, on_frame)`, `request_permission()` |
 | `viso-sensors` | `watch_accelerometer(SensorInterval::NORMAL, \|e\| ..)`, `watch_gyroscope`, `watch_light`, … |
+| `viso-video` | `VideoDecoder::open(path)`, `.seek(..)`, `.next_frame()`; `VideoEncoder::create(..)`, `.push(picture, pts)` |
+| `viso-xr-remote` | `RemoteHost::bind(addr)` on the desktop, `RemoteClient` on the headset |
 
 Each crate's documentation lists per-platform notes such as minimum Android API 26, entitlements, and what happens without a desktop session bus. Several crates have a default `desktop` feature for Linux's D-Bus services. Turn it off for embedded boards without a session bus.

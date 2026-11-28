@@ -3,7 +3,7 @@
 本教程用 `.vs` 做一个小小的横版平台跳跃游戏 *Star Hop*：Pip 在月光下的山谷里奔跑跳跃，在 45 秒倒计时内接住落在平台上的薄荷糖。你会用瓦片地图和精灵图绘制关卡，用键盘或手柄控制角色，处理碰撞，用普通组件做 HUD，并把最高分保存在设备上。
 
 ::: info 准备
-需要 Viso CLI 和一份框架源码（见[开始之前](/zh/tutorials/#开始之前)）。大约 45 分钟。先做过[待办清单教程](/zh/tutorials/todo)会更轻松，但不是必须的。
+需要 Viso CLI（见[开始之前](/zh/tutorials/#开始之前)）。大约 45 分钟。先做过[待办清单教程](/zh/tutorials/todo)会更轻松，但不是必须的。
 :::
 
 ## Viso 游戏的结构
@@ -20,7 +20,7 @@ system 通过 `implements` 的 trait 声明自己运行哪些钩子：`Startup` 
 用游戏模板创建项目：
 
 ```bash
-viso new star_hop --template game --framework path/to/viso
+viso new star_hop --template game
 cd star_hop
 ```
 
@@ -44,11 +44,12 @@ tick_rate = 60
 rm tests/game/jump.tape tests/ui/hint.tape
 ```
 
-美术素材来自框架仓库中的 *Moonmint* 示例：把源码里的 [`examples/game2d/assets/sprites/moonmint.png`](https://github.com/visoui/viso/tree/main/examples/game2d/assets/sprites) 复制到项目中：
+美术素材来自框架仓库中的 *Moonmint* 示例：把 [`examples/game2d/assets/sprites/moonmint.png`](https://github.com/visoui/viso/tree/main/examples/game2d/assets/sprites) 下载到项目中（也可以从本地源码复制）：
 
 ```bash
 mkdir -p assets/sprites
-cp path/to/viso/examples/game2d/assets/sprites/moonmint.png assets/sprites/
+curl -L -o assets/sprites/moonmint.png \
+  https://raw.githubusercontent.com/visoui/viso/main/examples/game2d/assets/sprites/moonmint.png
 ```
 
 这是一张 128×64 的精灵图，由 16 像素的格子组成，横 8 格、竖 4 格。第一行是 Pip（站立、两帧奔跑、跳跃）和薄荷糖；第三行是瓦片。

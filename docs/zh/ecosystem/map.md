@@ -8,6 +8,8 @@ Viso 的地图由四部分组成：`viso-map` 是矢量地图视图，`viso-tile
 
 把相机倾斜到最多 60°，瓦片会变成 3D 模型：建筑物立成受光照的实体，有 DEM 栅格源时地面还会随地形起伏。栅格与山体阴影图层、GeoJSON 数据、折线、多边形、米制圆、marker（普通组件）、聚合和带精度圈的定位点，都跟随同一个相机。
 
+地图还能显示天气和光照。雷达动画把一组按时间排列的栅格帧交叉淡入播放；风场粒子沿风矢量场拖出渐隐的轨迹；按时间和地点算出的 `Sun` 会在地面投下建筑阴影，并照亮倾斜视角下的实体。样式还可以在林地上撒树：俯视时是平面树冠，倾斜后是立起来的树。
+
 | 操作 | 效果 |
 |---|---|
 | 拖动 | 平移，松手后惯性滑行 |
@@ -23,8 +25,8 @@ Viso 的地图由四部分组成：`viso-map` 是矢量地图视图，`viso-tile
 
 ```toml [Cargo.toml]
 [dependencies]
-viso = { path = "../viso/crates/viso" }
-viso-map = { path = "../viso/extras/map" }
+viso-map = "0.1"
+# 来自与应用并排的 viso-ext checkout
 viso-tiles = { path = "../viso-ext/viso-tiles" }
 viso-net = { path = "../viso-ext/viso-net", default-features = false }
 # Offline search and routing
@@ -187,6 +189,7 @@ OsmMap {
 | `.shape(..)`、`.marker(Marker)`、`.cluster(Cluster)`、`.puck(Puck)` | 覆盖物 |
 | `.data(name, GeoJson)` | 用样式中同名图层绘制的 GeoJSON |
 | `.languages(&["en", "fr"])`、`.icons(IconSet)` | 标注语言与图标 |
+| `.radar(Radar)`、`.radar_paused()`、`.wind(Wind)`、`.sun(Sun)` | 雷达动画（`Radar::new([(time, RasterSource), ..])`）、`WindField` 上的风场粒子，以及太阳（`Sun::at(unix_seconds, place)`） |
 | `.on_tap`、`.on_long_press`、`.on_marker_tap`、`.on_viewport` | 回调，参数为 `MapPoint`（`.place` 是 `LngLat`）、marker id 或静止时的 `Camera` |
 | `.size(Sizing)`、`.label(..)`、`.handle(MapHandle)`、`.build(cx)` | |
 
@@ -199,7 +202,12 @@ OsmMap {
 | `add_shape`、`set_shape`、`remove_shape` | `Polyline`、`Polygon`、`Circle`（半径以米计） |
 | `set_marker`、`move_marker`、`remove_marker`、`set_cluster`、`set_puck` | marker 与定位点 |
 | `set_style`、`set_source`、`set_raster_source`、`set_data`、`set_languages`、`set_padding` | 替换显示内容 |
+| `set_radar`、`play_radar`、`seek_radar`、`radar_time`、`set_wind`、`set_sun` | 天气与光照 |
 | `camera`、`project`、`unproject`、`features_at(point, radius)` | 查询 |
+
+### 地理数据文件 {#geodata-files}
+
+`viso_map::ingest` 模块能读 GeoTIFF 和 Cloud Optimized GeoTIFF 栅格、GeoPackage 瓦片与要素，以及 WKB/EWKB 几何。读取器从文件、内存缓冲区或远程文件（按 range 请求）取字节，只取视图实际显示的部分。`CogSource` 和 `GpkgTiles` 是地图视图可以直接绘制的瓦片源，`GeoPackage::features` 返回可交给 `.data(..)` 的 `GeoJson`。
 
 ### `viso-tiles`
 

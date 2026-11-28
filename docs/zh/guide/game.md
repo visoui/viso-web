@@ -5,7 +5,7 @@ Viso 游戏和应用用同一种 `.vs` 语言编写。游戏逻辑放在按固�
 ## 创建游戏项目
 
 ```bash
-viso new my_game --template game --framework path/to/viso
+viso new my_game --template game
 cd my_game
 viso run
 ```
@@ -31,8 +31,8 @@ tick_rate = 60
 default = ["viso/desktop", "viso/native-vulkan", "viso/rasterizer", "viso/complex-line-break"]
 
 [dependencies]
-viso = { path = "../viso/crates/viso", default-features = false }
-viso-game-view = { path = "../viso/extras/game/view" }
+viso = { version = "0.1.0", default-features = false }
+viso-game-view = { version = "0.1.0" }
 ```
 
 :::
@@ -123,6 +123,8 @@ export const CONTROLS: InputMap<Act> = InputMap::new()
 
 之后写 `frame.input.pressed(Act::Jump)`。映射在编译期求值；目标平台有手柄或触屏而某个动作缺少对应绑定时会得到警告（`E9107`）。快照与 tape 记录的是动作而不是按键，所以改键不会破坏回放。
 
+模拟量输入通过 `frame.input.axis(InputAxis::..)` 读取：移动向量（`move_x`、`move_z`）、右摇杆（`look_x`、`look_y`）、扳机、方向盘的 `steering`、`gas`、`brake`、`clutch`，以及飞行摇杆的 `roll`、`pitch`、`yaw`、`throttle`。轴和动作一样会记入 tape，并随回滚与服务器数据包传输。
+
 ## 世界
 
 `Startup` 通过 `cx.world` 生成世界中的实体，`cx.kit` 设置相机、灯光以及其他表现：
@@ -143,7 +145,7 @@ action startup(cx: GameStart) {
 }
 ```
 
-kit（`viso::game::kit`）提供 prefab、模型、精灵与瓦片地图、相机 rig（`third_person`、`follow`、`top_down`、`fixed`，2D 用 `.ortho(..)`）、行为（`wander`、`chase`、`patrol`）、粒子、灯光、音效与音乐。改变世界的调用是模拟 action；粒子、声音与相机抖动是表现命令，永远不会反过来影响模拟。完整的 kit 见 [游戏生态](/zh/ecosystem/game)。
+kit（`viso::game::kit`）提供 prefab、模型、精灵与瓦片地图、相机 rig（`third_person`、`follow`、`top_down`、`fixed`，2D 用 `.ortho(..)`）、行为（`wander`、`chase`、`patrol`）、粒子、灯光、音效与音乐，还有过场动画（`Sequence`）、载具、布娃娃、网格雕刻、体素地形、水面草地天空等景物，以及画面调色（包括 `.cube` 颜色查找表）。改变世界的调用是模拟 action；粒子、声音与相机抖动是表现命令，永远不会反过来影响模拟。完整的 kit 见 [游戏生态](/zh/ecosystem/game)。
 
 ## 物理
 

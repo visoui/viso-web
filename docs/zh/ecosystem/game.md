@@ -9,8 +9,11 @@ Viso 游戏和应用用同一种 `.vs` 语言编写。游戏逻辑在按固定 t
 | `viso-game` | `extras/game/sim` | Headless 运行时：`viso::game` 各库、固定步长调度器、World、内置 `arcade` 物理、输入 tape、快照、回滚联网与 kit。不链接窗口、平台或 GPU |
 | `viso-game-view` | `extras/game/view` | 屏幕上的运行时：view 启动的 session、`GameViewport` widget、以 3D 场景绘制的 World、应用输出设备上的音频，以及测试读取的 headless sheet |
 | `viso-game-rigid` | `extras/game/rigid` | 基于 Box3D 的刚体物理：3D 的 `rigid` 与 2D 的 `planar` |
+| `viso-game-multibody` | `extras/game/multibody` | 关节链式的多体（机械臂、腿、机器），由关节组成的树，与刚体一起步进 |
 | `viso-game-race` | `extras/game/race` | 竞速 kit：按顺序排列的关卡门、圈数与名次 |
 | `viso-game-weather` | `extras/game/weather` | 天气 kit：雨、雪、雾、风，缓动到目标值或按种子随机变化 |
+| `viso-game-brains` | `extras/game/brains` | AI kit：角色每个 tick 自行选择巡游、追击、攻击、逃跑或回家 |
+| `viso-game-vehicles` | `extras/game/vehicles` | 载具 kit：由路点组成的道路，以及沿路自动驾驶的汽车 |
 | `viso-game-server` | `extras/game/server` | UDP 传输、专用服务器，以及 `viso-game-relay` 中继 |
 
 ```text
@@ -21,7 +24,8 @@ Viso 游戏和应用用同一种 `.vs` 语言编写。游戏逻辑在按固定 t
        │                    │
        └───────► viso-game ◄┘                    headless runtime, `arcade` physics
                    ▲    ▲
-     viso-game-rigid    viso-game-race · viso-game-weather     plugins
+  viso-game-rigid · viso-game-multibody                         physics plugins
+            viso-game-race · weather · brains · vehicles        kit plugins
 ```
 
 插件通过同一套契约接入 `viso-game`：物理引擎替换 `PrePhysics` 与 `PostPhysics` 之间的那一步，kit 添加 World 资源和 native library。每个插件都随 World 逐 tick 保存状态，所以回滚和回放照常可用。
@@ -29,7 +33,7 @@ Viso 游戏和应用用同一种 `.vs` 语言编写。游戏逻辑在按固定 t
 ## 创建游戏 {#start-a-game}
 
 ```bash
-viso new my_game --template game --framework path/to/viso
+viso new my_game --template game
 ```
 
 模板已经依赖 `viso-game-view`，并设置好 tick 频率：
@@ -38,8 +42,8 @@ viso new my_game --template game --framework path/to/viso
 
 ```toml [Cargo.toml]
 [dependencies]
-viso = { path = "../viso/crates/viso" }
-viso-game-view = { path = "../viso/extras/game/view" }
+viso = { version = "0.1.0", default-features = false }
+viso-game-view = { version = "0.1.0" }
 ```
 
 ```toml [Viso.toml]
@@ -74,7 +78,7 @@ export component Moonmint {
 | 引擎 | 来源 | 适用于 |
 |---|---|---|
 | `arcade` | 内置 | 轴对齐包围盒、角色、触发器。无需配置，跨平台确定 |
-| `rigid` | `viso-game-rigid` | 3D 刚体：长方体、球、胶囊、凸包、网格、高度场；关节（铰链、球、距离、焊接、滑块、轮、马达）；连续碰撞；射线与形状投射；运动学角色控制器 |
+| `rigid` | `viso-game-rigid` | 3D 刚体：长方体、球、胶囊、凸包、网格、高度场，以及由模型生成的距离场（`Shape::field(..)`）；关节（铰链、球、距离、焊接、滑块、轮、马达）；连续碰撞；射线与形状投射；运动学角色控制器；射线悬挂载具、布娃娃与体素地形碰撞 |
 | `planar` | `viso-game-rigid` | 同一个 server 约束在 `x`–`y` 平面内、绕 `z` 轴旋转，用于横版 2D 游戏，支持单向平台 |
 
 在 `Viso.toml` 中指定引擎，并在启动时安装插件：
@@ -107,10 +111,25 @@ fn new(cx: &mut AppCx) -> Self {
 | `Model`、`Prefab` | 资源与现成的实体 |
 | `AnimGraph` | 动画片段、一维与二维混合、分层、事件 |
 | `Particle` | 爆发与持续发射 |
-| `Sfx`、`Wave` | 合成音与采样音 |
+| `Sfx`、`Wave` | 合成音与采样音。声音资源支持 WAV、Ogg（Vorbis 或 Opus）、MP3 和 FLAC |
 | `Atmosphere`、`Precipitation` | 雾、天空，以及相机周围的降水 |
+| `Sequence` | 过场动画：镜头与切镜、淡入淡出、宽银幕黑边、字幕、声音和震屏，在自己的时钟上运行，用 `kit.sequence(..)` 播放 |
+| `Wheels` | 汽车的车轴、悬挂、抓地力、引擎与转向，交给 `kit.vehicle(id, wheels)` |
+| `CarveOp`、`VoxelOp`、`VoxelShape` | 网格布尔运算（`kit.carve`）与可编辑的体素地形（`kit.voxels`、`kit.voxel`） |
 
 `frame.kit` 上还有行为（`wander`、`chase`、`patrol`、`go_to`、`drive`、`look_at`）、灯光、实体上方的标签与血条、带遮挡与混响的空间音效、音乐、震动反馈，以及在 release 构建中会被移除的调试线框。
+
+舞台的观感同样属于表现层：景物（`water`、`grass`、`mist`、`sky`）、实体上的材质效果与特效、绳索、果冻与布料，画面调色（`look("film")`、`grade`、`white_balance`、`vignette`、`film_grain`、`focus`、`motion_blur`、`outlines`），以及来自 `.cube` 文件的颜色查找表（`kit.lut(asset("looks/dusk.cube"), 0.8)`）。`kit.quality(..)` 决定高开销效果画得多精细：`auto`、`low`、`medium`、`high`、`ultra`，或按 GPU 帧耗时自动调节的 `adaptive`。[examples/game3d](https://github.com/visoui/viso/tree/main/examples/game3d) 用到了其中大部分。
+
+`GameViewport` 可以让画面经过你自己的[着色器](/zh/guide/shaders)：`light_pass` 在 bloom 之前，`display_pass` 在最终显示时。着色器通过 `texture picture` 读取这一帧：
+
+```vs
+GameViewport {
+    width: fill
+    height: fill
+    display_pass: Shockwave { strength: game.shock(), ring: game.shock_ring() }
+}
+```
 
 ## 竞速与天气 kit {#race-and-weather-kits}
 
@@ -165,8 +184,16 @@ export system Sky implements Startup + FixedUpdate {
 
 竞速 kit 只认下一道门，抄近路得不到任何好处。天气 kit 每帧写入舞台的通用大气输入：雾变浓、天色变灰、相机周围下雨或下雪，以及吹动它们的风。
 
+AI、载具和多体三个 crate 用法相同，各有自己的 `.vs` 库：
+
+| 库 | 调用 |
+|---|---|
+| `viso::game::brains` | `think(world, id, foes, sight, speed)`、`temper`、`health`、`reach`、`mind`、`after` |
+| `viso::game::vehicles` | `road(world, points, looped)`、`autopilot(world, car, road, speed)`、`release`、`arrived`、`leg` |
+| `viso::game::multibody` | `articulate`、`attach`、`limits`、`drive`、`target`、`torque`、`joint_position`、`joint_velocity` |
+
 ::: warning 接入方式
-目前这两个 kit 要由 Rust 宿主自己接入：用 `viso_game::natives_with(&[&Race])`（或 `&WeatherKit`）编译游戏，并安装插件，与这两个 crate 的测试做法相同。`viso-game-view` 提供给 `viso check` 和语言服务器的 schema 中还没有包含它们的库。
+目前这些 kit 要由 Rust 宿主自己接入：用 `viso_game::natives_with(..)` 传入对应的 kit（`&Race`、`&WeatherKit`、`&Brains`、`&Vehicles`、`&MultibodyPhysics`）编译游戏，并安装插件，与各 crate 的测试做法相同。`viso-game-view` 提供给 `viso check` 和语言服务器的 schema 中还没有包含它们的库。
 :::
 
 ## 多人游戏 {#multiplayer}
@@ -193,10 +220,12 @@ loop {
 }
 ```
 
+服务器端可以用 `replicate` 和 `replicate_field` 决定哪些客户端收到某个组件或它的某个字段（`Replicate::All`、`Within(metres)`、`Never`）；`set_interest` 配合 `Interest::around(at, radius).with_rate(metres, every)`，让远处区域每 `every` 个状态才发送一次，人多时更省带宽。
+
 客户端加入时带上 build hash 与内容 hash，构建不一致的客户端会被拒绝。`Relay` 与 `RelayLink` 为无法直连的对端转发数据，`viso-game-relay [address]` 启动一个中继，默认端口 27900。在 `extras/game/server` 下运行 `cargo run --example dedicated -- game.vs [players] [address]`，可以 headless 编译一个 `.vs` 游戏并对外提供服务。
 
 ## Headless 与测试 {#headless-and-tests}
 
 `viso-game` 不需要窗口就能运行，工具和测试可以逐 tick 地玩游戏。输入 tape 能逐位重现一局，快照能在中途恢复，场景测试可以从 CLI 驱动。见[测试](/zh/guide/testing)与[游戏指南](/zh/guide/game)。
 
-源码：[extras/game](https://github.com/visoui/viso/tree/main/extras/game)、[examples/game2d](https://github.com/visoui/viso/tree/main/examples/game2d)、[examples/game3d](https://github.com/visoui/viso/tree/main/examples/game3d)。
+源码：[extras/game](https://github.com/visoui/viso/tree/main/extras/game)、[examples/game2d](https://github.com/visoui/viso/tree/main/examples/game2d)、[examples/game3d](https://github.com/visoui/viso/tree/main/examples/game3d)、[examples/vale](https://github.com/visoui/viso/tree/main/examples/vale)。

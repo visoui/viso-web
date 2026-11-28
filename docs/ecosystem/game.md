@@ -9,8 +9,11 @@ Viso games are written in the same `.vs` language as apps. Game logic runs in de
 | `viso-game` | `extras/game/sim` | The headless runtime: the `viso::game` libraries, the fixed-step scheduler, the world, the built-in `arcade` physics, input tapes, snapshots, rollback netcode and the kit. It links no window, platform or GPU |
 | `viso-game-view` | `extras/game/view` | The runtime on screen: the session a view starts, the `GameViewport` widget, the world drawn as a 3D scene, audio on the app's output device, and the headless sheet tests read |
 | `viso-game-rigid` | `extras/game/rigid` | Rigid-body physics on Box3D: `rigid` for 3D, `planar` for 2D |
+| `viso-game-multibody` | `extras/game/multibody` | Articulated bodies (arms, legs, machines) as trees of joints, stepped beside the rigid bodies |
 | `viso-game-race` | `extras/game/race` | A race kit: gates in order, laps and standings |
 | `viso-game-weather` | `extras/game/weather` | A weather kit: rain, snow, fog and wind easing to targets or drawn from a seed |
+| `viso-game-brains` | `extras/game/brains` | A brains kit: characters that roam, chase, strike, flee or go home, choosing each tick |
+| `viso-game-vehicles` | `extras/game/vehicles` | A vehicles kit: roads of waypoints and cars that drive them on autopilot |
 | `viso-game-server` | `extras/game/server` | UDP transports, a dedicated server and the `viso-game-relay` relay |
 
 ```text
@@ -21,7 +24,8 @@ Viso games are written in the same `.vs` language as apps. Game logic runs in de
        │                    │
        └───────► viso-game ◄┘                    headless runtime, `arcade` physics
                    ▲    ▲
-     viso-game-rigid    viso-game-race · viso-game-weather     plugins
+  viso-game-rigid · viso-game-multibody                         physics plugins
+            viso-game-race · weather · brains · vehicles        kit plugins
 ```
 
 Plugins plug into `viso-game` through one contract. A physics engine replaces the step between `PrePhysics` and `PostPhysics`. A kit adds world resources and native libraries. Each one saves its state with the world every tick, so rollback and replay keep working.
@@ -29,7 +33,7 @@ Plugins plug into `viso-game` through one contract. A physics engine replaces th
 ## Start a game
 
 ```bash
-viso new my_game --template game --framework path/to/viso
+viso new my_game --template game
 ```
 
 The template depends on `viso-game-view` and sets the tick rate:
@@ -38,8 +42,8 @@ The template depends on `viso-game-view` and sets the tick rate:
 
 ```toml [Cargo.toml]
 [dependencies]
-viso = { path = "../viso/crates/viso" }
-viso-game-view = { path = "../viso/extras/game/view" }
+viso = { version = "0.1.0", default-features = false }
+viso-game-view = { version = "0.1.0" }
 ```
 
 ```toml [Viso.toml]
@@ -74,7 +78,7 @@ export component Moonmint {
 | Engine | Comes from | For |
 |---|---|---|
 | `arcade` | built in | Axis-aligned boxes, characters, triggers. Needs no setup, and is deterministic across platforms |
-| `rigid` | `viso-game-rigid` | 3D rigid bodies: boxes, balls, capsules, convex hulls, meshes and height fields, joints (hinge, ball, distance, weld, slider, wheel, motor), continuous collision, ray and shape casts, and a kinematic character controller |
+| `rigid` | `viso-game-rigid` | 3D rigid bodies: boxes, balls, capsules, convex hulls, meshes, height fields and distance fields made from a model (`Shape::field(..)`), joints (hinge, ball, distance, weld, slider, wheel, motor), continuous collision, ray and shape casts, a kinematic character controller, raycast vehicles, ragdolls and voxel terrain colliders |
 | `planar` | `viso-game-rigid` | The same server held to the `x`–`y` plane, turning about `z`, for side-on 2D games. One-way platforms included |
 
 Name the engine in `Viso.toml` and install its plugin at startup:
@@ -107,10 +111,25 @@ Use `RigidPhysics` for 3D. The engine is part of the build hash, so a replay or 
 | `Model`, `Prefab` | Assets and ready-made entities |
 | `AnimGraph` | Clips, blends (1D and 2D), layers and events |
 | `Particle` | Bursts and emitters |
-| `Sfx`, `Wave` | Synthesized and sampled sound |
+| `Sfx`, `Wave` | Synthesized and sampled sound. Sound assets can be WAV, Ogg (Vorbis or Opus), MP3 or FLAC |
 | `Atmosphere`, `Precipitation` | Fog, sky and what falls around the camera |
+| `Sequence` | Cutscenes: camera shots and cuts, fades, letterbox bars, captions, sounds and shakes on their own clock, played with `kit.sequence(..)` |
+| `Wheels` | A car's axles, suspension, grip, engine and steering, for `kit.vehicle(id, wheels)` |
+| `CarveOp`, `VoxelOp`, `VoxelShape` | Mesh booleans (`kit.carve`) and editable voxel terrain (`kit.voxels`, `kit.voxel`) |
 
 `frame.kit` also has behaviors (`wander`, `chase`, `patrol`, `go_to`, `drive`, `look_at`), lights, labels and bars over entities, sound placed in the world with occlusion and reverb, music, rumble, and debug lines and boxes that are stripped from release builds.
+
+The stage's look is presentation too: scenery (`water`, `grass`, `mist`, `sky`), finishes and effects on entities, ropes, jelly and cloth, a picture grade (`look("film")`, `grade`, `white_balance`, `vignette`, `film_grain`, `focus`, `motion_blur`, `outlines`) and a color table from a `.cube` file (`kit.lut(asset("looks/dusk.cube"), 0.8)`). `kit.quality(..)` picks how finely costly effects draw: `auto`, `low`, `medium`, `high`, `ultra`, or `adaptive`, which steers by the GPU's frame time. [examples/game3d](https://github.com/visoui/viso/tree/main/examples/game3d) uses most of them.
+
+`GameViewport` can run the picture through your own [shader](/guide/shaders): `light_pass` before the bloom, `display_pass` as it's shown. The shader reads the frame as `texture picture`:
+
+```vs
+GameViewport {
+    width: fill
+    height: fill
+    display_pass: Shockwave { strength: game.shock(), ring: game.shock_ring() }
+}
+```
 
 ## Race and weather kits
 
@@ -165,8 +184,16 @@ export system Sky implements Startup + FixedUpdate {
 
 The race kit counts a gate only when it's the next one, so cutting the course gains nothing. The weather kit writes the stage's generic air inputs each frame: thicker fog, a greyer sky, rain or snow around the camera, and the wind that blows it.
 
+The brains, vehicles and multibody crates follow the same pattern, each with its own `.vs` library:
+
+| Library | Calls |
+|---|---|
+| `viso::game::brains` | `think(world, id, foes, sight, speed)`, `temper`, `health`, `reach`, `mind`, `after` |
+| `viso::game::vehicles` | `road(world, points, looped)`, `autopilot(world, car, road, speed)`, `release`, `arrived`, `leg` |
+| `viso::game::multibody` | `articulate`, `attach`, `limits`, `drive`, `target`, `torque`, `joint_position`, `joint_velocity` |
+
 ::: warning Wiring
-Today a Rust host adds these kits itself: it compiles the game against `viso_game::natives_with(&[&Race])` (or `&WeatherKit`) and installs the plugin, as the crates' tests do. The schema that `viso-game-view` gives `viso check` and the language server doesn't include their libraries yet.
+Today a Rust host adds these kits itself: it compiles the game against `viso_game::natives_with(..)` of the kit (`&Race`, `&WeatherKit`, `&Brains`, `&Vehicles`, `&MultibodyPhysics`) and installs the plugin, as the crates' tests do. The schema that `viso-game-view` gives `viso check` and the language server doesn't include their libraries yet.
 :::
 
 ## Multiplayer
@@ -193,10 +220,12 @@ loop {
 }
 ```
 
+On the server, `replicate` and `replicate_field` choose which clients receive a component, or one field of it (`Replicate::All`, `Within(metres)`, `Never`), and `set_interest` with `Interest::around(at, radius).with_rate(metres, every)` sends far regions one state in `every`, so a crowd costs less bandwidth.
+
 Clients join with their build and content hashes, and the server turns away a client running a different build. `Relay` and `RelayLink` connect peers that can't reach each other, and `viso-game-relay [address]` runs a relay on port 27900 by default. `cargo run --example dedicated -- game.vs [players] [address]` in `extras/game/server` compiles a `.vs` game headless and serves it.
 
 ## Headless and tests
 
 `viso-game` runs without a window, so tools and tests can play a game tick by tick. Input tapes replay a run bit for bit, snapshots restore it mid-game, and scenario tests drive it from the CLI. See [Testing](/guide/testing) and the [Game guide](/guide/game).
 
-Sources: [extras/game](https://github.com/visoui/viso/tree/main/extras/game), [examples/game2d](https://github.com/visoui/viso/tree/main/examples/game2d), [examples/game3d](https://github.com/visoui/viso/tree/main/examples/game3d).
+Sources: [extras/game](https://github.com/visoui/viso/tree/main/extras/game), [examples/game2d](https://github.com/visoui/viso/tree/main/examples/game2d), [examples/game3d](https://github.com/visoui/viso/tree/main/examples/game3d), [examples/vale](https://github.com/visoui/viso/tree/main/examples/vale).

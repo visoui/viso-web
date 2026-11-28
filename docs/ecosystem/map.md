@@ -8,6 +8,8 @@ The map is a pyramid of square tiles. Each tile is decoded and tessellated once 
 
 Tilt the camera up to 60° and the tiles become 3D models. Buildings stand as lit solids, and with a DEM raster source the ground follows the terrain. Raster and hillshade layers, GeoJSON data, polylines, polygons, metric circles, markers (ordinary components), clusters and a location puck with its accuracy ring all sit on the same camera.
 
+The view also plays weather and light. A radar loop crossfades a time series of raster frames, wind particles trail through a field of wind vectors, and a `Sun` placed by time and position casts building shadows on the ground and lights tilted solids. Styles can scatter trees over woods: flat crowns from above, standing trees when tilted.
+
 | Input | Does |
 |---|---|
 | Drag | Pans, and coasts on when released |
@@ -23,8 +25,8 @@ For screen readers, the map is an image whose value reads the coordinates and zo
 
 ```toml [Cargo.toml]
 [dependencies]
-viso = { path = "../viso/crates/viso" }
-viso-map = { path = "../viso/extras/map" }
+viso-map = "0.1"
+# From a viso-ext checkout beside your app
 viso-tiles = { path = "../viso-ext/viso-tiles" }
 viso-net = { path = "../viso-ext/viso-net", default-features = false }
 # Offline search and routing
@@ -187,6 +189,7 @@ Its `build` calls `map_view(..)`, turns taps into widget events, and drives the 
 | `.shape(..)`, `.marker(Marker)`, `.cluster(Cluster)`, `.puck(Puck)` | Overlays |
 | `.data(name, GeoJson)` | GeoJSON drawn by the style's layers of that name |
 | `.languages(&["en", "fr"])`, `.icons(IconSet)` | Label languages and icons |
+| `.radar(Radar)`, `.radar_paused()`, `.wind(Wind)`, `.sun(Sun)` | A radar loop (`Radar::new([(time, RasterSource), ..])`), wind particles over a `WindField`, and the sun (`Sun::at(unix_seconds, place)`) |
 | `.on_tap`, `.on_long_press`, `.on_marker_tap`, `.on_viewport` | Callbacks with a `MapPoint` (`.place` is a `LngLat`), a marker id, or the resting `Camera` |
 | `.size(Sizing)`, `.label(..)`, `.handle(MapHandle)`, `.build(cx)` | |
 
@@ -199,7 +202,12 @@ Its `build` calls `map_view(..)`, turns taps into widget events, and drives the 
 | `add_shape`, `set_shape`, `remove_shape` | `Polyline`, `Polygon`, `Circle` (radius in metres) |
 | `set_marker`, `move_marker`, `remove_marker`, `set_cluster`, `set_puck` | Markers and the location puck |
 | `set_style`, `set_source`, `set_raster_source`, `set_data`, `set_languages`, `set_padding` | Swap what it shows |
+| `set_radar`, `play_radar`, `seek_radar`, `radar_time`, `set_wind`, `set_sun` | Weather and light |
 | `camera`, `project`, `unproject`, `features_at(point, radius)` | Queries |
+
+### Geodata files
+
+The `viso_map::ingest` module reads GeoTIFF and Cloud Optimized GeoTIFF rasters, GeoPackage tiles and features, and WKB/EWKB geometry. Readers pull bytes from a file, a buffer or a remote file by range requests, so only the parts a view shows are fetched. `CogSource` and `GpkgTiles` are tile sources the map view draws directly, and `GeoPackage::features` returns `GeoJson` for `.data(..)`.
 
 ### `viso-tiles`
 

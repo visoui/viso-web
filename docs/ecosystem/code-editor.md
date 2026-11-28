@@ -8,14 +8,13 @@ The editor only draws the lines on screen. Lines are rows of a virtual list, key
 
 The gutter shows line numbers, fold markers and the worst diagnostic on each line. It stays in place when you scroll sideways. Diagnostics underline their ranges with squiggles, and hovering over one shows its message. With a language service you also get completions, hovers, inlay hints and go-to-definition.
 
-`.vs` files are highlighted by the Viso compiler's own tokenizer, so the colors always match the language.
+`.vs` files are highlighted by the Viso compiler's own tokenizer, so the colors always match the language. Built-in lexers cover 34 more languages: Rust, C, C++, C#, Java, Kotlin, Swift, Go, Dart, Zig, JavaScript and TypeScript (with JSX), Python, Ruby, Lua, SQL, JSON, TOML, INI, YAML, Markdown, HTML, XML, CSS, SCSS, shell, GLSL, HLSL, WGSL, Metal, Protobuf and patches. Markup languages highlight the code they embed in its own language.
 
 ## Add it
 
 ```toml [Cargo.toml]
 [dependencies]
-viso = { path = "../viso/crates/viso" }
-viso-code-editor = { path = "../viso/extras/code-editor", features = ["lsp"] }
+viso-code-editor = { version = "0.1", features = ["lsp"] }
 ```
 
 | Feature | Default | Adds |
@@ -69,7 +68,7 @@ fn main() {
 }
 ```
 
-`lang::for_path` picks a language by file extension and falls back to plain text. After the build, the slot holds an `EditorHandle`. `slot.borrow().as_ref().map(|h| h.text())` reads the current text from any handler.
+`lang::for_path` picks a language by the file's name (its extension, or a whole name like `Makefile` or `Cargo.lock`) and falls back to plain text. `lang::detect(path, text)` also looks at the first line: a `#!` interpreter, an XML declaration or a doctype. After the build, the slot holds an `EditorHandle`. `slot.borrow().as_ref().map(|h| h.text())` reads the current text from any handler.
 
 ### A language server
 
@@ -123,6 +122,23 @@ impl Language for Ini {
 ```
 
 For completions, hovers, diagnostics, definitions or inlay hints from your own code, implement `service::LanguageService`. Every request has a default that answers nothing, so implement only what you have.
+
+### A diff view
+
+`diff_view(old, new)` shows two texts side by side, or in one column with `.layout(DiffLayout::Inline)`. Lines are diffed minimally, and the words that changed inside a changed line are highlighted. Unchanged runs fold down to `.context(n)` lines around each change (3 by default).
+
+```rust
+use viso_code_editor::{DiffLayout, DiffSlot, diff_view, lang};
+
+let diff = DiffSlot::default();
+diff_view(before, after)
+    .language(lang::for_path("app.vs"))
+    .layout(DiffLayout::SideBySide)
+    .handle(&diff)
+    .build(cx);
+```
+
+The `DiffHandle` steps between changes (`next_change(cx, back)`), expands or collapses every folded run, and hands out the two `EditorHandle`s. The `diff` module has the line and word diff on its own, for when you only need the result.
 
 ## Keys
 
@@ -191,6 +207,6 @@ Text input, motion, undo and redo follow the platform's text-field conventions, 
 
 ### `Session`
 
-The model under the view, usable on its own. `text()`, `doc()`, `selections()`, `set_text`, `set_selections`, `undo`, `redo`, `fold`, `unfold`, `fold_all`, `unfold_all`, `set_inlays`, `decorations_mut()` (named layers of `Decoration::diagnostic(range, Severity, message)` and other looks), `search()` and `slice(range)`.
+The model under the view, usable on its own. `text()`, `doc()`, `selections()`, `set_text`, `set_selections`, `undo`, `redo`, `fold`, `unfold`, `fold_all`, `unfold_all`, `set_inlays` (each `Inlay` has a kind, `InlayKind::Type`, `Parameter` or `Other`, that picks its look), `decorations_mut()` (named layers of `Decoration::diagnostic(range, Severity, message)` and other looks), `search()` and `slice(range)`.
 
 Source: [extras/code-editor](https://github.com/visoui/viso/tree/main/extras/code-editor).

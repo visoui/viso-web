@@ -1,6 +1,6 @@
 # Charts
 
-`viso-charts` draws line, area, bar and scatter charts of named series, plus sparklines. It's an extra, so it isn't part of the default widget set. Add it and build charts from Rust with a few chained calls.
+`viso-charts` draws line, area, bar, scatter, candlestick, OHLC and bubble charts of named series against axes; pie, donut, radial bar and funnel charts of the parts of a whole; radar charts; and sparklines. It's an extra, so it isn't part of the default widget set. Add it and build charts from Rust with a few chained calls.
 
 ## What you get
 
@@ -10,14 +10,14 @@ Each chart is a single plot node. Its data is converted to fractions of the plot
 - **Colors that stay apart.** Eight hues in a fixed order, picked so neighbours stay distinct under the common color-vision deficiencies, in light and dark variants. A series keeps its color when another one is hidden.
 - **A legend you can click.** With two series or more, each legend entry is a check box that hides or shows its series. The axes rescale to what's left.
 - **A readout that follows you.** On lines and areas, a crosshair at the nearest `x` reads every series. On bars, the band under the pointer lights up. On a scatter, the nearest dot within 24 points is picked. A tap works the same way.
+- **Pan and zoom.** A chart against axes can pan and zoom along `x`, held to its data: the wheel or a pinch zooms about the pointer, a drag pans, and `y` fits what's in view. Dense candles merge so they stay readable.
 - **Keyboard and screen readers.** The chart is one tab stop. Left and Right (mirrored in right-to-left layouts), Home and End move the readout, Enter selects, and Escape hides it. The readout is a polite live region, so assistive technologies announce it as it moves.
 
 ## Add it
 
 ```toml [Cargo.toml]
 [dependencies]
-viso = { path = "../viso/crates/viso" }
-viso-charts = { path = "../viso/extras/charts" }
+viso-charts = "0.1"
 ```
 
 ## A dashboard
@@ -94,6 +94,13 @@ Charts are built from Rust. To place one inside a `.vs` view, wrap it in a [Rust
 | `area_chart(label, Vec<Series>)` | Lines with a wash of their color underneath. The `y` range includes 0 |
 | `bar_chart(label, Vec<Series>)` | Bars up to 24 points wide with a rounded value end. The `y` range includes 0 |
 | `scatter_chart(label, Vec<Series>)` | Dots ringed in the surface color |
+| `candlestick_chart(label, Vec<Series>)` | Candles (body from open to close over a high–low wick) from `series_ohlc`; other series draw as lines over them |
+| `ohlc_chart(label, Vec<Series>)` | OHLC bars: a high–low stroke with open and close ticks |
+| `bubble_chart(label, Vec<Series>)` | A circle at each `series_sized` point, its area by its size |
+| `pie_chart(label, parts)`, `donut_chart(label, parts)` | A wedge per part. The donut reads the total, or the part under the readout, in its middle |
+| `radial_bar_chart(label, parts)` | A ring per part, each arc its share of a full turn |
+| `funnel_chart(label, parts)` | A band per stage, top to bottom; the readout shows each stage's share of the first |
+| `radar_chart(label, Vec<Series>)` | A spoke per category and a face per series |
 | `sparkline(label, values)` | A small inline line, with `.area()`, `.color(..)`, `.size(..)` and `.style(..)` |
 
 ### Series
@@ -102,6 +109,9 @@ Charts are built from Rust. To place one inside a `.vs` view, wrap it in a [Rust
 |---|---|
 | `series(name, values)` | One value per category, or per index when there are no categories |
 | `series_xy(name, points)` | `(x, y)` points, for numeric `x` axes and scatters |
+| `series_ohlc(name, candles)`, `series_ohlc_xy(name, (x, candle))` | `Candle::new(open, high, low, close)` values, per category or at their own `x` |
+| `series_sized(name, (x, y, size))` | Points for a bubble chart |
+| `parts([(name, value), ..])` | The parts of a whole, for pie, donut, radial bar and funnel charts |
 | `.color(Rgba)` | Overrides the palette color |
 
 ### `Chart` options
@@ -111,6 +121,9 @@ Charts are built from Rust. To place one inside a `.vs` view, wrap it in a [Rust
 | `.categories([..])` | Names the places along `x` |
 | `.stacked()` | Stacks series on top of each other (areas and bars) |
 | `.smooth()` | Runs lines through their points in a curve that never overshoots |
+| `.zoomable()` | Pans and zooms along `x` (wheel, pinch, drag; `+`, `-`, `0`, Page Up and Page Down) |
+| `.guides()` | Dashed, labelled rules at the highest and lowest value in view |
+| `.trend()` | A dashed least-squares line through each series |
 | `.y_range(lo, hi)` | Fixes the `y` axis, rounded out to round ticks |
 | `.legend(bool)` | Shows or hides the legend. On by default for two series or more |
 | `.max_x_labels(n)` | Labels at most `n` places along `x` |
@@ -125,6 +138,7 @@ Charts are built from Rust. To place one inside a `.vs` view, wrap it in a [Rust
 |---|---|
 | `set_series(ev, Vec<Series>)` | Draws new data. Colors stay with their slot, and hidden series stay hidden |
 | `set_categories(ev, Option<Vec<String>>)` | Renames the places along `x` |
+| `set_view(ev, from, to)`, `view(cx)` | Sets or reads the part of the data in view along `x`, as fractions (`0.0..1.0` is all) |
 | `hovered(cx)` | The `ChartPoint` the readout is on, if any |
 | `is_hidden(cx, index)` | Whether the legend hid that series |
 
@@ -132,7 +146,7 @@ Charts are built from Rust. To place one inside a `.vs` view, wrap it in a [Rust
 
 ### `ChartStyle`
 
-`ChartStyle::light()` and `ChartStyle::dark()` are the two built-in looks. Every field is public: `palette` (eight colors), `surface`, `text`, `muted`, `grid`, `baseline`, `hover`, `tooltip`, `font_size`, `line_width`, `area_alpha`, `bar_radius`, `bar_width`, `gap`, `dot_radius`.
+`ChartStyle::light()` and `ChartStyle::dark()` are the two built-in looks. Every field is public: `palette` (eight colors), `surface`, `text`, `muted`, `grid`, `baseline`, `hover`, `tooltip`, `font_size`, `line_width`, `area_alpha`, `bar_radius`, `bar_width`, `gap`, `dot_radius`, plus `up` and `down` (rising and falling candles), `hole` (a donut's hole), `bubble_min` and `bubble_max`, among others.
 
 `format_tick(value, step)` and `format_value(value)` are the default number formats, which you can reuse in your own labels.
 

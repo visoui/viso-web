@@ -3,7 +3,7 @@
 In this tutorial you make *Star Hop*, a small side-on platformer in `.vs`: Pip runs and jumps around a moonlit hollow catching the mints that fall onto its ledges, racing a 45-second clock. You will draw a level from a tilemap and a sprite sheet, move a character from the keyboard or a gamepad, react to collisions, show a HUD made of ordinary components, and keep a best score on the device.
 
 ::: info What you need
-The Viso CLI and a checkout of the framework (see [Before you start](/tutorials/#before-you-start)). About 45 minutes. It helps to have done the [todo tutorial](/tutorials/todo) first, but it is not required.
+The Viso CLI (see [Before you start](/tutorials/#before-you-start)). About 45 minutes. It helps to have done the [todo tutorial](/tutorials/todo) first, but it is not required.
 :::
 
 ## How a Viso game is put together
@@ -20,7 +20,7 @@ A system says which hooks it runs by the traits it `implements`: `Startup` runs 
 Create a project from the game template:
 
 ```bash
-viso new star_hop --template game --framework path/to/viso
+viso new star_hop --template game
 cd star_hop
 ```
 
@@ -44,11 +44,12 @@ You will replace `src/app.vs` and write new tests, so remove the template's test
 rm tests/game/jump.tape tests/ui/hint.tape
 ```
 
-The art comes from the *Moonmint* example in the framework repository: copy [`examples/game2d/assets/sprites/moonmint.png`](https://github.com/visoui/viso/tree/main/examples/game2d/assets/sprites) from your checkout into the project:
+The art comes from the *Moonmint* example in the framework repository: download [`examples/game2d/assets/sprites/moonmint.png`](https://github.com/visoui/viso/tree/main/examples/game2d/assets/sprites) into the project (or copy it from a checkout):
 
 ```bash
 mkdir -p assets/sprites
-cp path/to/viso/examples/game2d/assets/sprites/moonmint.png assets/sprites/
+curl -L -o assets/sprites/moonmint.png \
+  https://raw.githubusercontent.com/visoui/viso/main/examples/game2d/assets/sprites/moonmint.png
 ```
 
 It is a 128×64 sheet of 16-pixel cells, 8 across and 4 down. The first row is Pip (standing, two running frames, jumping) and a mint; the third row holds the tiles.

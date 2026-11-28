@@ -8,14 +8,13 @@
 
 行号栏显示行号、折叠标记和该行最严重的诊断，横向滚动时保持不动。诊断在对应范围下画波浪线，指针停在上面会显示信息。接入语言服务后，还有补全、悬停提示、inlay hint 和跳转到定义。
 
-`.vs` 文件用 Viso 编译器自己的 tokenizer 高亮，颜色和语言永远一致。
+`.vs` 文件用 Viso 编译器自己的 tokenizer 高亮，颜色和语言永远一致。另外还内置 34 种语言的词法高亮：Rust、C、C++、C#、Java、Kotlin、Swift、Go、Dart、Zig、JavaScript 与 TypeScript（含 JSX）、Python、Ruby、Lua、SQL、JSON、TOML、INI、YAML、Markdown、HTML、XML、CSS、SCSS、shell、GLSL、HLSL、WGSL、Metal、Protobuf 和 patch。标记语言里嵌入的代码会按它自己的语言高亮。
 
 ## 添加 {#add-it}
 
 ```toml [Cargo.toml]
 [dependencies]
-viso = { path = "../viso/crates/viso" }
-viso-code-editor = { path = "../viso/extras/code-editor", features = ["lsp"] }
+viso-code-editor = { version = "0.1", features = ["lsp"] }
 ```
 
 | Feature | 默认 | 提供 |
@@ -69,7 +68,7 @@ fn main() {
 }
 ```
 
-`lang::for_path` 按扩展名选择语言，不认识的扩展名就当纯文本。构建完成后 slot 里存着 `EditorHandle`，在任何处理器里都可以用 `slot.borrow().as_ref().map(|h| h.text())` 读取当前文本。
+`lang::for_path` 按文件名选择语言（扩展名，或 `Makefile`、`Cargo.lock` 这样的完整文件名），不认识的就当纯文本。`lang::detect(path, text)` 还会看第一行：`#!` 解释器、XML 声明或 doctype。构建完成后 slot 里存着 `EditorHandle`，在任何处理器里都可以用 `slot.borrow().as_ref().map(|h| h.text())` 读取当前文本。
 
 ### 语言服务器 {#a-language-server}
 
@@ -123,6 +122,23 @@ impl Language for Ini {
 ```
 
 要从自己的代码提供补全、悬停、诊断、定义或 inlay hint，就实现 `service::LanguageService`。每个请求都有什么也不返回的默认实现，有什么就实现什么。
+
+### Diff 视图 {#a-diff-view}
+
+`diff_view(old, new)` 把两段文本左右并排显示，用 `.layout(DiffLayout::Inline)` 则合成一列。按行做最小 diff，改动行内变化的单词会高亮。没变的部分折叠起来，每处改动前后只留 `.context(n)` 行（默认 3 行）。
+
+```rust
+use viso_code_editor::{DiffLayout, DiffSlot, diff_view, lang};
+
+let diff = DiffSlot::default();
+diff_view(before, after)
+    .language(lang::for_path("app.vs"))
+    .layout(DiffLayout::SideBySide)
+    .handle(&diff)
+    .build(cx);
+```
+
+`DiffHandle` 可以在改动之间跳转（`next_change(cx, back)`），展开或折叠所有折叠段，还能拿到两侧的 `EditorHandle`。只需要结果时，`diff` 模块单独提供行级和词级 diff。
 
 ## 快捷键 {#keys}
 
@@ -191,6 +207,6 @@ impl Language for Ini {
 
 ### `Session`
 
-视图下面的模型，也可以单独使用：`text()`、`doc()`、`selections()`、`set_text`、`set_selections`、`undo`、`redo`、`fold`、`unfold`、`fold_all`、`unfold_all`、`set_inlays`、`decorations_mut()`（按名称分层的装饰，如 `Decoration::diagnostic(range, Severity, message)`）、`search()`、`slice(range)`。
+视图下面的模型，也可以单独使用：`text()`、`doc()`、`selections()`、`set_text`、`set_selections`、`undo`、`redo`、`fold`、`unfold`、`fold_all`、`unfold_all`、`set_inlays`（每个 `Inlay` 都有类型 `InlayKind::Type`、`Parameter` 或 `Other`，决定它的样式）、`decorations_mut()`（按名称分层的装饰，如 `Decoration::diagnostic(range, Severity, message)`）、`search()`、`slice(range)`。
 
 源码：[extras/code-editor](https://github.com/visoui/viso/tree/main/extras/code-editor)。
