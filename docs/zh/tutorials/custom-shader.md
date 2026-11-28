@@ -3,7 +3,7 @@
 本教程用你自己写的 fragment shader 来绘制一个盒子，shader 和显示它的视图写在同一个 `.vs` 文件中：先是一个渐变，然后是圈数由滑块控制的圆环，再让圆环动起来，最后用一个透镜扭曲一张图片。构建时会为目标平台的 GPU 后端编译每个 shader，headless 渲染器同样能运行它，所以测试也能看到它画出的内容。
 
 ::: info 准备
-需要 Viso CLI 和一份框架源码（见[开始之前](/zh/tutorials/#开始之前)）。大约 20 分钟。了解一些 GLSL、WGSL 或 Metal shader 会有帮助，但不是必须的。
+需要 Viso CLI（见[开始之前](/zh/tutorials/#开始之前)）。大约 20 分钟。了解一些 GLSL、WGSL 或 Metal shader 会有帮助，但不是必须的。
 :::
 
 ## 0. 创建项目
@@ -11,7 +11,7 @@
 创建一个应用并启动：
 
 ```bash
-viso new ripples --framework path/to/viso
+viso new ripples
 cd ripples
 viso run
 ```
@@ -175,12 +175,7 @@ export component App {
 
 `texture` 成员是一个参数，接收 `assets/` 中的图片；`sampler` 成员是 brush 自己的设置，决定如何读取图片。`@sampler(filter: nearest, address: repeat)` 让每个纹素显示为清晰的方块，并在图片边缘之外平铺。`sample(image, pixels, at)` 在 `at`（以 `uv` 为单位）处读取图片。
 
-任何 PNG 都可以。框架示例使用的是一张 2×2 的棋盘格，从源码中复制过来：
-
-```bash
-mkdir -p assets/images
-cp path/to/viso/examples/10-custom-shader/assets/images/checker.png assets/images/
-```
+任何 PNG 都可以。框架示例使用的是一张 2×2 的棋盘格 [`checker.png`](https://github.com/visoui/viso/tree/main/examples/10-custom-shader/assets/images)；把它或你自己的 PNG 保存为 `assets/images/checker.png`。
 
 `asset("images/checker.png")` 在应用编译时就会检查：文件不存在会直接报错，而不是显示一个空盒子。下面的 `Lens` shader 按 `tiles` 横向平铺三倍、纵向一倍，并用一道从中心向外扩散的波扭曲图片：
 
@@ -262,6 +257,8 @@ export component App {
 
 - **用作背景。** 在 `Stack` 最底层放一个 `width: fill; height: fill` 的 `ShaderView`，它就会画在视图其余部分的后面；*Moonmint* 游戏的夜空就是这样画的。
 - **更多作品。** *Spectra* 示例的 shader 页面里有噪声、分形布朗运动和曼德博集合缩放，全部用 `.vs` 写成。
+- **让节点经由它绘制。** 任何节点都接受 `paint`：节点和它的子树先画出来，再由你的 shader 从 `picture` 纹理把它们画回去。见[让节点经由 shader 绘制](/zh/guide/shaders#paint)。
+- **不用推公式画形状。** 每个 shader 都能调用 `sdf_*` 函数库：圆、圆角矩形、星形、路径、平滑并集、发光和阴影。见[`sdf_*` 函数库](/zh/guide/shaders#sdf-library)。
 - **在 Web 上。** shader 可以在所有 GPU 目标上运行，包括 `web-gpu`。HTML 导出会把视图转换成普通的 HTML 元素，无法运行 shader，会报告使用 shader 绘制的节点。
 
 完整模型见 [Shader](/zh/guide/shaders)，本教程的代码见 `examples/10-custom-shader`。

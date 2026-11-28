@@ -1,6 +1,6 @@
 # 自定义 Shader
 
-在 `.vs` 文件中声明的 `shader` 在 GPU 上绘制一个盒子。你只用 Viso 的 shader 语言写一次；构建时它会被转换成目标所用的 Metal、WebGPU、Direct3D 12 或 Vulkan 代码，另外还有一份供 headless 运行的 CPU 版本。`ShaderView` 用它绘制，参数就是普通的值，可以绑定到 state。
+在 `.vs` 文件中声明的 `shader` 在 GPU 上绘制一个盒子。你只用 Viso 的 shader 语言写一次；构建时它会被转换成目标所用的 Metal、WebGPU、Direct3D 12 或 Vulkan 代码，另外还有一份供 headless 运行的 CPU 版本。`ShaderView` 用它绘制，任何节点也都能通过 `paint` 经由 shader 绘制，参数就是普通的值，可以绑定到 state。
 
 想一步步动手，请看 [自定义 Shader 教程](/zh/tutorials/custom-shader)。
 
@@ -130,6 +130,39 @@ ShaderView {
 - `sample(texture, sampler, uv)` 返回预乘的 RGBA，与 `Image` 显示的一致。`sample_level(texture, sampler, uv, lod)` 指定 mip 级别。
 - 一个 shader 至多 4 个纹理、2 个采样器。图像加载完成之前盒子不绘制。
 
+## 让节点经由 shader 绘制：`paint` {#paint}
+
+`ShaderView` 画的是一个空盒子。想让 shader 作用在视图已经画出的东西上（一张卡片、一段文本、一整棵子树），就给那个节点设 `paint`。节点和它的子节点先画到离屏，再由 shader 把节点的盒子画回来，采样它们画出的内容：
+
+```vs
+// What the node drew, `strength` of it.
+shader Glow {
+    instance strength: F32
+    texture picture: Texture2D<Vec4F32>
+    sampler smooth: Sampler
+
+    fragment () -> Vec4F32 {
+        return sample(picture, smooth, uv) * strength
+    }
+}
+
+component Card {
+    state strength: F32 = 0.5
+    view {
+        Column {
+            width: 200dp
+            height: 100dp
+            Text("hi") { paint: Glow { strength: strength } }
+        }
+    }
+}
+```
+
+- 除 `Fragment` 外的所有节点都接受 `paint`。它的值是 shader 的参数，和 `ShaderView` 的 `shader` 完全一样；给其他值报 `E2103`。
+- 这个 shader 只采样一个纹理：`picture: Texture2D<Vec4F32>`，即节点及其子树画出的内容。`picture` 不是 record 的字段，由渲染器绑定。没有纹理或有别的纹理的 shader 会在 `paint` 处报 `E8107`。
+- 修改参数只会替换参数并重绘该节点，不会重新布局或重建。
+- style 不能设置 `paint`，要直接绑定在节点上。
+
 ## Shader 语言
 
 shader 代码与 `.vs` 的其余部分写法一样，只限于 GPU 能运行的部分。
@@ -183,18 +216,89 @@ shader Plasma {
 }
 ```
 
-**内建函数**：`abs sign floor ceil round trunc fract sqrt inverse_sqrt exp exp2 log log2 sin cos tan asin acos atan atan2 sinh cosh tanh radians degrees pow step min max clamp mix smoothstep length distance dot normalize cross transpose`，fragment 入口中另有 `dpdx dpdy fwidth sample`，任意位置可用 `sample_level`，以及绘制辅助函数 `rounded_rect_sdf(p, size, radius)`（到圆角矩形的有符号距离，内部为负）、`quad_vertex`、`to_clip` 与 `to_vec4`。
+**内建函数**：`abs sign floor ceil round trunc fract sqrt inverse_sqrt exp exp2 log log2 sin cos tan asin acos atan atan2 sinh cosh tanh radians degrees pow step min max clamp mix smoothstep length distance dot normalize cross transpose`，fragment 入口及其调用的函数中另有 `dpdx dpdy fwidth sample`，任意位置可用 `sample_level`，以及绘制辅助函数 `rounded_rect_sdf(p, size, radius)`（到圆角矩形的有符号距离，内部为负）、`quad_vertex`、`to_clip` 与 `to_vec4`。
 
 闭包、`await`、`?` 和递归是编译错误（`E8105`），只属于宿主的类型（`E8101`）与 `F64`（`E8102`）同样如此。
+
+## `sdf_*` 函数库 {#sdf-library}
+
+每个 shader 都可以直接调用一套 2D 有符号距离函数，无需声明。形状内部的距离为负，单位与传入的点相同，所以传 `local` 得到的就是像素。只有 shader 实际调用的函数才会编译进去；你自己写的同名 `fn` 优先。
+
+```vs
+// A rounded card with a soft glow, its ring cut out of a circle.
+shader Badge {
+    instance tint: ColorLinear
+
+    fragment () -> Vec4F32 {
+        let c = rect_size * 0.5
+        let ring = sdf_subtract(sdf_circle(local, c, 40.0), sdf_circle(local, c, 28.0))
+        let card = sdf_box(local, c, c - Vec2F32(8.0, 8.0), 12.0)
+        let glow = sdf_paint(Vec4F32(tint.r, tint.g, tint.b, 0.4), sdf_glow(card, 8.0))
+        let body = sdf_paint(Vec4F32(0.1, 0.1, 0.12, 1.0), sdf_fill(card))
+        let mark = sdf_paint(Vec4F32(tint.r, tint.g, tint.b, 1.0), sdf_fill(ring))
+        return sdf_over(sdf_over(glow, body), mark)
+    }
+}
+```
+
+| 分类 | 函数 |
+|---|---|
+| 形状 | `sdf_circle(p, centre, radius)`、`sdf_ellipse(p, centre, radii)`、`sdf_box(p, centre, half, radius)`、`sdf_box_corners(p, centre, half, radii: Vec4F32)`、`sdf_segment(p, a, b)`、`sdf_capsule(p, a, b, radius)`、`sdf_triangle(p, a, b, c)`、`sdf_hexagon(p, centre, radius)`、`sdf_star(p, centre, radius, points, inner)`、`sdf_arc(p, centre, radius, from, to, width)`、`sdf_bezier(p, a, b, c)` |
+| 路径 | 先 `sdf_path_start()`，每条边用 `sdf_line_to(path, p, a, b)` 或 `sdf_quad_to(path, p, a, control, b)`，最后用 `sdf_path_nonzero(path)` 或 `sdf_path_evenodd(path)` 读出 |
+| 组合 | `sdf_union`、`sdf_intersect`、`sdf_subtract`、`sdf_smooth_union(a, b, k)`、`sdf_smooth_subtract`、`sdf_smooth_intersect`、`sdf_onion(d, width)` |
+| 空间变换 | `sdf_rotate(p, centre, angle)`、`sdf_repeat(p, cell)` |
+| 覆盖率 | `sdf_fill(d)`、`sdf_stroke(d, width)`、`sdf_cover(d, aa)`、`sdf_soft(d, blur)`、`sdf_glow(d, reach)`、`sdf_box_shadow(p, centre, half, radius, blur)` |
+| 颜色 | `sdf_paint(color, coverage)`（预乘）、`sdf_over(below, above)` |
+
+路径逐条边构建，每条边从上一条的终点开始：
+
+```vs
+let mut path = sdf_path_start()
+path = sdf_line_to(path, local, Vec2F32(12.0, 12.0), Vec2F32(52.0, 12.0))
+path = sdf_line_to(path, local, Vec2F32(52.0, 12.0), Vec2F32(52.0, 52.0))
+path = sdf_quad_to(path, local, Vec2F32(52.0, 52.0), Vec2F32(32.0, 72.0), Vec2F32(12.0, 52.0))
+path = sdf_line_to(path, local, Vec2F32(12.0, 52.0), Vec2F32(12.0, 12.0))
+let d = sdf_path_nonzero(path)
+```
+
+`sdf_fill` 和 `sdf_stroke` 用 `fwidth` 做抗锯齿，所以和 `sample` 一样，只能在 fragment 入口及其调用的函数中使用。
 
 ## 用 `time` 做动画
 
 读取 `time` 的 shader 在它绘制的盒子出现在屏幕上时，会像动画一样让窗口持续出帧。盒子被裁掉、滚出视野或移除后，出帧即停止。只有时钟变化的帧不上传任何数据。headless 测试中时钟是确定的，所以动画 shader 也能与 golden 图对比。
 
+## 游戏画面上的 pass
+
+3D 游戏的 `GameViewport` 有两个自己的 shader 属性：`light_pass` 在 bloom 之前作用于场景的光照，`display_pass` 作用于最终显示的画面。pass shader 采样 `picture`（它拿到的图像），还可以声明 `texture history: Texture2D<Vec4F32>` 来读取自己上一帧的输出。两者都不是 record 的字段：
+
+```vs
+// The light, `keep` of it what it drew the last time.
+shader Echo {
+    instance keep: F32
+    texture picture: Texture2D<Vec4F32>
+    texture history: Texture2D<Vec4F32>
+    sampler linear: Sampler
+
+    fragment () -> Vec4F32 {
+        return sample(picture, linear, uv) * (1.0 - keep) + sample(history, linear, uv) * keep
+    }
+}
+```
+
+```vs
+GameViewport {
+    light_pass: Echo { keep: 0.5 }
+    display_pass: Dim { amount: 0.75 }
+}
+```
+
+读取 `time` 或 `history` 的 pass 会让 viewport 持续绘制。参见 [游戏开发](/zh/guide/game)。
+
 ## 后端、CPU 回退与热重载
 
 - `view!` 在构建时编译每个 shader，只为目标的 GPU 后端打包代码：Metal Shading Language、WebGPU 的 WGSL、Direct3D 12 的 HLSL、Vulkan 的 SPIR-V。release 构建在运行时不编译任何 shader 源码。
 - 每个 shader 还有一份 CPU 程序，所以 headless 构建和 CPU 渲染的目标画出同样的画面。
+- HTML 导出无法运行 shader：它会报告带 `paint` 的节点，并导出不经 shader 的原样绘制。
 - `viso run` 期间，编辑 shader 会在后台重新编译，并在帧边界换上。编译失败时上一个正确的 shader 继续运行，错误指向源码行。参见 [热重载](/zh/guide/hot-reload)。
 
 ::: tip 写 shader 之前

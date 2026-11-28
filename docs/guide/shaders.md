@@ -1,6 +1,6 @@
 # Custom shaders
 
-A `shader` declared in a `.vs` file paints a box on the GPU. You write it once in Viso's shader language; the build turns it into Metal, WebGPU, Direct3D 12 or Vulkan code for the target, plus a CPU version for headless runs. A `ShaderView` paints with it, and its parameters are ordinary values you bind to state.
+A `shader` declared in a `.vs` file paints a box on the GPU. You write it once in Viso's shader language; the build turns it into Metal, WebGPU, Direct3D 12 or Vulkan code for the target, plus a CPU version for headless runs. A `ShaderView` paints with it, any node can be drawn through one with `paint`, and its parameters are ordinary values you bind to state.
 
 For a step-by-step walkthrough, see the [custom shader tutorial](/tutorials/custom-shader).
 
@@ -130,6 +130,39 @@ ShaderView {
 - `sample(texture, sampler, uv)` returns premultiplied RGBA, the way an `Image` shows it. `sample_level(texture, sampler, uv, lod)` picks a mip level.
 - A shader takes up to 4 textures and 2 samplers. The box is not drawn until its images are loaded.
 
+## Drawing a node through a shader: `paint` {#paint}
+
+A `ShaderView` paints an empty box. To run a shader over something the view already draws — a card, a text, a whole subtree — give that node a `paint`. The node and its children are drawn offscreen first, and the shader paints the node's box back, sampling what they drew:
+
+```vs
+// What the node drew, `strength` of it.
+shader Glow {
+    instance strength: F32
+    texture picture: Texture2D<Vec4F32>
+    sampler smooth: Sampler
+
+    fragment () -> Vec4F32 {
+        return sample(picture, smooth, uv) * strength
+    }
+}
+
+component Card {
+    state strength: F32 = 0.5
+    view {
+        Column {
+            width: 200dp
+            height: 100dp
+            Text("hi") { paint: Glow { strength: strength } }
+        }
+    }
+}
+```
+
+- Every node except `Fragment` takes `paint`. Its value is a shader's parameters, exactly as `ShaderView`'s `shader` takes them; anything else is `E2103`.
+- The shader samples exactly one texture, `picture: Texture2D<Vec4F32>`: what the node and its subtree drew. `picture` is not a field of the record; the renderer binds it. A shader with no texture, or with other textures, is `E8107` at the `paint`.
+- Changing a parameter replaces only the parameters and repaints that node. Nothing is laid out or rebuilt.
+- A style cannot set `paint`; bind it on the node.
+
 ## The shader language
 
 Shader code looks like the rest of `.vs`, restricted to what a GPU can run.
@@ -183,18 +216,89 @@ shader Plasma {
 }
 ```
 
-**Built-in functions:** `abs sign floor ceil round trunc fract sqrt inverse_sqrt exp exp2 log log2 sin cos tan asin acos atan atan2 sinh cosh tanh radians degrees pow step min max clamp mix smoothstep length distance dot normalize cross transpose`, plus `dpdx dpdy fwidth sample` in the fragment entry, `sample_level` anywhere, and the drawing helpers `rounded_rect_sdf(p, size, radius)` (signed distance to a rounded rectangle, negative inside), `quad_vertex`, `to_clip` and `to_vec4`.
+**Built-in functions:** `abs sign floor ceil round trunc fract sqrt inverse_sqrt exp exp2 log log2 sin cos tan asin acos atan atan2 sinh cosh tanh radians degrees pow step min max clamp mix smoothstep length distance dot normalize cross transpose`, plus `dpdx dpdy fwidth sample` in the fragment entry and the functions it calls, `sample_level` anywhere, and the drawing helpers `rounded_rect_sdf(p, size, radius)` (signed distance to a rounded rectangle, negative inside), `quad_vertex`, `to_clip` and `to_vec4`.
 
 Closures, `await`, `?` and recursion are compile errors (`E8105`), as are host-only types (`E8101`) and `F64` (`E8102`).
+
+## The `sdf_*` library {#sdf-library}
+
+Every shader can call a library of 2D signed-distance functions without declaring them. Distances are negative inside a shape and in the units of the point you pass, so `local` gives pixels. Only the functions a shader calls are compiled into it, and a `fn` of your own with the same name takes precedence.
+
+```vs
+// A rounded card with a soft glow, its ring cut out of a circle.
+shader Badge {
+    instance tint: ColorLinear
+
+    fragment () -> Vec4F32 {
+        let c = rect_size * 0.5
+        let ring = sdf_subtract(sdf_circle(local, c, 40.0), sdf_circle(local, c, 28.0))
+        let card = sdf_box(local, c, c - Vec2F32(8.0, 8.0), 12.0)
+        let glow = sdf_paint(Vec4F32(tint.r, tint.g, tint.b, 0.4), sdf_glow(card, 8.0))
+        let body = sdf_paint(Vec4F32(0.1, 0.1, 0.12, 1.0), sdf_fill(card))
+        let mark = sdf_paint(Vec4F32(tint.r, tint.g, tint.b, 1.0), sdf_fill(ring))
+        return sdf_over(sdf_over(glow, body), mark)
+    }
+}
+```
+
+| Group | Functions |
+|---|---|
+| Shapes | `sdf_circle(p, centre, radius)`, `sdf_ellipse(p, centre, radii)`, `sdf_box(p, centre, half, radius)`, `sdf_box_corners(p, centre, half, radii: Vec4F32)`, `sdf_segment(p, a, b)`, `sdf_capsule(p, a, b, radius)`, `sdf_triangle(p, a, b, c)`, `sdf_hexagon(p, centre, radius)`, `sdf_star(p, centre, radius, points, inner)`, `sdf_arc(p, centre, radius, from, to, width)`, `sdf_bezier(p, a, b, c)` |
+| Paths | `sdf_path_start()`, then `sdf_line_to(path, p, a, b)` and `sdf_quad_to(path, p, a, control, b)` per edge, read with `sdf_path_nonzero(path)` or `sdf_path_evenodd(path)` |
+| Combining | `sdf_union`, `sdf_intersect`, `sdf_subtract`, `sdf_smooth_union(a, b, k)`, `sdf_smooth_subtract`, `sdf_smooth_intersect`, `sdf_onion(d, width)` |
+| Space | `sdf_rotate(p, centre, angle)`, `sdf_repeat(p, cell)` |
+| Coverage | `sdf_fill(d)`, `sdf_stroke(d, width)`, `sdf_cover(d, aa)`, `sdf_soft(d, blur)`, `sdf_glow(d, reach)`, `sdf_box_shadow(p, centre, half, radius, blur)` |
+| Color | `sdf_paint(color, coverage)` (premultiplied), `sdf_over(below, above)` |
+
+A path is built edge by edge, each from the end of the one before:
+
+```vs
+let mut path = sdf_path_start()
+path = sdf_line_to(path, local, Vec2F32(12.0, 12.0), Vec2F32(52.0, 12.0))
+path = sdf_line_to(path, local, Vec2F32(52.0, 12.0), Vec2F32(52.0, 52.0))
+path = sdf_quad_to(path, local, Vec2F32(52.0, 52.0), Vec2F32(32.0, 72.0), Vec2F32(12.0, 52.0))
+path = sdf_line_to(path, local, Vec2F32(12.0, 52.0), Vec2F32(12.0, 12.0))
+let d = sdf_path_nonzero(path)
+```
+
+`sdf_fill` and `sdf_stroke` antialias with `fwidth`, so like `sample` they work only in the fragment entry and the functions it calls.
 
 ## Animating with `time`
 
 A shader that reads `time` keeps the window producing frames while a box it paints is on screen, as an animation does. When the box is clipped away, scrolled off or removed, the frames stop. A frame where only the clock moved uploads no data. In headless tests the clock is deterministic, so animated shaders can be held to golden images.
 
+## Passes over a game's picture
+
+A 3D game's `GameViewport` takes two shader properties of its own: `light_pass` runs over the scene's light before bloom, and `display_pass` runs over the picture as it is finally shown. A pass shader samples `picture`, the image it is given, and may also declare `texture history: Texture2D<Vec4F32>` to read what it produced the frame before. Neither is a field of the record:
+
+```vs
+// The light, `keep` of it what it drew the last time.
+shader Echo {
+    instance keep: F32
+    texture picture: Texture2D<Vec4F32>
+    texture history: Texture2D<Vec4F32>
+    sampler linear: Sampler
+
+    fragment () -> Vec4F32 {
+        return sample(picture, linear, uv) * (1.0 - keep) + sample(history, linear, uv) * keep
+    }
+}
+```
+
+```vs
+GameViewport {
+    light_pass: Echo { keep: 0.5 }
+    display_pass: Dim { amount: 0.75 }
+}
+```
+
+A pass that reads `time` or `history` keeps the viewport drawing. See [Games](/guide/game).
+
 ## Backends, fallback and hot reload
 
 - `view!` compiles each shader at build time and packs the code for the target's GPU backend only: Metal Shading Language, WGSL for WebGPU, HLSL for Direct3D 12, SPIR-V for Vulkan. A release build compiles no shader source at run time.
 - Every shader also gets a CPU program, so headless builds and CPU-rendered targets draw the same picture.
+- An HTML export cannot run shaders: it reports a node with a `paint` and exports it drawn without the shader.
 - During `viso run`, editing a shader recompiles it in the background and swaps it in at a frame boundary. A shader that fails to compile keeps the last good one running, and the error points at the source line. See [Hot reload](/guide/hot-reload).
 
 ::: tip Before writing a shader

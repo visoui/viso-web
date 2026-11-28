@@ -3,7 +3,7 @@
 In this tutorial you paint a box with a fragment shader you write yourself, in the same `.vs` file as the view that shows it: first a gradient, then rings whose count a slider controls, then rings that move, and finally an image bent by a lens. The build compiles each shader for the target's GPU backend, and the headless renderer runs it too, so tests can see what it draws.
 
 ::: info What you need
-The Viso CLI and a checkout of the framework (see [Before you start](/tutorials/#before-you-start)). About 20 minutes. Some familiarity with GLSL, WGSL or Metal shading helps but is not required.
+The Viso CLI (see [Before you start](/tutorials/#before-you-start)). About 20 minutes. Some familiarity with GLSL, WGSL or Metal shading helps but is not required.
 :::
 
 ## 0. Create the project
@@ -11,7 +11,7 @@ The Viso CLI and a checkout of the framework (see [Before you start](/tutorials/
 Create an app and start it:
 
 ```bash
-viso new ripples --framework path/to/viso
+viso new ripples
 cd ripples
 viso run
 ```
@@ -175,12 +175,7 @@ Scalars (`F32`, `I32`, `U32`, `Bool`), vectors and matrices (`Vec2F32` … `Mat4
 
 A `texture` member is a parameter that takes an image from `assets/`; a `sampler` member is the brush's own setting for how it reads one. `@sampler(filter: nearest, address: repeat)` shows each texel as a crisp square and tiles the image past its edge. `sample(image, pixels, at)` reads the image at `at`, in `uv` units.
 
-Any PNG will do. The framework's example uses a 2×2 checker; copy it from your checkout:
-
-```bash
-mkdir -p assets/images
-cp path/to/viso/examples/10-custom-shader/assets/images/checker.png assets/images/
-```
+Any PNG will do. The framework's example uses a 2×2 checker, [`checker.png`](https://github.com/visoui/viso/tree/main/examples/10-custom-shader/assets/images); save it, or a PNG of your own, as `assets/images/checker.png`.
 
 `asset("images/checker.png")` is checked when the app compiles: a missing file is an error, not a blank box. The `Lens` shader below tiles the image three times across and once down per `tiles`, and bends it with a wave running out from the middle:
 
@@ -262,6 +257,8 @@ A brush may bind up to four textures and two samplers.
 
 - **Use it as a background.** A `ShaderView` with `width: fill; height: fill` at the bottom of a `Stack` paints behind the rest of the view; the *Moonmint* game draws its night sky that way.
 - **More art.** The *Spectra* demo's shader page has noise, fractal Brownian motion and a Mandelbrot dive, all in `.vs`.
+- **Draw a node through it.** Any node takes a `paint`: the node and its subtree are drawn first, and your shader paints them back from a `picture` texture. See [Drawing a node through a shader](/guide/shaders#paint).
+- **Shapes without the maths.** Every shader can call the `sdf_*` library of circles, rounded boxes, stars, paths, smooth unions, glows and shadows. See [The `sdf_*` library](/guide/shaders#sdf-library).
 - **On the web.** Shaders run on every GPU target, including `web-gpu`. An HTML export, which turns views into plain HTML elements, cannot run them and reports the node that paints with one.
 
 See [Shaders](/guide/shaders) for the full model, and the `examples/10-custom-shader` source for this tutorial's code.
