@@ -104,6 +104,7 @@ export enum Fill {
 | `visible` | `Bool` | `true` | `false` 时保留布局空间，但不绘制、不命中，也不进无障碍树；要连空间一起去掉就用 `if` |
 | `sticky` | `Bool` | `false` | 停在最近滚动视口的起始边，直到被父节点推走 |
 | `hero` | `Option<String>` | `Option::None` | 共享元素标签，在 `NavigationStack` 换页时飞过去 |
+| `paint` | `Shader` | — | 先把节点及其子树画到离屏，再经由一个采样这份结果的 brush shader 画出来；值是该 shader 的参数。不可样式化。见 [Shader](/zh/guide/shaders#paint) |
 
 ### 焦点、指针与拖放
 
@@ -1051,6 +1052,24 @@ Svg(asset("icons/bell.svg")) {
 }
 ```
 
+### QrCode
+
+把文本编码成二维码，文本一变就重新编码。给它一个正方形的尺寸。文本长到任何二维码规格都放不下时，只画一个空白方块。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `text` | `String` | — | **primary**。要编码的内容 |
+| `ecc` | `QrEcc` | `QrEcc::medium` | 纠错等级：`low`（约 7% 损坏仍可读）、`medium`（15%）、`quartile`（25%）、`high`（30%） |
+| `quiet` | `U16` | `4` | 码周围的静区宽度，以模块计 |
+| `themed` | `Bool` | `false` | 用主题的前景色画在背景色上，而不是白底黑码 |
+| `label` | `String` | `""` | 可本地化。可访问名称；节点被读作图片 |
+
+**子节点：**无。
+
+```vs
+QrCode(link) { width: 160dp; height: 160dp; ecc: QrEcc::high; label: "Invite link" }
+```
+
 ### Video
 
 用平台自带的播放器播放视频，来源可以是资源、文件、`https://` 地址或 HLS 播放列表。
@@ -1214,6 +1233,43 @@ Badge { count: Option::Some(count as I32); max: 9; tint: Option::Some(#3b6cf0) }
 
 ```vs
 Avatar { name: "Ada Lovelace"; image: Option::Some(asset("photos/portrait.png")) }
+```
+
+### LevelMeter
+
+沿轨道显示电平，类似音频电平表：按区段着色——平稳色、警示色（70% 起）和过载色（90% 起），可以分格也可以连续填充。上升立即跟上，回落较慢，峰值会停留片刻。默认尺寸是 160 × 8 dp，`Axis::column` 时为 8 × 120 dp。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `value` | `F32` | `min` | 限制在 `min..=max` 内 |
+| `min`、`max` | `F32` | `0.0`、`1.0` | |
+| `axis` | `Axis` | `Axis::row` | `Axis::column` 时自下而上填充 |
+| `segments` | `U16` | `24` | 分成多少格；`0` 为连续填充 |
+| `tint` | `Option<Color>` | `theme.colors.primary` | 可样式化。平稳区段的颜色 |
+| `label` | `String` | `""` | 可本地化。可访问名称；读数就是它的值 |
+
+**子节点：**无。
+
+```vs
+LevelMeter { value: level; axis: Axis::column; segments: 0; label: "Input" }
+```
+
+### NeedleMeter
+
+刻度盘上的指针表，带刻度和区段，每次读数变化时指针缓动过去。默认尺寸是 120 × 96 dp。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `value` | `F32` | `min` | 限制在 `min..=max` 内 |
+| `min`、`max` | `F32` | `0.0`、`100.0` | |
+| `ticks` | `U16` | `11` | 表盘上的主刻度数，至少 2 |
+| `tint` | `Option<Color>` | `theme.colors.foreground` | 可样式化。指针的颜色 |
+| `label` | `String` | `""` | 可本地化。可访问名称 |
+
+**子节点：**无。
+
+```vs
+NeedleMeter { value: speed; max: 120.0; ticks: 7; label: "Speed" }
 ```
 
 ## 导航与浮层

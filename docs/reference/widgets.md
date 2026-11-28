@@ -104,6 +104,7 @@ Transforms apply after layout, so they never move siblings. Hit testing uses the
 | `visible` | `Bool` | `true` | `false` keeps the layout space but hides the node from painting, hits and accessibility. Use `if` to remove the space too |
 | `sticky` | `Bool` | `false` | holds the node at the start edge of the nearest scroll viewport until its parent pushes it off |
 | `hero` | `Option<String>` | `Option::None` | a shared-element tag that flies between pages of a `NavigationStack` |
+| `paint` | `Shader` | — | draws the node and its subtree offscreen, then through a brush shader that samples what they drew; the value is the shader's parameters. Not styleable. See [Shaders](/guide/shaders#paint) |
 
 ### Focus, pointer and drag
 
@@ -1048,6 +1049,24 @@ Svg(asset("icons/bell.svg")) {
 }
 ```
 
+### QrCode
+
+A QR code of its text, encoded again whenever the text changes. Give it a square size. Text too long for any QR symbol draws a blank square.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `text` | `String` | — | **primary**. What the code encodes |
+| `ecc` | `QrEcc` | `QrEcc::medium` | error correction: `low` (about 7% may be lost), `medium` (15%), `quartile` (25%), `high` (30%) |
+| `quiet` | `U16` | `4` | modules of quiet zone around the code |
+| `themed` | `Bool` | `false` | draw in the theme's foreground on its background instead of black on white |
+| `label` | `String` | `""` | localizable. The accessible name; the node reads as an image |
+
+**Children:** none.
+
+```vs
+QrCode(link) { width: 160dp; height: 160dp; ecc: QrEcc::high; label: "Invite link" }
+```
+
 ### Video
 
 A video played by the platform's own player. It can play an asset, a file, an `https://` URL or an HLS playlist.
@@ -1209,6 +1228,43 @@ A person's photo cropped to a circle, or their initials on a color picked from t
 
 ```vs
 Avatar { name: "Ada Lovelace"; image: Option::Some(asset("photos/portrait.png")) }
+```
+
+### LevelMeter
+
+A level along a track, like an audio meter: lit in a calm, a warning (from 70%) and a hot color (from 90%), in segments or as a continuous fill. It rises at once, falls back slowly and holds its peak for a moment. Its default size is 160 × 8 dp, or 8 × 120 dp along `Axis::column`.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `value` | `F32` | `min` | clamped to `min..=max` |
+| `min`, `max` | `F32` | `0.0`, `1.0` | |
+| `axis` | `Axis` | `Axis::row` | `Axis::column` fills upward |
+| `segments` | `U16` | `24` | the cells it is drawn in; `0` for a continuous fill |
+| `tint` | `Option<Color>` | `theme.colors.primary` | styleable. The calm zone's color |
+| `label` | `String` | `""` | localizable. The accessible name; the reading is its value |
+
+**Children:** none.
+
+```vs
+LevelMeter { value: level; axis: Axis::column; segments: 0; label: "Input" }
+```
+
+### NeedleMeter
+
+A needle over a dial of ticks and zones, easing to each new reading. Its default size is 120 × 96 dp.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `value` | `F32` | `min` | clamped to `min..=max` |
+| `min`, `max` | `F32` | `0.0`, `100.0` | |
+| `ticks` | `U16` | `11` | major ticks on the dial, at least 2 |
+| `tint` | `Option<Color>` | `theme.colors.foreground` | styleable. The needle's color |
+| `label` | `String` | `""` | localizable. The accessible name |
+
+**Children:** none.
+
+```vs
+NeedleMeter { value: speed; max: 120.0; ticks: 7; label: "Speed" }
 ```
 
 ## Navigation and overlays

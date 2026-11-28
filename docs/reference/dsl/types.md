@@ -59,7 +59,7 @@ Their arithmetic and resolution rules are in [Lexical structure](/reference/dsl/
 
 ### Prelude types
 
-Every module also sees, without an import, the types the standard widgets use: layout enums and records (`Sizing`, `Track`, `Axis`, `Align`, `Justify`, `Alignment2D`, `EdgeInsets`, `Border`, `Shadow`, `Fill`, `Offset`, …), text types (`FontWeight`, `FontFamily`, `TextAlign`, …), asset handles (`ImageAsset`, `SvgAsset`, `VideoAsset`, …), event payloads (`ClickEvent`, `PointerEvent`, `KeyEvent`, `TextChanged`, …), animation types (`Transition`, `Easing`, `Animate`, …), the environment (`ColorScheme`, `SizeClass`, `LayoutDirection`, `Locale`, …) and the theme records (`Theme`, `ColorPalette`, …). Native libraries add their own types through `import`, e.g. `import viso::time::Stopwatch`. See [Widgets](/reference/widgets).
+Every module also sees, without an import, the types the standard widgets use: layout enums and records (`Sizing`, `Track`, `Axis`, `Align`, `Justify`, `Alignment2D`, `EdgeInsets`, `Border`, `Shadow`, `Fill`, `Offset`, …), text types (`FontWeight`, `FontFamily`, `TextAlign`, …), asset handles (`ImageAsset`, `SvgAsset`, `VideoAsset`, `ModelAsset`, `SoundAsset`, `LookAsset`), which only `asset("…")` makes, widget enums such as `ImageFit`, `CameraFacing` and `QrEcc`, event payloads (`ClickEvent`, `PointerEvent`, `KeyEvent`, `TextChanged`, …), animation types (`Transition`, `Easing`, `Animate`, …), the environment (`ColorScheme`, `SizeClass`, `LayoutDirection`, `Locale`, …) and the theme records (`Theme`, `ColorPalette`, …). Native libraries add their own types through `import`, e.g. `import viso::time::Stopwatch`. See [Widgets](/reference/widgets).
 
 ## Type syntax
 

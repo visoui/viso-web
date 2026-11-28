@@ -47,11 +47,12 @@ The type comes from the file's **bytes**, not its extension:
 
 | File | Type | Shown by |
 | --- | --- | --- |
-| PNG, JPEG, GIF, WebP, AVIF, BMP, ICO, QOI | `ImageAsset` | `Image`, `Fill::image` |
+| PNG, JPEG, GIF, WebP, AVIF, BMP, ICO, QOI; OpenEXR, Radiance HDR and KTX2 textures | `ImageAsset` | `Image`, `Fill::image` |
 | SVG | `SvgAsset` | `Svg` |
 | MP4, QuickTime, WebM, Matroska | `VideoAsset` | `Video` |
 | glTF 2.0 (`.glb`, `.gltf`) | `ModelAsset` | 3D scenes and games |
-| WAV | `SoundAsset` | games |
+| WAV, Ogg (Vorbis, Opus), MP3, FLAC | `SoundAsset` | games |
+| Adobe `.cube` colour table | `LookAsset` | a game's colour grading (`kit.lut`) |
 
 Binding an `SvgAsset` to an `Image` (or the reverse) is a type error. A release build
 packages only the assets its views reference.

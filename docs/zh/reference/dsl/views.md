@@ -116,7 +116,7 @@ Image(asset("logo.png"))
 
 - `T(expr)` 就是主属性的单向绑定，而且是唯一写法：在主体里绑定主属性报 `E3109`，并附带修复。
 - 没有主属性的类型不接受括号参数（`E3101`）。
-- 标准 widget 的主属性：`Text.text`、`Button.text`、`LinkLabel.text`、`Toggle.label`、`CheckBox.label`、`Image.source`、`Svg.source`、`Video.source`。component 用 `@primary input` 标出自己的主属性。
+- 标准 widget 的主属性：`Text.text`、`Button.text`、`LinkLabel.text`、`Toggle.label`、`CheckBox.label`、`Image.source`、`Svg.source`、`Video.source`、`QrCode.text`。component 用 `@primary input` 标出自己的主属性。
 
 ## 双向绑定
 

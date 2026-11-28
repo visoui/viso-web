@@ -59,7 +59,7 @@ Viso DSL 是静态类型的：每个值、属性、state 和事件 payload 的�
 
 ### Prelude 类型
 
-每个模块无需 import 就能使用标准 widget 用到的类型：布局用的 enum 和 record（`Sizing`、`Track`、`Axis`、`Align`、`Justify`、`Alignment2D`、`EdgeInsets`、`Border`、`Shadow`、`Fill`、`Offset` 等）、文本类型（`FontWeight`、`FontFamily`、`TextAlign` 等）、资源句柄（`ImageAsset`、`SvgAsset`、`VideoAsset` 等）、事件 payload（`ClickEvent`、`PointerEvent`、`KeyEvent`、`TextChanged` 等）、动画类型（`Transition`、`Easing`、`Animate` 等）、环境（`ColorScheme`、`SizeClass`、`LayoutDirection`、`Locale` 等）以及 theme 相关的 record（`Theme`、`ColorPalette` 等）。native 库的类型通过 `import` 引入，例如 `import viso::time::Stopwatch`。参见 [Widget](/zh/reference/widgets)。
+每个模块无需 import 就能使用标准 widget 用到的类型：布局用的 enum 和 record（`Sizing`、`Track`、`Axis`、`Align`、`Justify`、`Alignment2D`、`EdgeInsets`、`Border`、`Shadow`、`Fill`、`Offset` 等）、文本类型（`FontWeight`、`FontFamily`、`TextAlign` 等）、资源句柄（`ImageAsset`、`SvgAsset`、`VideoAsset`、`ModelAsset`、`SoundAsset`、`LookAsset`，只能由 `asset("…")` 生成）、widget 用的 enum（如 `ImageFit`、`CameraFacing` 和 `QrEcc`）、事件 payload（`ClickEvent`、`PointerEvent`、`KeyEvent`、`TextChanged` 等）、动画类型（`Transition`、`Easing`、`Animate` 等）、环境（`ColorScheme`、`SizeClass`、`LayoutDirection`、`Locale` 等）以及 theme 相关的 record（`Theme`、`ColorPalette` 等）。native 库的类型通过 `import` 引入，例如 `import viso::time::Stopwatch`。参见 [Widget](/zh/reference/widgets)。
 
 ## 类型语法
 

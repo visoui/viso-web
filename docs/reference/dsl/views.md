@@ -116,7 +116,7 @@ Image(asset("logo.png"))
 
 - `T(expr)` is exactly a one-way binding of the primary property. It is the only way to write it: binding it inside the body is `E3109`, with a fix.
 - A type without a primary property rejects the parentheses (`E3101`).
-- Standard primaries: `Text.text`, `Button.text`, `LinkLabel.text`, `Toggle.label`, `CheckBox.label`, `Image.source`, `Svg.source`, `Video.source`. A component marks its own with `@primary input`.
+- Standard primaries: `Text.text`, `Button.text`, `LinkLabel.text`, `Toggle.label`, `CheckBox.label`, `Image.source`, `Svg.source`, `Video.source`, `QrCode.text`. A component marks its own with `@primary input`.
 
 ## Two-way binding
 

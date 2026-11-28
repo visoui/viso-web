@@ -41,11 +41,12 @@ Svg(asset("icons/star.svg"))
 
 | 文件 | 类型 | 由谁显示 |
 | --- | --- | --- |
-| PNG、JPEG、GIF、WebP、AVIF、BMP、ICO、QOI | `ImageAsset` | `Image`、`Fill::image` |
+| PNG、JPEG、GIF、WebP、AVIF、BMP、ICO、QOI；OpenEXR、Radiance HDR 与 KTX2 纹理 | `ImageAsset` | `Image`、`Fill::image` |
 | SVG | `SvgAsset` | `Svg` |
 | MP4、QuickTime、WebM、Matroska | `VideoAsset` | `Video` |
 | glTF 2.0（`.glb`、`.gltf`） | `ModelAsset` | 3D 场景与游戏 |
-| WAV | `SoundAsset` | 游戏 |
+| WAV、Ogg（Vorbis、Opus）、MP3、FLAC | `SoundAsset` | 游戏 |
+| Adobe `.cube` 颜色查找表 | `LookAsset` | 游戏画面调色（`kit.lut`） |
 
 把 `SvgAsset` 绑到 `Image` 上（或反过来）是类型错误。Release 构建只打包 view 引用到的资源。
 
