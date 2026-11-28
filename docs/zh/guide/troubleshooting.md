@@ -111,7 +111,7 @@ cargo install wasm-bindgen-cli --version <version>
 
 ### 快照测试在另一台机器上失败 {#a-snapshot-test-fails-on-another-machine}
 
-快照由软件光栅器用项目自带的字体绘制，在哪里都应该一致。先看 `target/viso/snapshots/` 里的 `.diff.png`。如果只是轻微差异，调大 `tests/snapshots/<name>.<target>.json` 里的 `tolerance`。
+快照由软件光栅器绘制，只要其中文字用的是打包字体，在哪里都一致。回退到系统字体的文字在每个平台上都不一样：把该字体放进 `assets/fonts/`。除此之外，先看 `target/viso/snapshots/` 里的 `.diff.png`。如果只是轻微差异，调大 `tests/snapshots/<name>.<target>.json` 里的 `tolerance`。
 
 ### 新构建第一次启动好像卡住了 {#the-first-launch-of-a-new-build-seems-stuck}
 

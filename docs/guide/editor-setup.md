@@ -13,11 +13,13 @@ Viso has extensions for VSCode and Zed. Both get their smarts from `viso-lsp`, t
 - semantic tokens;
 - formatting with the `viso fmt` layout.
 
-Install it from your Viso checkout, at the same version as the CLI:
+Install it at the same version as the CLI:
 
 ```bash
-cargo install --path viso/crates/lsp
+cargo install viso-lsp
 ```
+
+If you installed the CLI from a checkout, install the server from it too: `cargo install --path viso/crates/lsp`.
 
 `viso lsp --stdio` starts it: it finds `viso-lsp` next to `viso` or on your `PATH` and hands it the editor's stdin and stdout. `viso doctor` warns when the server is missing or its version differs from the CLI's.
 

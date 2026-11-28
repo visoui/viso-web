@@ -64,7 +64,7 @@ edition = "2024"
 default = ["viso/desktop", "viso/native-vulkan", "viso/rasterizer", "viso/complex-line-break"]
 
 [dependencies]
-viso = { path = "../viso/crates/viso", default-features = false }
+viso = { version = "0.1.0", default-features = false }
 
 # Dependencies build optimized in debug too: decoding, text shaping and the
 # CPU raster run at speed, while the app's own code keeps full debug info.
@@ -72,7 +72,7 @@ viso = { path = "../viso/crates/viso", default-features = false }
 opt-level = 2
 ```
 
-The app depends on `viso` with `default-features = false` and turns the features back on itself. That lets `viso build` cut a build down for an embedded board — turning off the desktop window systems, say — without you editing `Cargo.toml`.
+The app depends on `viso` at the CLI's version — with `--framework`, on the checkout's path instead — with `default-features = false` and turns the features back on itself. That lets `viso build` cut a build down for an embedded board — turning off the desktop window systems, say — without you editing `Cargo.toml`.
 
 | Feature | What it adds |
 |---|---|
@@ -113,7 +113,7 @@ One TOML catalog per locale, named by its BCP 47 tag: `en.toml`, `fr.toml`, `zh-
 Everything the app loads: fonts under `assets/fonts/`, images, SVGs, models. A view refers to an asset by its path under `assets/`; the build embeds what is used, and a release build converts images to the texture format its target samples. While `viso run` runs, an edited asset reloads in place. See [Assets](/guide/assets).
 
 ::: tip Fonts make text identical everywhere
-The templates ship a font in `assets/fonts/`. Text renders with it on every platform and in headless tests, which never read system fonts — so snapshots match on every machine.
+New projects start with an empty `assets/fonts/`, so text draws in the platform's fonts. Put the faces your app uses there and text renders with them on every platform and in headless tests — so snapshots match on every machine.
 :::
 
 ## `tests/`
@@ -220,7 +220,8 @@ The `game` template also adds `[simulation] tick_rate = 60` to `Viso.toml`; see 
 | `--framework <PATH>` | depend on a Viso checkout (or its `crates/viso`) instead of the published crate |
 
 ```bash
-viso new my_game --template game --framework ../viso
+viso new my_game --template game
+viso new my_tool --framework ../viso    # against a Viso checkout
 viso new widgets --template library --no-git
 viso new . --template app        # in the current directory, named after it
 ```

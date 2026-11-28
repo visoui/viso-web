@@ -18,8 +18,8 @@ const copy = {
 }
 
 const steps = [
-  { c: { en: '# in a checkout of viso: install the CLI', zh: '# 在 viso 源码旁：安装 CLI' }, cmd: 'cargo install --path viso/tools/cli' },
-  { c: { en: '# create an app', zh: '# 创建应用' }, cmd: 'viso new hello --framework viso' },
+  { c: { en: '# install the CLI', zh: '# 安装 CLI' }, cmd: 'cargo install viso-cli' },
+  { c: { en: '# create an app', zh: '# 创建应用' }, cmd: 'viso new hello' },
   { c: { en: '# run it, then edit src/app.vs live', zh: '# 运行，然后实时修改 src/app.vs' }, cmd: 'cd hello && viso run' },
 ]
 </script>

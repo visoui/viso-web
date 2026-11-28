@@ -12,11 +12,10 @@
 
 ## 安装 CLI {#install-the-cli}
 
-`viso` crate 还没有发布到 crates.io，所以要从 Viso 仓库的 checkout 构建 CLI：
+从 crates.io 安装 CLI：
 
 ```bash
-git clone https://github.com/visoui/viso viso
-cargo install --path viso/tools/cli
+cargo install viso-cli
 ```
 
 这会把 `viso` 装进 `~/.cargo/bin`。检查一下：
@@ -28,23 +27,25 @@ viso doctor
 
 `viso doctor` 会检查你的机器——Rust 工具链、链接器、GPU 后端、Web 工具、语言服务器——并列出缺什么、怎么补。
 
-::: tip 提示
-在 Viso 正式发布之前，新项目依赖你 checkout 里的框架。创建项目时把路径传进去：
+::: tip 基于源码 checkout 开发
+想试用还没发布的改动，或者直接改 Viso 本身，就从 clone 下来的仓库安装 CLI，并用 `--framework` 让新项目指向它：
 
 ```bash
+git clone https://github.com/visoui/viso viso
+cargo install --path viso/tools/cli
 viso new my_app --framework path/to/viso
 ```
 :::
 
 ## 安装语言服务器 {#install-the-language-server}
 
-编辑器里 `.vs` 文件的诊断、补全、hover、重命名和格式化都来自 `viso-lsp`。从同一个 checkout 安装，保证和 CLI 版本一致：
+编辑器里 `.vs` 文件的诊断、补全、hover、重命名和格式化都来自 `viso-lsp`。安装和 CLI 同一版本：
 
 ```bash
-cargo install --path viso/crates/lsp
+cargo install viso-lsp
 ```
 
-`viso lsp --stdio` 会在 `viso` 旁边或 `PATH` 上找到它；缺失或版本不一致时 `viso doctor` 会给出警告。VSCode 和 Zed 的配置见[编辑器配置](/zh/guide/editor-setup)。
+基于 checkout 时改用 `cargo install --path viso/crates/lsp`。`viso lsp --stdio` 会在 `viso` 旁边或 `PATH` 上找到它；缺失或版本不一致时 `viso doctor` 会给出警告。VSCode 和 Zed 的配置见[编辑器配置](/zh/guide/editor-setup)。
 
 ## Shell 补全 {#shell-completion}
 

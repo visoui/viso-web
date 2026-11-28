@@ -3,7 +3,7 @@
 本教程用 `.vs` 做一个小小的待办应用：输入任务、按回车添加、完成后打勾、删除，下次打开应用时清单还在。一路上你会用到几乎每个 Viso 应用都会用到的东西：state 中的 record 与列表、文本输入、带 key 的列表、通过 event 通信的组件、翻译和持久化。
 
 ::: info 准备
-需要 Viso CLI 和一份框架源码（见[开始之前](/zh/tutorials/#开始之前)）。大约 30 分钟。
+需要 Viso CLI（见[开始之前](/zh/tutorials/#开始之前)）。大约 30 分钟。
 :::
 
 ## 0. 创建项目
@@ -11,12 +11,12 @@
 用默认模板创建应用并运行：
 
 ```bash
-viso new todos --framework path/to/viso
+viso new todos
 cd todos
 viso run
 ```
 
-会打开一个点击计数器窗口。接下来你会一步步替换 `src/app.vs`，也就是应用的视图。`src/main.rs` 和 `src/app.rs` 保持不动：它们负责加载内置字体并挂载 `app.vs`。模板里还有一个针对计数器的 UI 测试，计数器马上就要被替换掉了，先把它删掉（第 6 步会写新的测试）：
+会打开一个点击计数器窗口。接下来你会一步步替换 `src/app.vs`，也就是应用的视图。`src/main.rs` 和 `src/app.rs` 保持不动：它们负责注册 `assets/fonts/` 里的字体并挂载 `app.vs`。模板里还有一个针对计数器的 UI 测试，计数器马上就要被替换掉了，先把它删掉（第 6 步会写新的测试）：
 
 ```bash
 rm tests/ui/clicks.tape

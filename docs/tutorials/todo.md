@@ -3,7 +3,7 @@
 In this tutorial you build a small todo app in `.vs`: type a task, press Enter, tick it off when it is done, remove it, and find your list still there the next time you open the app. Along the way you meet the pieces almost every Viso app uses: records and lists in state, text input, keyed lists, components that talk through events, translations and persistence.
 
 ::: info What you need
-The Viso CLI and a checkout of the framework (see [Before you start](/tutorials/#before-you-start)). About 30 minutes.
+The Viso CLI (see [Before you start](/tutorials/#before-you-start)). About 30 minutes.
 :::
 
 ## 0. Create the project
@@ -11,12 +11,12 @@ The Viso CLI and a checkout of the framework (see [Before you start](/tutorials/
 Create an app from the default template and run it:
 
 ```bash
-viso new todos --framework path/to/viso
+viso new todos
 cd todos
 viso run
 ```
 
-A window opens with a click counter. You will replace `src/app.vs`, the app's view, step by step. Leave `src/main.rs` and `src/app.rs` as they are: they load the bundled font and mount `app.vs`. The template also has a UI test for the counter; delete it, since the counter is about to go away (you write a new test in step 6):
+A window opens with a click counter. You will replace `src/app.vs`, the app's view, step by step. Leave `src/main.rs` and `src/app.rs` as they are: they register the fonts in `assets/fonts/` and mount `app.vs`. The template also has a UI test for the counter; delete it, since the counter is about to go away (you write a new test in step 6):
 
 ```bash
 rm tests/ui/clicks.tape

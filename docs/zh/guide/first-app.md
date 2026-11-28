@@ -5,11 +5,11 @@
 ## 创建项目 {#create-the-project}
 
 ```bash
-viso new my_app --framework path/to/viso
+viso new my_app
 cd my_app
 ```
 
-`viso new` 会写出一个开箱即可运行的小应用，把目录初始化成 Git 仓库，并提示下一步该运行什么。`--framework` 让项目指向你的 Viso checkout；Viso 正式发布后就可以省略。
+`viso new` 会写出一个开箱即可运行的小应用，把目录初始化成 Git 仓库，并提示下一步该运行什么。项目依赖 crates.io 上与 CLI 同版本的 `viso` crate。想改为基于 Viso checkout 开发，加上 `--framework path/to/viso` 即可。
 
 ::: tip 提示
 `viso new` 默认用 `app` 模板，另外还有 `game`、`web` 和 `library`——见[项目结构](/zh/guide/project-structure#templates)。
@@ -38,9 +38,7 @@ my_app/
 ├── i18n/
 │   └── en.toml
 ├── assets/
-│   └── fonts/
-│       ├── NotoSans-Regular.ttf
-│       └── OFL.txt
+│   └── fonts/        (空目录)
 └── tests/
     └── ui/
         └── clicks.tape
@@ -71,7 +69,8 @@ pub struct App;
 impl Application for App {
     fn new(cx: &mut AppCx) -> Self {
         // Text renders with the faces in `assets/fonts/`, the same on every
-        // platform and in headless snapshots.
+        // platform and in headless snapshots; while it holds none, in the
+        // platform's fonts.
         cx.use_packaged_fonts(viso::packaged_fonts!());
         App
     }
@@ -82,7 +81,7 @@ impl Application for App {
 }
 ```
 
-`Application::new` 在启动时运行一次，这里用它注册从 `assets/fonts/` 打包进来的字体。`build` 构建窗口的 UI——这里是挂载 `app.vs` 导出的组件。`view!` 在构建时编译 `.vs` 文件，所以写错了是编译错误，而不是运行时的意外。
+`Application::new` 在启动时运行一次，这里用它注册从 `assets/fonts/` 打包进来的字体。这个目录一开始是空的，所以在你放入字体之前，文本用平台自带的字体绘制——见[文本与字体](/zh/guide/text#fonts)。`build` 构建窗口的 UI——这里是挂载 `app.vs` 导出的组件。`view!` 在构建时编译 `.vs` 文件，所以写错了是编译错误，而不是运行时的意外。
 
 ### `src/app.vs`
 

@@ -48,9 +48,13 @@ blog/: index, hello-viso
 - Never mention Makepad, ADRs, spec section numbers, internal todo files or version
   history. Write for app developers, not framework implementers: explain what and how,
   keep internals to short "how it works" asides.
-- The `viso` crate is not on crates.io yet: install the CLI from a checkout
-  (`cargo install --path viso/tools/cli`) and create projects with
-  `viso new my_app --framework path/to/viso`.
+- Viso 0.1 is published on crates.io: install the CLI with `cargo install viso-cli`
+  (the binary is `viso`) and the language server with `cargo install viso-lsp`;
+  `viso new my_app` creates a project depending on
+  `viso = { version = "0.1.0", default-features = false }`. Extras are crates too
+  (`viso-charts = "0.1"`, …). Mention `--framework path/to/viso` (and
+  `cargo install --path viso/tools/cli`) only as the way to work against a checkout.
+  Running the repository's `examples/` still needs a clone.
 
 ## Tone
 

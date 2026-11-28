@@ -5,11 +5,11 @@ In this guide you create a Viso app, run it, walk through every file it is made 
 ## Create the project
 
 ```bash
-viso new my_app --framework path/to/viso
+viso new my_app
 cd my_app
 ```
 
-`viso new` writes a small app that runs as it is, makes the directory a Git repository, and prints what to run next. `--framework` points the project at your Viso checkout; once Viso is published you can leave it out.
+`viso new` writes a small app that runs as it is, makes the directory a Git repository, and prints what to run next. The project depends on the published `viso` crate at the CLI's version. To work against a Viso checkout instead, add `--framework path/to/viso`.
 
 ::: tip Pick a template
 `viso new` starts from the `app` template. There are also `game`, `web` and `library` — see [Project structure](/guide/project-structure#templates).
@@ -38,9 +38,7 @@ my_app/
 ├── i18n/
 │   └── en.toml
 ├── assets/
-│   └── fonts/
-│       ├── NotoSans-Regular.ttf
-│       └── OFL.txt
+│   └── fonts/        (empty)
 └── tests/
     └── ui/
         └── clicks.tape
@@ -71,7 +69,8 @@ pub struct App;
 impl Application for App {
     fn new(cx: &mut AppCx) -> Self {
         // Text renders with the faces in `assets/fonts/`, the same on every
-        // platform and in headless snapshots.
+        // platform and in headless snapshots; while it holds none, in the
+        // platform's fonts.
         cx.use_packaged_fonts(viso::packaged_fonts!());
         App
     }
@@ -82,7 +81,7 @@ impl Application for App {
 }
 ```
 
-`Application::new` runs once at startup; here it registers the fonts packaged from `assets/fonts/`. `build` builds the window's UI — in this case by mounting the component that `app.vs` exports. `view!` compiles the `.vs` file at build time, so a mistake in it is a compile error, not a surprise at run time.
+`Application::new` runs once at startup; here it registers the fonts packaged from `assets/fonts/`. The folder starts empty, so text draws in the platform's own fonts until you add a face — see [Text & Fonts](/guide/text#fonts). `build` builds the window's UI — in this case by mounting the component that `app.vs` exports. `view!` compiles the `.vs` file at build time, so a mistake in it is a compile error, not a surprise at run time.
 
 ### `src/app.vs`
 

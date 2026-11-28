@@ -13,11 +13,13 @@ Viso 有 VSCode 和 Zed 扩展。两者的智能功能都来自 CLI 附带的语
 - semantic token；
 - 按 `viso fmt` 的格式排版。
 
-从你的 Viso checkout 安装，版本与 CLI 保持一致：
+安装与 CLI 同一版本：
 
 ```bash
-cargo install --path viso/crates/lsp
+cargo install viso-lsp
 ```
+
+如果 CLI 是从 checkout 安装的，服务器也从同一个 checkout 安装：`cargo install --path viso/crates/lsp`。
 
 `viso lsp --stdio` 会启动它：在 `viso` 旁边或 `PATH` 上找到 `viso-lsp`，把编辑器的 stdin 和 stdout 交给它。服务器缺失或版本与 CLI 不一致时，`viso doctor` 会警告。
 

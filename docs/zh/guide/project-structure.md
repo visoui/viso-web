@@ -64,7 +64,7 @@ edition = "2024"
 default = ["viso/desktop", "viso/native-vulkan", "viso/rasterizer", "viso/complex-line-break"]
 
 [dependencies]
-viso = { path = "../viso/crates/viso", default-features = false }
+viso = { version = "0.1.0", default-features = false }
 
 # Dependencies build optimized in debug too: decoding, text shaping and the
 # CPU raster run at speed, while the app's own code keeps full debug info.
@@ -72,7 +72,7 @@ viso = { path = "../viso/crates/viso", default-features = false }
 opt-level = 2
 ```
 
-应用以 `default-features = false` 依赖 `viso`，再由自己的默认 feature 把它们打开。这样 `viso build` 为嵌入式板卡构建时可以裁掉不需要的东西——比如桌面窗口系统——而你不用改 `Cargo.toml`。
+应用以 `default-features = false` 依赖与 CLI 同版本的 `viso`（用了 `--framework` 时则是 checkout 的路径），再由自己的默认 feature 把它们打开。这样 `viso build` 为嵌入式板卡构建时可以裁掉不需要的东西——比如桌面窗口系统——而你不用改 `Cargo.toml`。
 
 | Feature | 作用 |
 |---|---|
@@ -113,7 +113,7 @@ src/
 应用加载的一切：`assets/fonts/` 下的字体、图片、SVG、模型。view 通过 `assets/` 下的路径引用资源；构建只嵌入用到的部分，release 构建还会把图片转换成 target 采样的纹理格式。`viso run` 运行期间，改动的资源会原地重新加载。见[资源](/zh/guide/assets)。
 
 ::: tip 提示
-模板在 `assets/fonts/` 里带了一个字体。文字在所有平台和 headless 测试里都用它渲染——headless 从不读取系统字体——所以快照在每台机器上都一致。
+新项目的 `assets/fonts/` 是空的，所以文字用平台字体绘制。把应用用到的字体放进去，文字在所有平台和 headless 测试里都用它们渲染——快照因此在每台机器上都一致。
 :::
 
 ## `tests/`
@@ -220,7 +220,8 @@ pub fn counter(cx: &mut BuildCx<'_>) {
 | `--framework <PATH>` | 依赖某个 Viso checkout（或其 `crates/viso`），而不是已发布的 crate |
 
 ```bash
-viso new my_game --template game --framework ../viso
+viso new my_game --template game
+viso new my_tool --framework ../viso    # against a Viso checkout
 viso new widgets --template library --no-git
 viso new . --template app        # in the current directory, named after it
 ```

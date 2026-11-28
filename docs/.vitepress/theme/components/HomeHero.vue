@@ -26,7 +26,7 @@ const copy = {
   preview: { en: 'Live preview', zh: '实时预览' },
 }
 
-const install = 'cargo install --path viso/tools/cli'
+const install = 'cargo install viso-cli'
 const copied = ref(false)
 async function copyInstall() {
   try {

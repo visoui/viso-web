@@ -20,16 +20,15 @@ The tutorials are independent; take them in any order. If you have never written
 
 ## Before you start
 
-- **Rust** (stable) and the **Viso CLI**. Viso is not on crates.io yet, so install the CLI from a checkout of the framework:
+- **Rust** (stable) and the **Viso CLI**:
 
   ```bash
-  git clone https://github.com/visoui/viso
-  cargo install --path viso/tools/cli
+  cargo install viso-cli
   ```
 
   See [Installation](/guide/installation) for platform requirements.
 
-- Each tutorial creates its project with `viso new … --framework path/to/viso`, which points the project at your checkout.
+- Each tutorial creates its project with `viso new`, which depends on the published `viso` crate. Add `--framework path/to/viso` if you would rather work against a checkout.
 
 - An editor with `.vs` support helps a lot: diagnostics appear as you type. See [Editor setup](/guide/editor-setup).
 

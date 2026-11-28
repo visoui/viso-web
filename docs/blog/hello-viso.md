@@ -87,12 +87,11 @@ browser run the demos, and Linux and Windows are catching up. See
 
 ## Try it
 
-The crates are not on crates.io yet, so for now you build the CLI from a checkout:
+Install the CLI from crates.io and create an app:
 
 ```bash
-git clone https://github.com/visoui/viso
-cargo install --path viso/tools/cli
-viso new hello --framework viso
+cargo install viso-cli
+viso new hello
 cd hello && viso run
 ```
 
@@ -103,7 +102,6 @@ browse the [demos](/demos/).
 
 ## What's next
 
-- Publishing the crates, so `viso new` works without a checkout.
 - Hardening Linux and Windows to the level of macOS, and more devices.
 - Lots of polish, driven by what you tell us.
 

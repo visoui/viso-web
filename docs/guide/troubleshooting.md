@@ -111,7 +111,7 @@ The export directory holds files the export did not write, or that were edited s
 
 ### A snapshot test fails on another machine
 
-Snapshots are drawn by the software rasterizer with the project's own fonts and should match everywhere. Look at the `.diff.png` in `target/viso/snapshots/` first. If a snapshot differs only slightly, raise its `tolerance` in `tests/snapshots/<name>.<target>.json`.
+Snapshots are drawn by the software rasterizer and match everywhere as long as their text draws in packaged fonts. Text that falls back to a system font looks different on each platform: add the face to `assets/fonts/`. Otherwise, look at the `.diff.png` in `target/viso/snapshots/` first. If a snapshot differs only slightly, raise its `tolerance` in `tests/snapshots/<name>.<target>.json`.
 
 ### The first launch of a new build seems stuck
 

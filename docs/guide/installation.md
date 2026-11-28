@@ -12,11 +12,10 @@ That is all the desktop needs. Mobile and web targets need a little more — see
 
 ## Install the CLI
 
-The `viso` crate is not on crates.io yet, so build the CLI from a checkout of the Viso repository:
+Install the CLI from crates.io:
 
 ```bash
-git clone https://github.com/visoui/viso viso
-cargo install --path viso/tools/cli
+cargo install viso-cli
 ```
 
 This puts `viso` in `~/.cargo/bin`. Check that it works:
@@ -28,23 +27,25 @@ viso doctor
 
 `viso doctor` examines your machine — the Rust toolchain, the linker, the GPU backend, the web tools, the language server — and prints what is missing and how to get it.
 
-::: tip Keep your checkout
-Until Viso is published, a new project depends on the framework in your checkout. Pass its path when you create a project:
+::: tip Working against a checkout
+To try unreleased changes or hack on Viso itself, install the CLI from a clone and point new projects at it with `--framework`:
 
 ```bash
+git clone https://github.com/visoui/viso viso
+cargo install --path viso/tools/cli
 viso new my_app --framework path/to/viso
 ```
 :::
 
 ## Install the language server
 
-Editors get diagnostics, completion, hover, rename and formatting for `.vs` files from `viso-lsp`. Install it from the same checkout, so it matches the CLI's version:
+Editors get diagnostics, completion, hover, rename and formatting for `.vs` files from `viso-lsp`. Install the same version as the CLI:
 
 ```bash
-cargo install --path viso/crates/lsp
+cargo install viso-lsp
 ```
 
-`viso lsp --stdio` finds it next to `viso` or on your `PATH`, and `viso doctor` warns when it is missing or a different version. To set up VSCode or Zed, see [Editor setup](/guide/editor-setup).
+From a checkout, use `cargo install --path viso/crates/lsp` instead. `viso lsp --stdio` finds it next to `viso` or on your `PATH`, and `viso doctor` warns when it is missing or a different version. To set up VSCode or Zed, see [Editor setup](/guide/editor-setup).
 
 ## Shell completion
 

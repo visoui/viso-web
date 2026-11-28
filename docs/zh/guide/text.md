@@ -166,7 +166,7 @@ Text("Engraved") { font_size: 30sp; color: #9aa1ac; text_shadow: TextShadow { x:
 
 ### 随应用打包字体
 
-把字体文件放进 `assets/fonts/`，并在 `Application::new` 中启用。`viso new` 创建的新项目已经这样做了：
+把字体文件放进 `assets/fonts/`，并在 `Application::new` 中启用。`viso new` 创建的新项目已经写好了这行调用，`assets/fonts/` 则是空的：在你放入字体之前，文本用平台自带的字体绘制。
 
 ```text
 my_app/
@@ -195,7 +195,7 @@ impl Application for App {
 
 - UI 文字优先使用打包的正文字体族（若有覆盖拉丁字母的则用它），排在系统 UI 字体之前。
 - 某段文字需要回退时，先尝试所有打包字体再求助系统，所以打包的中日韩或 emoji 字体会绘制这些字符。
-- 文字在**每个平台上测量和绘制都一样**，headless 测试截图也不例外。
+- 只用打包字体绘制的文字在**每个平台上测量和绘制都一样**，headless 测试截图也不例外。回退到系统字体的文字则随平台而不同，所以如果截图要在不同机器上一致，就把截图里出现的字体都打包进来。
 
 支持的格式为 `.ttf`、`.otf`、`.ttc` 与 `.otc`。不解码 WOFF2——请先转换成 TTF/OTF。在 `viso run` 下修改字体文件会热重载。
 
@@ -225,7 +225,7 @@ Column {
 - 回退按段而不是按字符进行：第一段中文只询问系统（或你打包的字体）一次，之后的段复用这个结果。
 - 从右到左的文字按从右到左排列，方向混合的行遵循 Unicode 双向算法。
 - emoji 序列——肤色、国旗、键帽、👩‍💻 这类组合序列——始终作为一个整体，以彩色绘制。
-- 桌面与移动平台会自动使用系统的 emoji 字体。在 Web 和 headless 测试中，请在 `assets/fonts/` 中打包一个 emoji 字体。
+- 桌面、移动平台和 headless 测试会自动使用系统的 emoji 字体。在 Web 上，请在 `assets/fonts/` 中打包一个 emoji 字体。
 
 ## 下一步
 

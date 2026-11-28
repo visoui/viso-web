@@ -76,12 +76,11 @@ Web 上有三种目标：`web-gpu` 通过 WebAssembly + WebGPU 运行完整渲�
 
 ## 试一试
 
-这些 crate 还没有发布到 crates.io，所以目前需要从源码构建 CLI：
+从 crates.io 安装 CLI，然后创建应用：
 
 ```bash
-git clone https://github.com/visoui/viso
-cargo install --path viso/tools/cli
-viso new hello --framework viso
+cargo install viso-cli
+viso new hello
 cd hello && viso run
 ```
 
@@ -91,7 +90,6 @@ cd hello && viso run
 
 ## 接下来
 
-- 发布 crate，让 `viso new` 不再依赖源码目录。
 - 把 Linux 和 Windows 打磨到 macOS 的水准，支持更多设备。
 - 大量打磨——方向由你的反馈决定。
 

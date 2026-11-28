@@ -183,7 +183,8 @@ Text("Engraved") { font_size: 30sp; color: #9aa1ac; text_shadow: TextShadow { x:
 ### Packaging fonts with your app
 
 Put font files in `assets/fonts/` and turn them on in `Application::new`. New projects
-from `viso new` already do this:
+from `viso new` already make the call, with an empty `assets/fonts/`: until you add a
+face, text draws in the platform's own fonts.
 
 ```text
 my_app/
@@ -217,8 +218,10 @@ With packaged fonts in use:
   the system UI font.
 - Every packaged face is tried before the system when a run needs a fallback, so a
   packaged CJK or emoji font draws those characters.
-- Text measures and draws **the same on every platform**, including headless test
-  snapshots.
+- Text drawn only in packaged faces measures and draws **the same on every platform**,
+  headless test snapshots included. Text that falls back to a system font looks like
+  that platform's, so package every face a snapshot shows if it must match across
+  machines.
 
 Accepted formats are `.ttf`, `.otf`, `.ttc` and `.otc`. WOFF2 isn't decoded — convert it
 to TTF/OTF first. Editing a font under `viso run` hot-reloads it.
@@ -257,8 +260,8 @@ Column {
   Unicode bidirectional rules.
 - Emoji sequences — skin tones, flags, keycaps, joined sequences like 👩‍💻 — stay one
   cluster and are drawn in color.
-- On desktop and mobile the system's emoji font is used automatically. On the web and in
-  headless tests, package an emoji font in `assets/fonts/`.
+- On desktop, mobile and in headless tests the system's emoji font is used
+  automatically. On the web, package an emoji font in `assets/fonts/`.
 
 ## Next
 

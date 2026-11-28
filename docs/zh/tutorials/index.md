@@ -20,16 +20,15 @@
 
 ## 开始之前
 
-- 安装 **Rust**（stable）和 **Viso CLI**。Viso 还没有发布到 crates.io，需要从框架源码安装 CLI：
+- 安装 **Rust**（stable）和 **Viso CLI**：
 
   ```bash
-  git clone https://github.com/visoui/viso
-  cargo install --path viso/tools/cli
+  cargo install viso-cli
   ```
 
   各平台的要求见[安装](/zh/guide/installation)。
 
-- 每篇教程都用 `viso new … --framework path/to/viso` 创建项目，让项目依赖你本地的框架源码。
+- 每篇教程都用 `viso new` 创建项目，依赖 crates.io 上发布的 `viso` crate。想基于本地框架源码开发，就加上 `--framework path/to/viso`。
 
 - 支持 `.vs` 的编辑器会很有帮助：边写边出诊断。见[编辑器配置](/zh/guide/editor-setup)。
 
