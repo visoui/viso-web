@@ -154,6 +154,14 @@ viso check --a11y strict
 
 `viso new` 创建的新项目开箱即可通过 `--a11y strict`。见 [检查](/zh/guide/checking) 与 [诊断](/zh/reference/diagnostics)。
 
+`viso check` 看的是源码。要检查应用实际显示出来的样子——数据加载之后、scenario 走到的每个状态——就对它运行 `viso inspect lint`。它会找出没有名称的控件、被截断的文字、低于 WCAG 对比度的文字以及互相重叠的控件：
+
+```bash
+viso inspect lint --target headless --scenario clicks
+```
+
+见[调试](/zh/guide/debugging#what-would-trip-a-user-up)。
+
 ## 键盘与焦点
 
 - **顺序。** Tab 与 Shift+Tab 在当前作用域内按源码顺序移动——不受布局、图层或方向影响。要改顺序就改源码；没有正数的 tab index。
@@ -210,7 +218,7 @@ Text(caption) {
 - 每个可点击的容器都有角色、名称、`focusable: true` 和 `click` handler。
 - 页面有标题；状态与错误是实时区域。
 - 字号用 `sp`；段落会换行。
-- `viso check --a11y strict` 通过。
+- `viso check --a11y strict` 通过，`viso inspect lint` 没有发现问题。
 - 你只用键盘、以及用平台的屏幕阅读器试过这个应用。
 
 ## 下一步

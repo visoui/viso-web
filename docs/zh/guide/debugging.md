@@ -15,6 +15,8 @@ viso inspect query '#save'    # the nodes a selector selects
 viso inspect node '#save'     # everything the app holds for them
 viso inspect frame            # what the last frame drew: counters, batches, caches
 viso inspect events           # input, focus changes, nodes marked dirty and why
+viso inspect lint             # controls with no name, cut-off text, low contrast, overlaps
+viso inspect drive 'click "Save"'   # play scenario steps against the running app
 ```
 
 ### 节点树 {#the-tree}
@@ -83,9 +85,44 @@ viso inspect frame
 
 报告窗口的上一帧：计数（节点、primitive、draw call、batch、instance、上传字节、被裁掉的 primitive）、按提交顺序列出的每个 draw batch、它重绘的 damage 区域，以及它持有的 GPU 资源和缓存——pipeline、字形图集、shaped run、已解码和已驻留的资源。`--window <N>` 选择另一个窗口。
 
+### 用户会在哪里卡住？ {#what-would-trip-a-user-up}
+
+```bash
+viso inspect lint
+viso inspect lint --rule low-contrast --target headless --scenario login
+```
+
+会检查每个窗口里的四类问题：
+
+| 规则 | 找出 |
+|---|---|
+| `unnamed-interactive` | 能获得焦点或可操作、却既没有自己的 label、里面也没有文字的节点 |
+| `truncated-text` | 被盒子截掉、丢了行或以省略号结尾的文字 |
+| `low-contrast` | 与下方背景对比度低于 4.5:1（24 px 起为 3:1）的文字，即 WCAG 的要求 |
+| `overlap` | 同一层里可见区域互相交叠的两个控件 |
+
+每条结果都会给出节点及其源码位置。`--rule` 选择规则（可以重复给多个）。有结果时退出码为 `1`，所以配合 headless 运行可以直接当作 CI 检查。
+
+### 驱动运行中的应用 {#drive-the-running-app}
+
+`viso inspect drive` 把 [scenario 步骤](/zh/guide/testing#steps)播放到运行中应用的第一个窗口上，每步都等应用安定后执行，并逐条报告：
+
+```bash
+viso inspect drive 'click button "Sign in"' 'wait for "Welcome"'
+viso inspect drive 'clock pause' 'click "Menu"' 'clock advance 120' 'expect "Settings"'
+viso inspect drive --file tests/ui/login.tape --json
+```
+
+```text
+ok    click button "Sign in"
+ok    wait for "Welcome"
+```
+
+第一个失败的步骤会结束播放并以 `1` 退出；用 `clock pause` 停住的时钟在步骤结束后会恢复。想把应用手动带到某个状态——或者让 agent 来做——再用 `inspect` 查看时，它很顺手。`drive` 需要一个 `viso run` session。
+
 ### 不需要 session {#without-a-session}
 
-任何 `inspect` 命令加上 `--target headless` 都可以 headless 运行，还可以先播放一个 UI scenario：
+除 `drive` 之外，任何 `inspect` 命令加上 `--target headless` 都可以 headless 运行，还可以先播放一个 UI scenario：
 
 ```bash
 viso inspect tree --target headless

@@ -181,6 +181,16 @@ viso check --a11y strict
 New projects from `viso new` pass `--a11y strict` out of the box. See
 [Checking](/guide/checking) and [Diagnostics](/reference/diagnostics).
 
+`viso check` reads the source. To check what the app actually shows — after data loads,
+in every state a scenario reaches — run `viso inspect lint` against it. It finds
+controls with no name, text cut off, text below WCAG contrast and overlapping controls:
+
+```bash
+viso inspect lint --target headless --scenario clicks
+```
+
+See [Debugging](/guide/debugging#what-would-trip-a-user-up).
+
 ## Keyboard and focus
 
 - **Order.** Tab and Shift+Tab follow source order within the current scope — never
@@ -246,7 +256,7 @@ Don't rely on hover alone for anything important — touch screens have no hover
 - Every clickable container has a role, a name, `focusable: true` and a `click` handler.
 - Pages have headings; status and errors are live regions.
 - Font sizes are in `sp`; paragraphs wrap.
-- `viso check --a11y strict` passes.
+- `viso check --a11y strict` passes, and `viso inspect lint` finds nothing.
 - You've tried the app with only the keyboard, and with the platform's screen reader.
 
 ## Next

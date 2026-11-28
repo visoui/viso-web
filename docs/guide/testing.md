@@ -59,6 +59,11 @@ type "hello"                 commit text to the focused node
 key Primary+Shift+Z          Primary is Command on Apple platforms, Control elsewhere
 scroll <node> 0 240          scroll over the node, in logical pixels
 wait 30                      let 30 frames run
+wait for "Saved"             let frames run until the node is shown (at most 600)
+wait for button "Retry" 60   … or at most 60 frames
+clock pause                  hold the clock: animations and timers stop
+clock advance 250            move the clock on by 250 ms, held or not
+clock resume                 let the clock go on
 expect "Saved"               a node with this label is shown
 expect no "Error"            no such node is shown
 expect checkbox "Agree" checked
@@ -82,6 +87,17 @@ Keys are letters, digits, `F1`–`F12`, `Enter`, `Escape`, `Tab`, `Space`, `Back
 
 Every step waits until the app has settled — no animation running, no text waiting to commit — or until the settle frames have passed. You never write sleeps.
 
+When something appears later than the app settles — a reply from a task, a toast after a delay — `wait for <node>` lets frames run until it is shown, and fails if it never is. To test an animation part-way through, hold the clock with `clock pause` and step it with `clock advance <ms>`:
+
+```text [tests/ui/menu.tape]
+clock pause
+click "Menu"
+clock advance 120
+expect snapshot "menu-opening"
+clock resume
+wait for "Settings"
+```
+
 ### When a step fails
 
 The first failed step ends the scenario and is reported at its line, with the labels the window was showing:
@@ -99,7 +115,7 @@ test result: FAILED. 0 passed; 1 failed; 0 skipped
 
 ### Headless by default
 
-Scenarios run headless: each in its own process and directory, in parallel, drawn by the software rasterizer at a fixed surface, on a fixed clock that advances 1/60 s per frame. Text uses only the project's fonts. The result is the same on every machine and in CI, with no GPU or display.
+Scenarios run headless: each in its own process and directory, in parallel, drawn by the software rasterizer at a fixed surface, on a fixed clock that advances 1/60 s per frame. Text draws in the project's packaged fonts first and falls back to the machine's. Everything else is the same on every machine and in CI, with no GPU or display; package every face your snapshots show and they match everywhere too.
 
 Set the default surface for every scenario in `Viso.toml`:
 

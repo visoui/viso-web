@@ -15,6 +15,8 @@ viso inspect query '#save'    # the nodes a selector selects
 viso inspect node '#save'     # everything the app holds for them
 viso inspect frame            # what the last frame drew: counters, batches, caches
 viso inspect events           # input, focus changes, nodes marked dirty and why
+viso inspect lint             # controls with no name, cut-off text, low contrast, overlaps
+viso inspect drive 'click "Save"'   # play scenario steps against the running app
 ```
 
 ### The tree
@@ -83,9 +85,44 @@ viso inspect frame
 
 reports a window's last frame: counters (nodes, primitives, draw calls, batches, instances, upload bytes, culled primitives), every draw batch in submission order, the damage region it redrew, and the GPU resources and caches it holds — pipelines, glyph atlases, shaped runs, decoded and resident assets. `--window <N>` picks another window.
 
+### What would trip a user up?
+
+```bash
+viso inspect lint
+viso inspect lint --rule low-contrast --target headless --scenario login
+```
+
+looks over every window for four kinds of problem:
+
+| Rule | Finds |
+|---|---|
+| `unnamed-interactive` | a node that takes focus or acts, with no label of its own or text inside it |
+| `truncated-text` | text its box cuts off, or that drops lines or ends in an ellipsis |
+| `low-contrast` | text below 4.5:1 contrast over the backgrounds under it (3:1 from 24 px), as WCAG asks |
+| `overlap` | two controls in one layer whose visible boxes cross |
+
+Each finding names the node and its source. `--rule` picks rules (repeat it for several). Findings exit `1`, so the command works as a CI check against a headless run.
+
+### Drive the running app
+
+`viso inspect drive` plays [scenario steps](/guide/testing#steps) against the first window of the running app, each once the app settles, and reports each:
+
+```bash
+viso inspect drive 'click button "Sign in"' 'wait for "Welcome"'
+viso inspect drive 'clock pause' 'click "Menu"' 'clock advance 120' 'expect "Settings"'
+viso inspect drive --file tests/ui/login.tape --json
+```
+
+```text
+ok    click button "Sign in"
+ok    wait for "Welcome"
+```
+
+The first failed step ends the run and exits `1`; a clock held with `clock pause` is let go when the steps end. It is handy for getting the app into a state by hand — or letting an agent do it — before you `inspect` it. `drive` needs a `viso run` session.
+
 ### Without a session
 
-Any `inspect` command runs headless with `--target headless`, optionally after a UI scenario plays:
+Every `inspect` command but `drive` runs headless with `--target headless`, optionally after a UI scenario plays:
 
 ```bash
 viso inspect tree --target headless

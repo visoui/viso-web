@@ -73,9 +73,10 @@ viso new <PATH> [--template <NAME>] [--name <NAME>] [--edition <YEAR>]
 | `--edition <YEAR>` | Rust edition：`2021` 或 `2024`（默认） |
 | `--no-git` | 不把目录初始化成 Git 仓库 |
 | `--force-empty-dir` | 在已有文件的目录里创建；不替换任何文件，项目要写的文件已存在时报错 |
-| `--framework <PATH>` | 依赖 `PATH` 处的框架（checkout 或其 `crates/viso`），而不是已发布的版本 |
+| `--framework <PATH>` | 依赖 `PATH` 处的框架（checkout 或其 `crates/viso`），而不是 crates.io 上与 CLI 同版本的 `viso` |
 
 ```bash
+viso new my_app
 viso new my_app --framework ../viso
 viso new . --template game
 viso new widgets --template library --no-git
@@ -523,6 +524,8 @@ viso inspect query  <SELECTOR> [APP OPTIONS]
 viso inspect node   <SELECTOR | INDEX:GENERATION> [APP OPTIONS]
 viso inspect frame  [--window <N>] [APP OPTIONS]
 viso inspect events [--window <N>] [--seconds <S>] [APP OPTIONS]
+viso inspect lint   [--rule <RULE>]... [APP OPTIONS]
+viso inspect drive  <STEP>... | --file <PATH>  [--target <TARGET>] [--device <ID>]
 ```
 
 不带子命令时，它附加到一个 session，跟踪第一个窗口的事件直到 Ctrl-C。
@@ -534,6 +537,8 @@ viso inspect events [--window <N>] [--seconds <S>] [APP OPTIONS]
 | `node <SELECTOR>` | 解析后的布局、样式和内容，transform 链，dirty class，交互状态，事件路由，绑定的 state，绘制 primitive |
 | `frame` | 窗口的上一帧：计数、draw batch、damage、GPU 资源和缓存 |
 | `events` | 每个输入事件及其经过的节点、焦点移动、每个被标记为 dirty 的节点及原因 |
+| `lint` | 用户可能卡住的地方：没有名称的控件（`unnamed-interactive`）、被截断的文字（`truncated-text`）、对比度不足的文字（`low-contrast`，低于 WCAG 的 4.5:1，24 px 起为 3:1）、互相重叠的控件（`overlap`）；`--rule` 选择规则，有结果时退出码为 `1` |
+| `drive <STEP>...` | 把 scenario 步骤（或用 `--file` 指定的 `.tape`）播放到 session 的第一个窗口，每步等应用安定后执行；第一个失败的步骤以 `1` 退出。只支持 session target，不支持 `headless` |
 
 | 选项 | 含义 |
 |---|---|
@@ -554,6 +559,9 @@ viso inspect query '[role=check_box][checked]' --json
 viso inspect node '#save'
 viso inspect tree --target headless --scenario login
 viso inspect events --seconds 10 --json
+viso inspect lint --rule low-contrast --target headless --scenario login
+viso inspect drive 'click button "Sign in"' 'wait for "Welcome"'
+viso inspect drive --file tests/ui/login.tape --json
 ```
 
 查询没有匹配不算错误。见[调试](/zh/guide/debugging#viso-inspect)。

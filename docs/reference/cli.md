@@ -73,9 +73,10 @@ viso new <PATH> [--template <NAME>] [--name <NAME>] [--edition <YEAR>]
 | `--edition <YEAR>` | the Rust edition: `2021` or `2024` (default) |
 | `--no-git` | do not make the directory a Git repository |
 | `--force-empty-dir` | create it in a directory that already has files; none is replaced, and a file the project would write is an error |
-| `--framework <PATH>` | depend on the framework at `PATH` (a checkout, or its `crates/viso`) instead of the published release |
+| `--framework <PATH>` | depend on the framework at `PATH` (a checkout, or its `crates/viso`) instead of `viso` from crates.io at the CLI's version |
 
 ```bash
+viso new my_app
 viso new my_app --framework ../viso
 viso new . --template game
 viso new widgets --template library --no-git
@@ -523,6 +524,8 @@ viso inspect query  <SELECTOR> [APP OPTIONS]
 viso inspect node   <SELECTOR | INDEX:GENERATION> [APP OPTIONS]
 viso inspect frame  [--window <N>] [APP OPTIONS]
 viso inspect events [--window <N>] [--seconds <S>] [APP OPTIONS]
+viso inspect lint   [--rule <RULE>]... [APP OPTIONS]
+viso inspect drive  <STEP>... | --file <PATH>  [--target <TARGET>] [--device <ID>]
 ```
 
 Without a subcommand it attaches to a session and follows the first window's events until Ctrl-C.
@@ -534,6 +537,8 @@ Without a subcommand it attaches to a session and follows the first window's eve
 | `node <SELECTOR>` | resolved layout, style and content, transform chain, dirty classes, interaction states, event route, bound states, paint primitives |
 | `frame` | a window's last frame: counters, draw batches, damage, GPU resources and caches |
 | `events` | each input event and the nodes it reached, focus moves, each node marked dirty and why |
+| `lint` | what a user would stumble on: `unnamed-interactive` controls, `truncated-text`, `low-contrast` text (below WCAG's 4.5:1, 3:1 from 24 px), controls that `overlap`; `--rule` picks rules, findings exit `1` |
+| `drive <STEP>...` | play scenario steps (or `--file` a `.tape`) against the session's first window, each once the app settles; the first failed step exits `1`. Session targets only, not `headless` |
 
 | Option | Meaning |
 |---|---|
@@ -554,6 +559,9 @@ viso inspect query '[role=check_box][checked]' --json
 viso inspect node '#save'
 viso inspect tree --target headless --scenario login
 viso inspect events --seconds 10 --json
+viso inspect lint --rule low-contrast --target headless --scenario login
+viso inspect drive 'click button "Sign in"' 'wait for "Welcome"'
+viso inspect drive --file tests/ui/login.tape --json
 ```
 
 A query with no matches is not an error. See [Debugging](/guide/debugging#viso-inspect).

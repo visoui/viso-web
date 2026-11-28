@@ -59,6 +59,11 @@ type "hello"                 commit text to the focused node
 key Primary+Shift+Z          Primary is Command on Apple platforms, Control elsewhere
 scroll <node> 0 240          scroll over the node, in logical pixels
 wait 30                      let 30 frames run
+wait for "Saved"             let frames run until the node is shown (at most 600)
+wait for button "Retry" 60   … or at most 60 frames
+clock pause                  hold the clock: animations and timers stop
+clock advance 250            move the clock on by 250 ms, held or not
+clock resume                 let the clock go on
 expect "Saved"               a node with this label is shown
 expect no "Error"            no such node is shown
 expect checkbox "Agree" checked
@@ -82,6 +87,17 @@ expect snapshot "home"       take a snapshot and compare it to its golden
 
 每一步都会等应用安定下来——没有动画在跑、没有文字等待提交——或者等过了 settle 帧数。你永远不用写 sleep。
 
+如果某个东西在应用安定之后才出现——比如 task 的返回、延迟弹出的 toast——用 `wait for <node>` 让帧继续跑，直到它出现；一直没出现就判失败。想测动画进行到一半的样子，先用 `clock pause` 停住时钟，再用 `clock advance <ms>` 一步步推进：
+
+```text [tests/ui/menu.tape]
+clock pause
+click "Menu"
+clock advance 120
+expect snapshot "menu-opening"
+clock resume
+wait for "Settings"
+```
+
 ### 某一步失败时 {#when-a-step-fails}
 
 第一个失败的步骤会结束整个 scenario，并在对应行报告，同时列出窗口当时显示的标签：
@@ -99,7 +115,7 @@ test result: FAILED. 0 passed; 1 failed; 0 skipped
 
 ### 默认 headless {#headless-by-default}
 
-Scenario 以 headless 方式运行：每个都在独立的进程和目录里并行执行，由软件光栅器在固定 surface 上绘制，时钟固定为每帧前进 1/60 秒。文字只使用项目自带的字体。结果在每台机器、每个 CI 上都一样，不需要 GPU 或显示器。
+Scenario 以 headless 方式运行：每个都在独立的进程和目录里并行执行，由软件光栅器在固定 surface 上绘制，时钟固定为每帧前进 1/60 秒。文字优先用项目打包的字体，缺字时回退到本机字体。除此之外，结果在每台机器、每个 CI 上都一样，不需要 GPU 或显示器；把快照里出现的字体都打包进来，快照也就处处一致。
 
 在 `Viso.toml` 里为所有 scenario 设置默认 surface：
 

@@ -347,7 +347,7 @@ Reserved codes are specified but not raised yet.
 | E8104 | error | shader | A uniform or instance member has no GPU buffer layout. |
 | E8105 | error | shader | A construct outside the shader subset, such as a closure or recursion. |
 | E8106 | error | shader | A render shader breaks a stage rule for its entries, builtins or varyings. |
-| E8107 | error | shader | A brush shader used by a `ShaderView` breaks the brush profile. |
+| E8107 | error | shader | A brush shader used by a `ShaderView` or a node's `paint` breaks the brush profile. |
 
 ### E9 — Games and simulation
 
@@ -524,6 +524,7 @@ The CLI's own codes are named by what failed. Each maps to exactly one exit code
 | DUMP_INPUT | 2 | The file given to `viso dump` is not a `.vs` source of the project. |
 | INSPECT_SELECTOR | 2 | The selector given to `viso inspect query` does not parse. |
 | INSPECT_UNSUPPORTED | 3 | The app's inspector cannot tell what was asked. |
+| INSPECT_LINT | 1 | `viso inspect lint` found something a user would stumble on: an unnamed control, cut-off text, low contrast or overlapping controls. |
 | INSPECT_ANSWER_INVALID | 7 | The app's inspection did not arrive whole or did not decode. |
 | PROFILE_APP_GONE | 5 | The app closed or crashed while it was profiled. |
 | PROFILE_WRITE | 3 | The profile's trace cannot be written. |

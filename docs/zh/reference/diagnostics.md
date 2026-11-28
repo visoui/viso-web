@@ -347,7 +347,7 @@ Suggested actions:
 | E8104 | error | shader | uniform 或 instance 成员没有 GPU buffer layout。 |
 | E8105 | error | shader | 使用了 shader 子集之外的构造，比如 closure 或递归。 |
 | E8106 | error | shader | render shader 违反入口、builtin 或 varying 的阶段规则。 |
-| E8107 | error | shader | `ShaderView` 使用的 brush shader 违反 brush profile。 |
+| E8107 | error | shader | `ShaderView` 或节点 `paint` 使用的 brush shader 违反 brush profile。 |
 
 ### E9 — 游戏与 simulation
 
@@ -524,6 +524,7 @@ CLI 自己的错误码按失败的对象命名，每个错误码对应唯一的�
 | DUMP_INPUT | 2 | 传给 `viso dump` 的文件不是项目里的 `.vs` 源文件。 |
 | INSPECT_SELECTOR | 2 | 传给 `viso inspect query` 的选择器无法解析。 |
 | INSPECT_UNSUPPORTED | 3 | app 的 inspector 无法回答所问的内容。 |
+| INSPECT_LINT | 1 | `viso inspect lint` 发现了用户会碰到的问题：没有名字的控件、被截断的文本、对比度不足或互相重叠的控件。 |
 | INSPECT_ANSWER_INVALID | 7 | app 的检查结果不完整或无法解码。 |
 | PROFILE_APP_GONE | 5 | profile 期间 app 关闭或崩溃。 |
 | PROFILE_WRITE | 3 | 无法写入 profile 的 trace。 |
