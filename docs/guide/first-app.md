@@ -21,7 +21,7 @@ cd my_app
 viso run
 ```
 
-The first run compiles the framework, so it takes a while; later runs are incremental. A window opens with a line of text and a button. Click it and the count goes up.
+The first run compiles the framework, so it takes a while; later runs are incremental. A window opens with a count and a button, centered on the theme's background. Click it and the count goes up.
 
 `viso run` keeps going until you press Ctrl-C. While it runs, it watches the project and applies every edit you save — more on that [below](#edit-it-while-it-runs).
 
@@ -93,16 +93,37 @@ export component App {
 
     view {
         Column {
-            width: 320dp
-            height: 96dp
-            gap: 16dp
-            Text(tr("app.clicks", count: clicks)) { width: 320dp; height: 40dp }
+            width: fill
+            height: fill
+            align: Align::center
+            justify: Justify::center
+            gap: 20dp
+            background: theme.colors.background
+            Text(tr("app.clicks", count: clicks)) {
+                font_size: 28sp
+                color: theme.colors.foreground
+            }
             Button(tr("app.click")) {
-                width: 320dp
-                height: 40dp
+                styles: [Primary]
                 on click { clicks += 1 }
             }
         }
+    }
+}
+
+// The main action: filled with the theme's primary color.
+style Primary for Button {
+    background: theme.colors.primary
+    color: theme.colors.on_primary
+    corner_radius: 10dp
+    padding: EdgeInsets { start: 20dp, end: 20dp, top: 10dp, bottom: 10dp }
+    font_weight: FontWeight::semibold
+
+    when hover {
+        background: theme.colors.primary_hover
+    }
+    when pressed {
+        background: theme.colors.primary_hover
     }
 }
 ```
@@ -110,12 +131,14 @@ export component App {
 The view, in the Viso language:
 
 - `state clicks = 0` declares reactive state; its type, `I64`, is inferred from the initializer.
-- `Column { … }` lays its children out vertically. Properties are written `name: value`, one per line, or separated by `;` on one line.
+- `Column { … }` lays its children out vertically. Properties are written `name: value`, one per line. With `width: fill` and `height: fill` it fills the window, and `align` and `justify` center its children across and along it.
+- `theme.colors.background`, `foreground` and `primary` come from the current theme, so the app follows the system's light or dark mode.
 - `Text(…)` and `Button(…)` take their primary property in parentheses.
 - `on click { clicks += 1 }` is an event handler. Writing to `clicks` updates the text bound to it — nothing else is rebuilt.
 - `tr("app.clicks", count: clicks)` looks up a localized message and passes it an argument.
+- `style Primary for Button` is a style declared in the file; `styles: [Primary]` applies it. Its `when hover` and `when pressed` blocks change the background while the pointer is over the button or pressing it.
 
-Learn more in [Components](/guide/components), [State](/guide/state) and [Layout](/guide/layout).
+Learn more in [Components](/guide/components), [State](/guide/state), [Layout](/guide/layout) and [Styles & Themes](/guide/styling).
 
 ### `i18n/en.toml`
 
@@ -170,18 +193,22 @@ Scenarios run headless with software rendering, so they need no window or GPU an
 
 ## Edit it while it runs
 
-With `viso run` still running, open `src/app.vs` and change the gap and the button's height:
+With `viso run` still running, open `src/app.vs`, widen the gap in the `Column` and round the button more in the `Primary` style:
 
 ```vs [src/app.vs]
-        Column {
-            width: 320dp
-            height: 120dp
-            gap: 32dp
+            gap: 48dp
+```
+
+```vs [src/app.vs]
+style Primary for Button {
+    background: theme.colors.primary
+    color: theme.colors.on_primary
+    corner_radius: 20dp
 ```
 
 Save. The window updates in place — and the count you clicked up to is still there. The `.vs` file was compiled on your machine and sent to the app as a typed patch; the app never restarted.
 
-Now introduce a mistake — misspell a property as `gapp: 32dp` — and save. The terminal running `viso run` prints the diagnostic, and the app shows the error over its window while it keeps running the last version that compiled. Fix it, save, and the overlay goes away.
+Now introduce a mistake — misspell a property as `gapp: 48dp` — and save. The terminal running `viso run` prints the diagnostic, and the app shows the error over its window while it keeps running the last version that compiled. Fix it, save, and the overlay goes away.
 
 Edit `i18n/en.toml` and the text changes the same way. Edit Rust code in `src/app.rs` and `viso run` rebuilds in the background, then swaps in the new build with your state carried over. [Hot reload](/guide/hot-reload) explains exactly what is kept and when.
 
