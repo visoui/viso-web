@@ -27,7 +27,8 @@ pub struct App;
 impl Application for App {
     fn new(cx: &mut AppCx) -> Self {
         // Text renders with the faces in `assets/fonts/`, the same on every
-        // platform and in headless snapshots.
+        // platform and in headless snapshots; while it holds none, in the
+        // platform's fonts.
         cx.use_packaged_fonts(viso::packaged_fonts!());
         App
     }
@@ -63,7 +64,16 @@ fn window_config(&self) -> WindowConfig {
 }
 ```
 
-`AppCx` 是启动上下文，负责加载字体：`use_packaged_fonts(viso::packaged_fonts!())` 内嵌 `assets/fonts/` 中的字体，`load_font(bytes)` 与 `load_font_file(path)` 添加其他字体。启动参数用 `viso::platform::launch_var("NAME")` 读取，在包括移动端在内的所有平台上都可用。
+| `WindowConfig` 字段 | 默认值 | 含义 |
+|---|---|---|
+| `title` | `"Viso"` | 窗口标题 |
+| `size` | `(800.0, 600.0)` | 初始尺寸，单位为点 |
+| `chrome` | `WindowChrome::SelfDrawn` | `SelfDrawn`：内容铺满窗口直到顶边，窗口按钮由框架绘制（macOS 上是浮在上面的系统按钮）；`Native`：系统标题栏 |
+| `caption` | `true` | 自绘 chrome 时，绘制一条标题居中的标题栏；应用自己画标题栏时设为 `false` |
+| `persist` | `Some("main")` | 跨启动保存窗口尺寸、位置和最大化状态时使用的名字；`None` 表示不保存 |
+| `material` | `WindowMaterial::None` | 应用未绘制的地方，系统在窗口背后显示什么；之后可以从 view 切换（见 [样式](/zh/guide/styling#窗口背后)） |
+
+`AppCx` 是启动上下文，负责加载字体：`use_packaged_fonts(viso::packaged_fonts!())` 内嵌 `assets/fonts/` 中的字体（文件夹为空时，文本使用平台字体），`load_font(bytes)` 与 `load_font_file(path)` 添加其他字体。启动参数用 `viso::platform::launch_var("NAME")` 读取，在包括移动端在内的所有平台上都可用。
 
 ## 挂载 `.vs` 文件：`view!`
 
@@ -211,6 +221,7 @@ impl Application for Counter {
 |---|---|
 | `cx.flex(style, \|cx\| ..)` | 按 `FlexStyle`（axis、gap、padding、对齐、尺寸）布局的容器 |
 | `cx.leaf(style)` | 没有子节点的盒子 |
+| `cx.masonry(MasonryStyle { .. }, \|cx\| ..)` | 瀑布流：子节点排进等宽的列（`lanes` 列，或按 `min_lane` 能放下的列数），每个放到当前最短的那一列下面 |
 | `label("..")`、`button("..")` | widget builder，以 `.build(cx)` 或 `cx.component(&..)` 结束 |
 | `cx.state_of(initial)` | 响应式 `State<T>` 单元（`i32`、`f32`、`bool` 或 `Rgba`） |
 | `state.get(cx)`、`.set(cx, v)`、`.update(cx, f)` | 在 handler 中读写 |
@@ -219,6 +230,43 @@ impl Application for Counter {
 | `cx.handle()` | 控件的类型化 handle，在控件构建时填充 |
 
 修改 state 从不重建树：只有绑定到它的节点、按绑定时的 dirty class 更新。`ev.spawn_then(future, |cx, value| ..)` 在 handler 中运行一个 future，并带着结果回到 UI（见 [异步任务](/zh/guide/async)）。
+
+### Widget 库
+
+`.vs` widget 背后的 builder，以及许多目前只有 Rust 才有的 widget，都在 `viso::widgets` 里；prelude 已经引入了常用的那些。每个都是一个 `Component`：配置好后用 `cx.component(&..)` 构建（需要返回 handle 的则用 `.build(cx)`）。
+
+```rust
+use viso::widgets::{breadcrumb, rating};
+
+cx.component(&breadcrumb(["Home", "Photos", "Summer"]).on_select(|_ev, step| {
+    // Go back to step `step`.
+}));
+cx.component(&rating(4).label("Your rating").on_change(|_ev, stars| {
+    // Save `stars`.
+}));
+```
+
+| 分组 | Builder |
+|---|---|
+| 选择 | `select`、`combo_box`、`multi_select`、`tree_select`、`tag_field`、`transfer`、`wheel_picker`、`rating`、`range_slider`、`date_picker`、`time_picker`、`calendar`、`hotkey_editor` |
+| 操作 | `split_button`、`speed_dial`、`toolbar`（空间不够时按优先级把工具收进“更多”菜单）、`menu`、`menu_bar`、`context_menu`、`radial_menu` |
+| 结构 | `accordion`、`breadcrumb`、`pagination`、`adaptive_navigation`、`adaptive_split`、`splitter`、`dock`、`file_tree`、`pager`、`carousel` |
+| 数据 | `data_grid`、`lazy_grid`、`property_inspector`、`timeline` |
+| 浮层与提示 | `popup`、`popover`、`tooltip`、`tour`、`banner`、`empty_state`、`skeleton_rect`、`skeleton_text`、`skeleton_circle` |
+| 展示 | `level_meter`、`needle_meter`、`waveform`、`voice_wave`、`qr_code`、`markdown`、`html` |
+
+Command 给应用的操作起名字、配快捷键。`Commands` 注册表保存每个 `command(id, title)` 的分类、默认快捷键和要执行的动作；`rebind` 换上用户自己的快捷键并返回冲突，`save`/`load` 只保存用户改过的部分。`command_keys(&commands)` 让窗口里任何地方按下快捷键都能执行对应的 command，`command_palette(&commands)` 则是一个输入即可查找 command 的命令面板：
+
+```rust
+use viso::ui::Key;
+use viso::widgets::{Commands, Shortcut, command};
+
+let commands = Commands::new();
+commands.add(command("file.save", "Save").category("File").shortcut(Shortcut::primary(Key::S)));
+commands.add(command("file.save_all", "Save All").category("File"));
+// Taking Ctrl/Cmd+S for "Save All" reports the clash with "Save".
+let conflicts = commands.rebind("file.save_all", [Shortcut::primary(Key::S)]);
+```
 
 ## Native library
 

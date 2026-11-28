@@ -105,7 +105,7 @@ widgets = "WIDGETS"
 
 ### Implement it
 
-`RustWidget` has two methods. `build` runs the first time the node shows and builds content inside the widget's box; `set` receives each of its own properties whenever the value changes (equal values are not delivered again):
+`RustWidget` has two required methods. `build` runs the first time the node shows and builds content inside the widget's box; `set` receives each of its own properties whenever the value changes (equal values are not delivered again):
 
 ```rust [gauge/src/lib.rs]
 impl RustWidget for Gauge {
@@ -174,6 +174,8 @@ impl RustWidget for Gauge {
 
 `events.fire(cx, index, payload)` runs the view's handler for that event. Handlers are attached directly, not routed through the tree, so a Rust widget's events cannot be caught in a `capture` phase. Hot reload keeps the widget instance and the values it was given.
 
+A property declared with the type `Shader` arrives through a third, optional method, `set_shader(cx, property, program, value)`, instead of `set`: it is given the compiled brush program and the parameter values the view wrote, once built and again as either changes. The game viewport takes its post-processing passes this way.
+
 ### Test it
 
 Two tests keep the package honest: the schema file matches the code, and every declared widget has an implementation.
@@ -201,7 +203,7 @@ The HTML exporter does not support Rust widgets; use a web build. See [Export](/
 
 ## Platform views
 
-A platform view is the OS's own view placed over a node. The `viso-webview` extension is one: WKWebView on macOS, `android.webkit.WebView` on Android.
+A platform view is the OS's own view placed over a node. The `viso-webview` crate is one: WKWebView on macOS and iOS, `android.webkit.WebView` on Android, WebView2 on Windows, WebKitGTK on Linux under X11, and an iframe on the web.
 
 ```rust
 use viso_webview::{WebEvent, WebSource, WebViewHandle, web_view};
@@ -224,7 +226,7 @@ The web view fills the room it is given (`.size(..)` changes that), follows its 
 A platform view draws over everything the window draws in its box, Viso popups and menus included. Keep overlays out of its area.
 :::
 
-On platforms without a platform web view yet (iOS, Linux, Windows, the web and headless builds), the box stays empty and the first event is `WebEvent::Failed`.
+Where there is no platform web view (headless builds, Linux under Wayland or without WebKitGTK, Windows without the WebView2 runtime), the box stays empty and the first event is `WebEvent::Failed`. On the web, a page from another origin cannot be scripted or stepped through.
 
 ### Writing your own
 
@@ -258,4 +260,4 @@ cx.native_view(node, Shown(browser));
 
 To report back, `cx.native_events(node, |event, states| ..)` returns a `NativeSender`. Any thread may `send`; the handler runs at the next frame boundary with the state store to write. Once the node is freed, the view is dropped (taking the platform view down) and `send` returns `false`.
 
-Sources: [examples/11-native-widget](https://github.com/visoui/viso/tree/main/examples/11-native-widget), [examples/video-player](https://github.com/visoui/viso/tree/main/examples/video-player). The `viso-webview` crate is in the Viso extensions; see [Extensions](/ecosystem/extensions).
+Sources: [examples/11-native-widget](https://github.com/visoui/viso/tree/main/examples/11-native-widget), [examples/video-player](https://github.com/visoui/viso/tree/main/examples/video-player). The `viso-webview` crate is one of the framework's extras: [extras/webview](https://github.com/visoui/viso/tree/main/extras/webview).

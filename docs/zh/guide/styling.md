@@ -272,11 +272,66 @@ export component AppearancePicker {
 }
 ```
 
-这一选择作用于所有窗口，但不会自动保存；想记住它，就用 `@persist` 保存选择并在启动时再次调用（见 [持久化](/zh/guide/persistence)）。
+这一选择作用于所有窗口，也会同步给系统，所以系统为窗口绘制的部分（窗口按钮、窗口材质）会跟着变。它不会自动保存；想记住它，就用 `@persist` 保存选择并在启动时再次调用（见 [持久化](/zh/guide/persistence)）。
 
 ::: tip 跟随方案的颜色
 `#ffffff` 这样写死的颜色在深色模式下不会变。文字和表面请读取 `theme.colors.*`；字面量留给在两种方案下都适用的品牌色。
 :::
+
+### 窗口背后
+
+窗口可以在应用没有绘制的地方透出桌面。先在 Rust 里让窗口以某种材质打开（应用 `window_config` 中的 `material`，见 [Rust 集成](/zh/guide/rust-integration#应用)），之后就能在运行时从 view 里切换材质：
+
+| `WindowMaterial` | 窗口背后显示 |
+| --- | --- |
+| `none` | 什么都没有：应用自己的背景 |
+| `mica`、`mica_alt` | 桌面的颜色，经过强模糊并着色（Windows 上是 Mica，macOS 上是窗口背景材质） |
+| `acrylic` | 较轻的磨砂效果，适合临时窗口 |
+| `vibrancy` | macOS 侧边栏的 vibrancy；Windows 上为 Mica |
+| `blur` | 模糊但不着色的桌面 |
+| `transparent` | 原样的桌面 |
+
+```vs
+import viso::appearance::{set_window_material, set_window_blur, WindowMaterial}
+
+export component Backdrop {
+    // What shows behind the window: blurred (0), clear (1) or solid (2).
+    state behind: U32 = 0
+    state blur: F32 = 30.0
+
+    effect material when (behind) {
+        transaction {
+            set_window_material(match behind {
+                1 => WindowMaterial::transparent,
+                2 => WindowMaterial::none,
+                _ => WindowMaterial::blur,
+            })
+        }
+    }
+
+    effect blurring when (blur) {
+        transaction { set_window_blur(blur) }
+    }
+
+    view {
+        Stack {
+            width: fill
+            height: fill
+            // A tint over the desktop: its opacity sets how much shows through.
+            Column { width: fill; height: fill; background: #1d2028; opacity: 0.65 }
+            SegmentedControl {
+                semantics.label: "Behind the window"
+                bind selected <=> behind
+                Text("Blurred")
+                Text("Clear")
+                Text("Solid")
+            }
+        }
+    }
+}
+```
+
+`set_window_blur(points)` 设置 `blur` 对桌面的模糊半径，`system_window_blur()` 恢复系统默认半径。没有以材质打开的窗口始终不透明，view 怎么要求都不会变。材质由 macOS 和 Windows 11 的系统绘制；其他平台上窗口显示主题背景；如果用户在系统里开启了“减少透明度”，`blur` 也是不透明的。
 
 ### 声明主题
 
@@ -319,6 +374,8 @@ export theme BrandRoomy: Brand {
 ::: warning 规划中
 把声明的主题设为运行中应用的主题，目前还没有开放给应用代码：现在应用使用内置的浅色与深色主题。在此之前，请把品牌色放在 export 的 `const` 和 style 中。
 :::
+
+源码：[examples/theme](https://github.com/visoui/viso/tree/main/examples/theme)、[examples/animation](https://github.com/visoui/viso/tree/main/examples/animation)、[examples/tabs](https://github.com/visoui/viso/tree/main/examples/tabs)。
 
 ## 下一步
 

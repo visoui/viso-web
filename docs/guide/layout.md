@@ -29,6 +29,10 @@ in right-to-left languages; `top` and `bottom` are the block direction.
 | `Scroll` | One child in a scrollable viewport | `fill` / `fill` |
 | `Fragment` | Not at all — its children join the parent | — |
 
+From Rust, the builder API also has a masonry container, `cx.masonry(MasonryStyle { .. }, |cx| ..)`,
+which packs children into equal columns, each under the column that ends soonest (see
+[Rust integration](/guide/rust-integration#the-builder-api)).
+
 Leaf widgets (`Text`, `Button`, `Image`, `Toggle`, …) size to their content unless you
 size them. The root node of a window fills the window. So you mostly write sizes only
 where the design fixes one, or where a child should fill its parent.
@@ -462,6 +466,9 @@ SafeArea {
 
 Don't give them `padding` yourself (`E3711`) — pad their content instead.
 
+When the keyboard comes up, the text field being typed into scrolls into view above it
+once the layout has made room, so a form in a `Scroll` needs nothing extra.
+
 ### Other signals
 
 | `env.` field | Use it for |
@@ -478,6 +485,8 @@ Don't give them `padding` yourself (`E3711`) — pad their content instead.
 Prefer `size_class` and `constraints` over checking the platform. Keep breakpoint
 numbers in one place — a `fn` or `const` in your kit — rather than scattered.
 :::
+
+Sources: [examples/02-layout](https://github.com/visoui/viso/tree/main/examples/02-layout).
 
 ## Next
 

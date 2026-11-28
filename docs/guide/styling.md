@@ -293,13 +293,77 @@ export component AppearancePicker {
 }
 ```
 
-The choice applies to every window but isn't saved; `@persist` the choice and call it
-again at startup if you want it remembered (see [Persistence](/guide/persistence)).
+The choice applies to every window and reaches the system too, so what the system draws
+for the window (its buttons, its material) follows it. It isn't saved; `@persist` the
+choice and call it again at startup if you want it remembered (see
+[Persistence](/guide/persistence)).
 
 ::: tip Colors that follow the scheme
 Hard-coded colors like `#ffffff` stay the same in dark mode. For text and surfaces, read
 `theme.colors.*`; reserve literals for brand colors that work on both.
 :::
+
+### Behind the window
+
+A window can show the desktop through the parts the app leaves unpainted. Open it over a
+material in Rust (`material` in the app's `window_config`, see
+[Rust integration](/guide/rust-integration#the-application)), then switch materials from a
+view as the app runs:
+
+| `WindowMaterial` | Shows behind the window |
+| --- | --- |
+| `none` | Nothing: the app's own background |
+| `mica`, `mica_alt` | The desktop's colors, heavily blurred and tinted (Mica on Windows, the window background on macOS) |
+| `acrylic` | A lighter frost, for transient windows |
+| `vibrancy` | macOS's sidebar vibrancy; Mica on Windows |
+| `blur` | The desktop, blurred but not tinted |
+| `transparent` | The desktop as it is |
+
+```vs
+import viso::appearance::{set_window_material, set_window_blur, WindowMaterial}
+
+export component Backdrop {
+    // What shows behind the window: blurred (0), clear (1) or solid (2).
+    state behind: U32 = 0
+    state blur: F32 = 30.0
+
+    effect material when (behind) {
+        transaction {
+            set_window_material(match behind {
+                1 => WindowMaterial::transparent,
+                2 => WindowMaterial::none,
+                _ => WindowMaterial::blur,
+            })
+        }
+    }
+
+    effect blurring when (blur) {
+        transaction { set_window_blur(blur) }
+    }
+
+    view {
+        Stack {
+            width: fill
+            height: fill
+            // A tint over the desktop: its opacity sets how much shows through.
+            Column { width: fill; height: fill; background: #1d2028; opacity: 0.65 }
+            SegmentedControl {
+                semantics.label: "Behind the window"
+                bind selected <=> behind
+                Text("Blurred")
+                Text("Clear")
+                Text("Solid")
+            }
+        }
+    }
+}
+```
+
+`set_window_blur(points)` sets how far `blur` blurs the desktop, and
+`system_window_blur()` goes back to the system's radius. A window opened without a
+material stays opaque whatever a view asks. The system draws materials on macOS and
+Windows 11; elsewhere the window shows the theme's background, and where the user asked
+the system to reduce transparency, `blur` is opaque.
 
 ### Declaring a theme
 
@@ -347,6 +411,8 @@ Making a declared theme the running app's theme isn't exposed to app code yet: a
 the built-in light and dark themes today. Meanwhile, keep brand colors in exported
 `const`s and styles.
 :::
+
+Sources: [examples/theme](https://github.com/visoui/viso/tree/main/examples/theme), [examples/animation](https://github.com/visoui/viso/tree/main/examples/animation), [examples/tabs](https://github.com/visoui/viso/tree/main/examples/tabs).
 
 ## Next
 

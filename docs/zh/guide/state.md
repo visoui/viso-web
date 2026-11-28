@@ -292,6 +292,8 @@ effect、task 与 resource 详见 [异步](/zh/guide/async)。
 Viso 在编译时从源码建立依赖图：每个绑定都知道自己读取了哪些 state、input 和 computed。事务提交时，只有读取了变化值的绑定重新求值，而且每个绑定只标记其属性影响到的部分——改颜色只重绘一个节点，改宽度只重新布局其子树，`if` 条件变了只切换一个分支。没有虚拟 DOM，也不会整棵 view 重建。用 `viso dump reactive-ir <Component>` 可以看到这张图。
 :::
 
+源码：[examples/03-state](https://github.com/visoui/viso/tree/main/examples/03-state)、[examples/07-text-input](https://github.com/visoui/viso/tree/main/examples/07-text-input)。
+
 ## 下一步
 
 - [视图](/zh/guide/views)——条件、列表与 handler

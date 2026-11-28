@@ -22,6 +22,8 @@
 | `Scroll` | 一个子节点放在可滚动视口中 | `fill` / `fill` |
 | `Fragment` | 不排列——子节点直接并入父节点 | — |
 
+在 Rust 里，builder API 还提供瀑布流容器 `cx.masonry(MasonryStyle { .. }, |cx| ..)`：子节点排进等宽的列，每个都放到当前最短的那一列下面（见 [Rust 集成](/zh/guide/rust-integration#builder-api)）。
+
 叶子 widget（`Text`、`Button`、`Image`、`Toggle` 等）在未指定尺寸时按内容测量。窗口的根节点铺满窗口。所以通常只在设计要求固定尺寸、或者子节点要铺满父节点时才写尺寸。
 
 ## 尺寸
@@ -417,6 +419,8 @@ SafeArea {
 
 不要自己给它们写 `padding`（`E3711`）——给它们的内容加。
 
+键盘弹出时，等布局腾出空间后，正在输入的文本框会自动滚动到键盘上方，所以放在 `Scroll` 里的表单不需要额外处理。
+
 ### 其他信号
 
 | `env.` 字段 | 用途 |
@@ -432,6 +436,8 @@ SafeArea {
 ::: tip 提示
 优先用 `size_class` 和 `constraints`，而不是判断平台。断点数值集中放在一处——kit 里的一个 `fn` 或 `const`——不要四处散落。
 :::
+
+源码：[examples/02-layout](https://github.com/visoui/viso/tree/main/examples/02-layout)。
 
 ## 下一步
 

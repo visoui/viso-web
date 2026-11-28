@@ -341,6 +341,8 @@ change your state.
 - Give list items stable keys from your data, not positions.
 - Name the few nodes you need to reach from code; leave the rest anonymous.
 
+Sources: [examples/06-list](https://github.com/visoui/viso/tree/main/examples/06-list).
+
 ## Next
 
 - [Layout](/guide/layout) — arrange nodes with Row, Column, Grid and friends

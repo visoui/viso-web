@@ -27,7 +27,8 @@ pub struct App;
 impl Application for App {
     fn new(cx: &mut AppCx) -> Self {
         // Text renders with the faces in `assets/fonts/`, the same on every
-        // platform and in headless snapshots.
+        // platform and in headless snapshots; while it holds none, in the
+        // platform's fonts.
         cx.use_packaged_fonts(viso::packaged_fonts!());
         App
     }
@@ -63,7 +64,16 @@ fn window_config(&self) -> WindowConfig {
 }
 ```
 
-`AppCx` is the launch context. It loads fonts: `use_packaged_fonts(viso::packaged_fonts!())` embeds the faces in `assets/fonts/`, and `load_font(bytes)` and `load_font_file(path)` add others. Read launch settings with `viso::platform::launch_var("NAME")`, which works on every platform including mobile.
+| `WindowConfig` field | Default | Meaning |
+|---|---|---|
+| `title` | `"Viso"` | the window's title |
+| `size` | `(800.0, 600.0)` | its first size, in points |
+| `chrome` | `WindowChrome::SelfDrawn` | `SelfDrawn`: the content fills the window to its top edge, with window buttons the framework draws (on macOS, the system's float over it); `Native`: the system's title bar |
+| `caption` | `true` | with self-drawn chrome, a caption band with the title centered on it; `false` when the app draws its own title bar |
+| `persist` | `Some("main")` | the name the window's size, position and maximized state are kept under across launches; `None` keeps nothing |
+| `material` | `WindowMaterial::None` | what the system shows behind the window where the app draws nothing; a view can switch it later (see [Styling](/guide/styling#behind-the-window)) |
+
+`AppCx` is the launch context. It loads fonts: `use_packaged_fonts(viso::packaged_fonts!())` embeds the faces in `assets/fonts/` (while that folder is empty, text draws in the platform's fonts), and `load_font(bytes)` and `load_font_file(path)` add others. Read launch settings with `viso::platform::launch_var("NAME")`, which works on every platform including mobile.
 
 ## Mounting `.vs` files: `view!`
 
@@ -211,6 +221,7 @@ impl Application for Counter {
 |---|---|
 | `cx.flex(style, \|cx\| ..)` | a container laid out by `FlexStyle` (axis, gap, padding, alignment, size) |
 | `cx.leaf(style)` | a box with no children |
+| `cx.masonry(MasonryStyle { .. }, \|cx\| ..)` | children packed into equal columns (`lanes`, or as many as `min_lane` allows), each under the column that ends soonest |
 | `label("..")`, `button("..")` | widget builders; finish with `.build(cx)` or `cx.component(&..)` |
 | `cx.state_of(initial)` | a reactive `State<T>` cell (`i32`, `f32`, `bool` or `Rgba`) |
 | `state.get(cx)`, `.set(cx, v)`, `.update(cx, f)` | read and write it from a handler |
@@ -219,6 +230,43 @@ impl Application for Counter {
 | `cx.handle()` | a typed handle for a control, filled in when the control is built |
 
 Changing a state never rebuilds the tree: only the nodes bound to it, and only the dirty classes they were bound with, update. `ev.spawn_then(future, |cx, value| ..)` runs a future from a handler and comes back on the UI with its value (see [Async work](/guide/async)).
+
+### The widget library
+
+The builders behind the `.vs` widgets, and many more that only Rust has yet, live in `viso::widgets`; the prelude brings in the common ones. Each is a `Component`: configure it, then build it with `cx.component(&..)` (or `.build(cx)` where it hands back a handle).
+
+```rust
+use viso::widgets::{breadcrumb, rating};
+
+cx.component(&breadcrumb(["Home", "Photos", "Summer"]).on_select(|_ev, step| {
+    // Go back to step `step`.
+}));
+cx.component(&rating(4).label("Your rating").on_change(|_ev, stars| {
+    // Save `stars`.
+}));
+```
+
+| Group | Builders |
+|---|---|
+| Choosing | `select`, `combo_box`, `multi_select`, `tree_select`, `tag_field`, `transfer`, `wheel_picker`, `rating`, `range_slider`, `date_picker`, `time_picker`, `calendar`, `hotkey_editor` |
+| Actions | `split_button`, `speed_dial`, `toolbar` (tools fold by priority into a "more" menu), `menu`, `menu_bar`, `context_menu`, `radial_menu` |
+| Structure | `accordion`, `breadcrumb`, `pagination`, `adaptive_navigation`, `adaptive_split`, `splitter`, `dock`, `file_tree`, `pager`, `carousel` |
+| Data | `data_grid`, `lazy_grid`, `property_inspector`, `timeline` |
+| Overlays and notices | `popup`, `popover`, `tooltip`, `tour`, `banner`, `empty_state`, `skeleton_rect`, `skeleton_text`, `skeleton_circle` |
+| Display | `level_meter`, `needle_meter`, `waveform`, `voice_wave`, `qr_code`, `markdown`, `html` |
+
+Commands give an app's actions names and shortcuts. A `Commands` registry holds each `command(id, title)`, its category, default shortcuts and what it runs; `rebind` swaps in the user's shortcuts and returns any conflicts, and `save`/`load` keep only what the user changed. `command_keys(&commands)` runs a command when its shortcut is pressed anywhere in the window, and `command_palette(&commands)` is a palette that finds commands by typing:
+
+```rust
+use viso::ui::Key;
+use viso::widgets::{Commands, Shortcut, command};
+
+let commands = Commands::new();
+commands.add(command("file.save", "Save").category("File").shortcut(Shortcut::primary(Key::S)));
+commands.add(command("file.save_all", "Save All").category("File"));
+// Taking Ctrl/Cmd+S for "Save All" reports the clash with "Save".
+let conflicts = commands.rebind("file.save_all", [Shortcut::primary(Key::S)]);
+```
 
 ## Native libraries
 

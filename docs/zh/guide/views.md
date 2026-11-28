@@ -304,6 +304,8 @@ slot 名小写（`tools`），节点类型首字母大写（`Tools`），两者�
 - 列表项用数据中稳定的 key，不要用位置。
 - 只给需要从代码触达的少数节点起名，其余保持匿名。
 
+源码：[examples/06-list](https://github.com/visoui/viso/tree/main/examples/06-list)。
+
 ## 下一步
 
 - [布局](/zh/guide/layout)——用 Row、Column、Grid 等排列节点

@@ -105,7 +105,7 @@ widgets = "WIDGETS"
 
 ### 实现
 
-`RustWidget` 有两个方法。`build` 在节点首次显示时运行，在 widget 的盒子里构建内容；`set` 在 widget 自有属性的值每次变化时收到新值（相等的值不会重复交付）：
+`RustWidget` 有两个必须实现的方法。`build` 在节点首次显示时运行，在 widget 的盒子里构建内容；`set` 在 widget 自有属性的值每次变化时收到新值（相等的值不会重复交付）：
 
 ```rust [gauge/src/lib.rs]
 impl RustWidget for Gauge {
@@ -174,6 +174,8 @@ impl RustWidget for Gauge {
 
 `events.fire(cx, index, payload)` 运行 view 对该事件的 handler。handler 直接挂上，不经过树的事件路由，所以 Rust widget 的事件不能在 `capture` 阶段捕获。热重载保留 widget 实例以及已交付给它的值。
 
+类型为 `Shader` 的属性不走 `set`，而是交给第三个可选方法 `set_shader(cx, property, program, value)`：它拿到编译好的 brush program 和 view 写入的参数值，构建后交付一次，之后任一项变化时再次交付。游戏视口就是这样接收后处理 pass 的。
+
 ### 测试
 
 两个测试保证包的一致：schema 文件与代码相符，每个声明的 widget 都有实现。
@@ -201,7 +203,7 @@ HTML 导出不支持 Rust widget，请使用 web 构建。参见 [导出](/zh/gu
 
 ## 平台视图
 
-平台视图是叠放在节点上的操作系统原生视图。`viso-webview` 扩展就是一例：macOS 上是 WKWebView，Android 上是 `android.webkit.WebView`。
+平台视图是叠放在节点上的操作系统原生视图。`viso-webview` crate 就是一例：macOS 与 iOS 上是 WKWebView，Android 上是 `android.webkit.WebView`，Windows 上是 WebView2，X11 下的 Linux 上是 WebKitGTK，web 上是 iframe。
 
 ```rust
 use viso_webview::{WebEvent, WebSource, WebViewHandle, web_view};
@@ -224,7 +226,7 @@ web view 填满分配给它的空间（`.size(..)` 可以改变），随布局�
 平台视图会覆盖窗口在其盒子内绘制的一切，包括 Viso 的弹出层和菜单。不要让浮层落在它的区域里。
 :::
 
-在还没有平台 web view 的平台上（iOS、Linux、Windows、web 以及 headless 构建），盒子保持空白，第一个事件是 `WebEvent::Failed`。
+没有平台 web view 的地方（headless 构建、Wayland 下或未安装 WebKitGTK 的 Linux、没有 WebView2 运行时的 Windows），盒子保持空白，第一个事件是 `WebEvent::Failed`。在 web 上，其他源的页面无法执行脚本，也不能前进后退。
 
 ### 自己实现
 
@@ -258,4 +260,4 @@ cx.native_view(node, Shown(browser));
 
 要把消息传回来，`cx.native_events(node, |event, states| ..)` 返回一个 `NativeSender`。任何线程都可以 `send`；handler 在下一个帧边界运行，可以写 state。节点释放后视图被丢弃（平台视图随之移除），`send` 返回 `false`。
 
-源码：[examples/11-native-widget](https://github.com/visoui/viso/tree/main/examples/11-native-widget)、[examples/video-player](https://github.com/visoui/viso/tree/main/examples/video-player)。`viso-webview` crate 属于 Viso 扩展，参见 [扩展](/zh/ecosystem/extensions)。
+源码：[examples/11-native-widget](https://github.com/visoui/viso/tree/main/examples/11-native-widget)、[examples/video-player](https://github.com/visoui/viso/tree/main/examples/video-player)。`viso-webview` crate 是框架自带的扩展库之一：[extras/webview](https://github.com/visoui/viso/tree/main/extras/webview)。

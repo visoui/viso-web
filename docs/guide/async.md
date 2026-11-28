@@ -348,4 +348,4 @@ cx.component(&button("Load").on_click(move |ev| {
 
 The future needs no async runtime of its own. See [Rust integration](/guide/rust-integration).
 
-Sources: [examples/gallery](https://github.com/visoui/viso/tree/main/examples/gallery) (tasks and resources pages), [examples/larder](https://github.com/visoui/viso/tree/main/examples/larder), [examples/osm-map](https://github.com/visoui/viso/tree/main/examples/osm-map).
+Sources: [examples/05-async](https://github.com/visoui/viso/tree/main/examples/05-async), [examples/gallery](https://github.com/visoui/viso/tree/main/examples/gallery) (tasks and resources pages), [examples/larder](https://github.com/visoui/viso/tree/main/examples/larder), [examples/osm-map](https://github.com/visoui/viso/tree/main/examples/osm-map).

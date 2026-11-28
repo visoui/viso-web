@@ -348,4 +348,4 @@ cx.component(&button("Load").on_click(move |ev| {
 
 future 不需要自带异步运行时。参见 [Rust 集成](/zh/guide/rust-integration)。
 
-源码：[examples/gallery](https://github.com/visoui/viso/tree/main/examples/gallery)（tasks 与 resources 页面）、[examples/larder](https://github.com/visoui/viso/tree/main/examples/larder)、[examples/osm-map](https://github.com/visoui/viso/tree/main/examples/osm-map)。
+源码：[examples/05-async](https://github.com/visoui/viso/tree/main/examples/05-async)、[examples/gallery](https://github.com/visoui/viso/tree/main/examples/gallery)（tasks 与 resources 页面）、[examples/larder](https://github.com/visoui/viso/tree/main/examples/larder)、[examples/osm-map](https://github.com/visoui/viso/tree/main/examples/osm-map)。

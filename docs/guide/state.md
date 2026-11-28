@@ -328,6 +328,8 @@ changed `if` condition swaps one branch. There is no virtual DOM and no full vie
 rebuild. You can see the graph with `viso dump reactive-ir <Component>`.
 :::
 
+Sources: [examples/03-state](https://github.com/visoui/viso/tree/main/examples/03-state), [examples/07-text-input](https://github.com/visoui/viso/tree/main/examples/07-text-input).
+
 ## Next
 
 - [Views](/guide/views) — conditions, lists and handlers
