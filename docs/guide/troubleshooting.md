@@ -90,6 +90,14 @@ cargo install wasm-bindgen-cli --version <version>
 
 A `web-dom` page cannot express something in your view — a shader, a 3D viewport, a Rust-built widget. Wrap it in an `Island` and build `web-hybrid`, build `web-gpu` instead, or rewrite the node. See [Web](/guide/web#dom-pages).
 
+### `BUILD_WEB_NO_FONTS` — the page draws without text
+
+A browser gives a `web-gpu` page (and a `web-hybrid` island) none of the system's fonts, so text draws only in the faces your app packages. Put them under `assets/fonts/` — CJK and emoji ones too if your text has them — and call `cx.use_packaged_fonts(viso::packaged_fonts!())` in `Application::new`. `web-dom` pages draw text in the browser's fonts. See [Text](/guide/text#the-web-has-no-system-fonts).
+
+### A shipping web page stays blank
+
+Look at the browser console. A split module whose lazy part is over 8 MiB cannot load in Chrome, so a build now ships such a module whole and warns `the module is not split`; rebuild with the current `viso`. Any other error there names the cause.
+
 ### An edit does not show up
 
 Look at the terminal running `viso run`:

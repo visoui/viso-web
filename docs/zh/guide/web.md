@@ -204,7 +204,7 @@ dev 的 `.wasm` 未经优化并保留调试信息，好让浏览器调试器显�
 :::
 
 ::: details 详情
-拆分与线程：`split = "auto"` 会拆分不带调试信息的 shipping 构建——由 headless Chromium（`VISO_CHROME`）加载一次页面，记下启动时调用了哪些函数，其余全部移进懒加载模块。缺少工具时会警告并发布单个模块。
+拆分与线程：`split = "auto"` 会拆分不带调试信息的 shipping 构建——由 headless Chromium（`VISO_CHROME`）加载一次页面，记下启动时调用了哪些函数，其余全部移进懒加载模块。缺少工具时会警告并发布单个模块。懒加载部分超过 8 MiB 时也一样：Chrome 只能异步实例化这么大的模块，而懒加载部分必须能当场实例化。
 
 `threads = "on"` 用 nightly 工具链构建共享内存模块，让后台工作和游戏音频跑在 worker 上。这样的页面必须带 `Cross-Origin-Opener-Policy: same-origin` 和 `Cross-Origin-Embedder-Policy: require-corp` 提供（`viso serve` 会自动发送），而这会挡住没有 CORP 或 CORS 的跨源资源——所以 `auto` 等于关闭。
 :::

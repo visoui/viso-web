@@ -203,7 +203,7 @@ impl Application for App {
 用户在运行时挑选的字体，可以在 `Application::new` 中用 `cx.load_font(bytes)` 或 `cx.load_font_file(path)` 加入。这样注册的字体成为主 UI 字体，排在打包字体族之前。
 :::
 
-### Web 上没有系统字体
+### Web 上没有系统字体 {#the-web-has-no-system-fonts}
 
 在浏览器中 Viso 自己绘制文字，用不了系统字体，所以 Web 构建需要的字体都要打包——文本里有中日韩文字或 emoji 的话也包括它们。见 [Web](/zh/guide/web)。
 

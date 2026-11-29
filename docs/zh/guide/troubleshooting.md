@@ -90,6 +90,14 @@ cargo install wasm-bindgen-cli --version <version>
 
 `web-dom` 页面无法表达你 view 里的某些东西——shader、3D 视口、Rust 构建的 widget。把它包进 `Island` 并构建 `web-hybrid`，或者改为构建 `web-gpu`，或者重写这个节点。见 [Web](/zh/guide/web#dom-pages)。
 
+### `BUILD_WEB_NO_FONTS`——页面不显示文字 {#build-web-no-fonts-the-page-draws-without-text}
+
+浏览器不给 `web-gpu` 页面（以及 `web-hybrid` 的岛）任何系统字体，所以文字只能用应用打包的字体来画。把字体放进 `assets/fonts/`——文本里有中日韩文字或 emoji 的话也要放对应字体——并在 `Application::new` 里调用 `cx.use_packaged_fonts(viso::packaged_fonts!())`。`web-dom` 页面用浏览器自己的字体画文字。见[文本](/zh/guide/text#the-web-has-no-system-fonts)。
+
+### shipping Web 页面一片空白 {#a-shipping-web-page-stays-blank}
+
+先看浏览器控制台。拆分后懒加载部分超过 8 MiB 的模块在 Chrome 里加载不了，所以现在的构建遇到这种情况会整体发布模块，并警告 `the module is not split`；用当前的 `viso` 重新构建即可。控制台里的其他错误会指明原因。
+
 ### 编辑不生效 {#an-edit-does-not-show-up}
 
 看看运行 `viso run` 的终端：

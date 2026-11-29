@@ -204,7 +204,7 @@ A dev `.wasm` is unoptimized and keeps its debug info, so the browser's debugger
 :::
 
 ::: details Splitting and threads
-`split = "auto"` splits shipping builds without debug info: a headless Chromium (`VISO_CHROME`) loads the page once to learn which functions startup calls, and everything else moves to a lazily loaded module. Without the tools it warns and ships one module.
+`split = "auto"` splits shipping builds without debug info: a headless Chromium (`VISO_CHROME`) loads the page once to learn which functions startup calls, and everything else moves to a lazily loaded module. Without the tools it warns and ships one module. It does the same when the lazy part would be over 8 MiB: Chrome instantiates a module that large only asynchronously, and a lazy part must be instantiable on the spot.
 
 `threads = "on"` builds a shared-memory module on a nightly toolchain, so background work and game audio run on workers. Such a page must be served with `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp` (`viso serve` sends them), which blocks cross-origin resources without CORP or CORS — that is why `auto` means off.
 :::
