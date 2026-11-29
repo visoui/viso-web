@@ -14,19 +14,22 @@ There is no signing, provisioning or physical device in the dev loop, and you ne
 ### Set up the SDK
 
 ```bash
-viso android list         # the API levels Viso can install, what is installed, the default
+viso android list         # every API level you can install, read from the Android repository
 viso android use 36       # install API 36's tested set and make it the default
 viso android doctor       # check the SDK, emulator, acceleration and profiles
 ```
 
 ```text
-API   ANDROID   STATUS       SYSTEM IMAGE            DEFAULT
-36    16        installed    google_apis/arm64-v8a   *
-35    15        available    google_apis/arm64-v8a
-34    14        available    google_apis/arm64-v8a
+API    ANDROID  STATUS      DOWNLOAD   SYSTEM IMAGE                  EOL         NOTES
+37.2   17       available   3.62 GiB   google_apis_ps16k/arm64-v8a   -
+37.1   17       available   3.38 GiB   google_apis_ps16k/arm64-v8a   -
+37.0   17       available   3.39 GiB   google_apis/arm64-v8a         -
+36.1   16       available   3.23 GiB   google_apis/arm64-v8a         -
+36     16       available   3.17 GiB   google_apis/arm64-v8a         -           tested
+…
 ```
 
-`viso android use` downloads a fixed, tested set of components for that API level — platform tools, build tools, the NDK, the emulator, the platform and a system image for your machine's architecture — each checked against its published size and hash. It asks you to accept the Android SDK licenses first; in scripts, pass `--accept-licenses`. With `--offline` it only switches to a level that is already installed.
+`viso android list` reads the official Android repository, so it shows every stable level you can install, newest first. The ones Viso is tested with (36, 35, 34) are marked `tested`, and the others install and run all the same; see [`viso android list`](/reference/cli#viso-android-list) for the columns and offline use. `viso android use` downloads that level's components — platform tools, build tools, the NDK, the emulator, the platform and a system image for your machine's architecture — each checked against its published size and hash. It asks you to accept the Android SDK licenses first; in scripts, pass `--accept-licenses`. With `--offline` it only switches to a level that is already installed.
 
 Building the Android shell also needs a JDK (`javac`); `viso android doctor` checks for it.
 

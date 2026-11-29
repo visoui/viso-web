@@ -178,58 +178,67 @@ Manage the Android SDK and the emulator profiles `viso run android` runs on. See
 viso android list [--json] [--offline]
 ```
 
-Shows the Android versions Viso can set up: every API level Viso has a tested component set for, what each has installed on this machine, and which one is the default. These are the only levels `viso android use` installs: today 36 (Android 16), 35 (Android 15) and 34 (Android 14). Other levels are refused with `ANDROID_API_UNSUPPORTED`, and the error lists the supported ones.
+Lists the Android versions you can install. It reads the official Android repository (`dl.google.com/android/repository`) and shows every stable API level, from 26 (the lowest an app supports) up, that has an SDK platform and a Google APIs system image for this machine. For each it shows what is installed here, what is left to download, and which level is the default. The levels Viso is tested with are marked `tested`.
 
 ```text
 $ viso android list
-API   ANDROID   STATUS      SYSTEM IMAGE              DEFAULT
-36    16        installed   google_apis/arm64-v8a     *
-35    15        partial     google_apis/arm64-v8a
-34    14        partial     google_apis/arm64-v8a
+API    ANDROID  STATUS      DOWNLOAD   SYSTEM IMAGE                  EOL         NOTES
+37.2   17       partial     2.26 GiB   google_apis_ps16k/arm64-v8a   -
+37.1   17       partial     2.02 GiB   google_apis_ps16k/arm64-v8a   -
+37.0   17       partial     2.02 GiB   google_apis/arm64-v8a         -
+36.1   16       partial     1.86 GiB   google_apis/arm64-v8a         -
+36     16       installed   -          google_apis/arm64-v8a         -           default, tested
+35     15       partial     1.72 GiB   google_apis/arm64-v8a         -           tested
+34     14       partial     1.56 GiB   google_apis/arm64-v8a         -           tested
+33     13       partial     1.70 GiB   google_apis/arm64-v8a         2026-03-02
+32     12.1     partial     1.52 GiB   google_apis/arm64-v8a         2025-03-03
+…
+26     8.0      partial     760 MiB    google_apis/arm64-v8a         2021-01-01
 
+from the Android repository, read now; `tested` levels are the sets Viso is tested with
 SDK /Users/me/.viso/android/sdk (installed by `viso android use`)
 ```
 
 | Column | Means |
 |---|---|
-| `API` | the API level, the argument of `viso android use` and `viso android emulator create --api` |
-| `ANDROID` | the Android version it is |
-| `STATUS` | `installed`: every component of the level is in Viso's SDK. `partial`: only some are, usually the shared ones another level brought (platform-tools, build-tools, NDK, emulator) while its own platform and system image are missing; `viso android use <API>` downloads only what is missing. `available`: none of it is installed yet |
-| `SYSTEM IMAGE` | the emulator image the level installs: Google APIs, for this machine's architecture (`x86_64` on x86-64 machines, `arm64-v8a` on ARM64 ones such as Apple silicon) |
-| `DEFAULT` | `*` on the level `viso android use` chose last; new emulator profiles use it when `--api` is omitted |
+| `API` | the API level as the repository names it (`36`, `36.1`, `37.0`); the argument of `viso android use` and `viso android emulator create --api` |
+| `ANDROID` | the Android release it is, from [endoflife.date](https://endoflife.date/android); `-` when that could not be read |
+| `STATUS` | `installed`: every component of the level is in Viso's SDK. `partial`: only some are, usually the ones every level shares (platform-tools, build-tools, NDK, emulator) while its own platform and system image are missing. `available`: none of it is installed yet |
+| `DOWNLOAD` | what `viso android use <API>` would still download; `-` when nothing |
+| `SYSTEM IMAGE` | the emulator image the level installs: Google APIs, for this machine's architecture (`x86_64` on x86-64 machines, `arm64-v8a` on ARM64 ones such as Apple silicon). Levels with no plain Google APIs image get its 16 KB page-size build, `google_apis_ps16k` |
+| `EOL` | when the release stopped getting security updates; `-` while it still does |
+| `NOTES` | `default`: the level `viso android use` chose last, which new emulator profiles use when `--api` is omitted. `tested`: one of the component sets Viso is tested with, today 36, 35 and 34 |
 
-The last line names the SDK that builds and emulators use, and where it was found.
+Preview releases (`CANARY`, betas) and SDK extension platforms (`36-ext19`) are left out. A level that is not `tested` installs and runs like the tested ones; its archives are checked against the sizes and SHA-1 sums the repository publishes for them.
 
-With `--offline`, only the installed levels are listed. On a machine with nothing installed yet, every level shows `available` and none is the default.
+The last lines name the SDK that builds and emulators use, and where it was found.
 
-`--json` adds what each level would download: every component with its SDK path, its revision, whether it is installed and its download size in bytes. It also adds `images`, the system images the SDK in use actually has:
+**Offline and caching.** Each read is kept in `~/.viso/android/catalog/`. With `--offline`, or when the repository cannot be reached (a warning says so), the list comes from that copy, and the footer says how old it is. With no copy yet, only the tested levels are listed. `dl.google.com` has to be reachable for the list and for downloads. Where it is not, set `HTTPS_PROXY`: Viso downloads through `curl`, which honors it.
+
+`--json` gives each level with `api` (a string), `android`, `eol`, `tested`, `status`, `system_image`, `default`, `download_bytes` and `components`. Each component carries its SDK path, revision, whether it is installed, and its download size. The payload also has `catalog`, which says where the list came from (`source`: `fetched`, `cached` or `tested`, and `age_s`), and `images`, the system images the SDK in use actually has:
 
 ```bash
 # the levels and their status
-viso android list --json | jq -c 'select(.type=="result") | .payload.apis[] | {api, android, status, default}'
-# what installing API 35 still downloads, in MB
-viso android list --json | jq 'select(.type=="result") | .payload.apis[] | select(.api==35)
-  | [.components[] | select(.installed|not) | .download_bytes] | add / 1e6'
+viso android list --json | jq -c 'select(.type=="result") | .payload.apis[] | {api, android, status, tested, default}'
+# what installing API 37.0 still downloads, in GB
+viso android list --json | jq 'select(.type=="result") | .payload.apis[] | select(.api=="37.0") | .download_bytes / 1e9'
 ```
 
 ```text
-{"api":36,"android":"16","status":"installed","default":true}
-{"api":35,"android":"15","status":"partial","default":false}
-{"api":34,"android":"14","status":"partial","default":false}
-1843.207768
+{"api":"37.2","android":"17","status":"partial","tested":false,"default":false}
+{"api":"37.1","android":"17","status":"partial","tested":false,"default":false}
+{"api":"37.0","android":"17","status":"partial","tested":false,"default":false}
+{"api":"36.1","android":"16","status":"partial","tested":false,"default":false}
+{"api":"36","android":"16","status":"installed","tested":true,"default":true}
+…
+2.171380069
 ```
 
 #### When another SDK is in use {#android-list-other-sdk}
 
-If `ANDROID_HOME` or `ANDROID_SDK_ROOT` names an SDK (say Android Studio's), builds and emulators use that SDK, and the table above still describes Viso's own SDK. The list then also prints the system images that SDK has, which are the levels `viso android emulator create --api` can use there:
+If `ANDROID_HOME` or `ANDROID_SDK_ROOT` names an SDK (say Android Studio's), builds and emulators use that SDK, while the `STATUS` column still describes Viso's own SDK. The list then also prints the system images that SDK has, which are the levels `viso android emulator create --api` can use there:
 
 ```text
-$ viso android list
-API   ANDROID   STATUS      SYSTEM IMAGE              DEFAULT
-36    16        installed   google_apis/arm64-v8a     *
-35    15        partial     google_apis/arm64-v8a
-34    14        partial     google_apis/arm64-v8a
-
 SDK /Users/me/Library/Android/sdk (from `ANDROID_HOME`)
 API     SYSTEM IMAGE
 37.0    google_apis_playstore_ps16k/arm64-v8a
@@ -237,7 +246,7 @@ API     SYSTEM IMAGE
 note: the levels above are those `viso android use` installs into /Users/me/.viso/android/sdk; builds and new emulator profiles use the SDK above (unset `ANDROID_HOME` to use Viso's)
 ```
 
-In that SDK, system images are installed with Android Studio's SDK Manager or `sdkmanager`, not with `viso android use`. Any installed image works for a profile: `viso android emulator create pixel37 --api 37` takes `37.0`, since a whole-number level matches its minor versions. To go back to Viso's SDK, unset the variable (`unset ANDROID_HOME ANDROID_SDK_ROOT`) or run commands without it: `env -u ANDROID_HOME -u ANDROID_SDK_ROOT viso run android`.
+In that SDK, system images are installed with Android Studio's SDK Manager or `sdkmanager`, not with `viso android use`. Any installed image works for a profile: `viso android emulator create pixel37 --api 37` takes `37.0`, since a whole-number level matches its minor versions. To go back to Viso's SDK, unset the variable (`unset ANDROID_HOME ANDROID_SDK_ROOT`), or drop it for a single command: `env -u ANDROID_HOME -u ANDROID_SDK_ROOT viso run android`.
 
 The level each existing profile runs is in the `SYSTEM` column of [`viso android emulator list`](#viso-android-emulator).
 
@@ -247,14 +256,25 @@ The level each existing profile runs is in the `SYSTEM` column of [`viso android
 viso android use <API> [--accept-licenses]
 ```
 
-Install an API level's tested component set and make it the default. `--accept-licenses` accepts the SDK licenses without asking; with `--offline` it only switches to an installed level.
+Install any level `viso android list` shows and make it the default. Name it as the list does (`36`, `36.1`, `37.2`); a whole number names its `.0` release, so `37` is `37.0`. `--accept-licenses` accepts the SDK licenses without asking. With `--offline` it only switches to a level that is already installed. A level the list does not show is refused with `ANDROID_API_UNSUPPORTED`, and the error lists the ones that can be installed.
 
 ```bash
-viso android use 36
-viso android use 35 --accept-licenses
+viso android use 36                      # a tested level
+viso android use 37 --accept-licenses    # API 37.0, Android 17
+viso android use 36 --offline            # switch only if nothing needs downloading
 ```
 
-It downloads the platform, a Google APIs system image for this machine's architecture, and the platform-tools, build-tools, NDK and emulator — several gigabytes the first time — verifies each archive and unpacks it into `~/.viso/android/sdk/`. When `ANDROID_HOME` or `ANDROID_SDK_ROOT` names an SDK, Viso uses that one instead; unset it to use Viso's.
+It downloads the platform, a Google APIs system image for this machine's architecture, and the platform-tools, build-tools, NDK and emulator. That is several gigabytes the first time; another level later adds only its platform and image. It verifies each archive and unpacks it into `~/.viso/android/sdk/`. A tested level uses the component revisions Viso pins. Any other level uses the newest stable ones the repository lists, read again when the cached list is a day old. If its system image needs a newer emulator than the shared one, the repository's stable emulator comes too. A level Viso is not tested with is installed all the same, and a note says so.
+
+```text
+$ viso android use 37 --accept-licenses
+[viso] installing API 37.0 (Android 17): 2.02 GiB to download
+…
+installed API 37.0 (Android 17): platforms;android-37.0, system-images;android-37.0;google_apis;arm64-v8a; it is the default now
+note: Viso is not tested with this level; the levels it is tested with are marked `tested` in `viso android list`
+```
+
+When `ANDROID_HOME` or `ANDROID_SDK_ROOT` names an SDK, Viso uses that one instead; unset it to use Viso's.
 
 ### viso android doctor
 

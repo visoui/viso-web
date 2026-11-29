@@ -14,19 +14,22 @@ viso run android
 ### 配置 SDK {#set-up-the-sdk}
 
 ```bash
-viso android list         # the API levels Viso can install, what is installed, the default
+viso android list         # every API level you can install, read from the Android repository
 viso android use 36       # install API 36's tested set and make it the default
 viso android doctor       # check the SDK, emulator, acceleration and profiles
 ```
 
 ```text
-API   ANDROID   STATUS       SYSTEM IMAGE            DEFAULT
-36    16        installed    google_apis/arm64-v8a   *
-35    15        available    google_apis/arm64-v8a
-34    14        available    google_apis/arm64-v8a
+API    ANDROID  STATUS      DOWNLOAD   SYSTEM IMAGE                  EOL         NOTES
+37.2   17       available   3.62 GiB   google_apis_ps16k/arm64-v8a   -
+37.1   17       available   3.38 GiB   google_apis_ps16k/arm64-v8a   -
+37.0   17       available   3.39 GiB   google_apis/arm64-v8a         -
+36.1   16       available   3.23 GiB   google_apis/arm64-v8a         -
+36     16       available   3.17 GiB   google_apis/arm64-v8a         -           tested
+…
 ```
 
-`viso android use` 会为该 API level 下载一套固定的、测试过的组件——platform tools、build tools、NDK、模拟器、platform 以及适合你机器架构的系统镜像——每个都按公布的大小和哈希校验。它会先请你接受 Android SDK 许可；在脚本里传 `--accept-licenses`。加 `--offline` 时只会切换到已安装的 level。
+`viso android list` 读取 Android 官方仓库，所以会从新到旧列出你能安装的每个稳定 level。Viso 测试过的（36、35、34）标 `tested`，其他的照样能装能跑；各列含义和离线用法见 [`viso android list`](/zh/reference/cli#viso-android-list)。`viso android use` 会下载该 level 的组件——platform tools、build tools、NDK、模拟器、platform 以及适合你机器架构的系统镜像——每个都按公布的大小和哈希校验。它会先请你接受 Android SDK 许可；在脚本里传 `--accept-licenses`。加 `--offline` 时只会切换到已安装的 level。
 
 构建 Android 外壳还需要 JDK（`javac`），`viso android doctor` 会检查它。
 

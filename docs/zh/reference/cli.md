@@ -178,58 +178,67 @@ package.version                   (unset)      default
 viso android list [--json] [--offline]
 ```
 
-列出 Viso 能装好的 Android 版本：Viso 有测试过的组件集的每个 API level、各自在本机装了多少，以及哪个是默认值。`viso android use` 只装这几个 level，目前是 36（Android 16）、35（Android 15）和 34（Android 14）。别的 level 会被拒绝，报 `ANDROID_API_UNSUPPORTED`，错误信息里列出支持的 level。
+列出能安装的 Android 版本。它联网读取 Android 官方仓库（`dl.google.com/android/repository`），列出从 26（app 支持的最低 level）往上、有 SDK platform 且有本机架构 Google APIs 系统镜像的每个稳定 API level。每个 level 显示本机装了多少、还要下载多少，以及哪个是默认值。Viso 测试过的 level 标 `tested`。
 
 ```text
 $ viso android list
-API   ANDROID   STATUS      SYSTEM IMAGE              DEFAULT
-36    16        installed   google_apis/arm64-v8a     *
-35    15        partial     google_apis/arm64-v8a
-34    14        partial     google_apis/arm64-v8a
+API    ANDROID  STATUS      DOWNLOAD   SYSTEM IMAGE                  EOL         NOTES
+37.2   17       partial     2.26 GiB   google_apis_ps16k/arm64-v8a   -
+37.1   17       partial     2.02 GiB   google_apis_ps16k/arm64-v8a   -
+37.0   17       partial     2.02 GiB   google_apis/arm64-v8a         -
+36.1   16       partial     1.86 GiB   google_apis/arm64-v8a         -
+36     16       installed   -          google_apis/arm64-v8a         -           default, tested
+35     15       partial     1.72 GiB   google_apis/arm64-v8a         -           tested
+34     14       partial     1.56 GiB   google_apis/arm64-v8a         -           tested
+33     13       partial     1.70 GiB   google_apis/arm64-v8a         2026-03-02
+32     12.1     partial     1.52 GiB   google_apis/arm64-v8a         2025-03-03
+…
+26     8.0      partial     760 MiB    google_apis/arm64-v8a         2021-01-01
 
+from the Android repository, read now; `tested` levels are the sets Viso is tested with
 SDK /Users/me/.viso/android/sdk (installed by `viso android use`)
 ```
 
 | 列 | 含义 |
 |---|---|
-| `API` | API level，也就是 `viso android use` 和 `viso android emulator create --api` 的参数 |
-| `ANDROID` | 对应的 Android 版本 |
-| `STATUS` | `installed`：这个 level 的组件都已在 Viso 的 SDK 里。`partial`：只装了一部分，通常是别的 level 带进来的共享组件（platform-tools、build-tools、NDK、模拟器），它自己的 platform 和系统镜像还没装；`viso android use <API>` 只下载缺的部分。`available`：一样都还没装 |
-| `SYSTEM IMAGE` | 这个 level 安装的模拟器镜像：Google APIs 镜像，架构跟本机一致（x86-64 机器上是 `x86_64`，Apple 芯片等 ARM64 机器上是 `arm64-v8a`） |
-| `DEFAULT` | 最近一次 `viso android use` 选中的 level 标 `*`；新建模拟器 profile 不传 `--api` 时用它 |
+| `API` | 仓库里的 API level 名（`36`、`36.1`、`37.0`），也就是 `viso android use` 和 `viso android emulator create --api` 的参数 |
+| `ANDROID` | 对应的 Android 版本，来自 [endoflife.date](https://endoflife.date/android)；读不到时显示 `-` |
+| `STATUS` | `installed`：这个 level 的组件都已在 Viso 的 SDK 里。`partial`：只装了一部分，通常是各 level 共用的组件（platform-tools、build-tools、NDK、模拟器），它自己的 platform 和系统镜像还没装。`available`：一样都还没装 |
+| `DOWNLOAD` | `viso android use <API>` 还要下载多少；不用下载时显示 `-` |
+| `SYSTEM IMAGE` | 这个 level 安装的模拟器镜像：Google APIs 镜像，架构跟本机一致（x86-64 机器上是 `x86_64`，Apple 芯片等 ARM64 机器上是 `arm64-v8a`）。没有普通 Google APIs 镜像的 level 用它的 16 KB 页大小版本 `google_apis_ps16k` |
+| `EOL` | 这个版本停止安全更新的日期；还在更新时显示 `-` |
+| `NOTES` | `default`：最近一次 `viso android use` 选中的 level，新建模拟器 profile 不传 `--api` 时用它。`tested`：Viso 测试过的组件集之一，目前是 36、35、34 |
 
-最后一行是构建和模拟器使用的 SDK，以及它是从哪里找到的。
+预览版（`CANARY`、beta）和 SDK 扩展 platform（`36-ext19`）不列出。没标 `tested` 的 level 照样能装能跑，它的每个压缩包都会按仓库公布的大小和 SHA-1 校验。
 
-加 `--offline` 时只列已安装的 level。在什么都没装的机器上，每个 level 都是 `available`，也没有默认值。
+最后几行是构建和模拟器使用的 SDK，以及它是从哪里找到的。
 
-`--json` 会多给出每个 level 要下载的东西：每个组件的 SDK 路径、revision、是否已装和下载字节数；另外还有 `images`，即在用的 SDK 里实际装了的系统镜像：
+**离线和缓存。** 每次读到的列表都保存在 `~/.viso/android/catalog/`。加 `--offline`，或者连不上仓库时（会有 warning 提示），就用这份副本，底部会注明是多久前读的。还没有副本时只列 tested level。列表和下载都要能访问 `dl.google.com`；访问不了时设置 `HTTPS_PROXY` 即可，Viso 用 `curl` 下载，会走这个代理。
+
+`--json` 给出每个 level 的 `api`（字符串）、`android`、`eol`、`tested`、`status`、`system_image`、`default`、`download_bytes` 和 `components`；每个组件带 SDK 路径、revision、是否已装和下载大小。payload 里另有 `catalog`，说明列表的来源（`source` 为 `fetched`、`cached` 或 `tested`，以及 `age_s`）；还有 `images`，即在用 SDK 里实际装了的系统镜像：
 
 ```bash
 # 各 level 及其状态
-viso android list --json | jq -c 'select(.type=="result") | .payload.apis[] | {api, android, status, default}'
-# 安装 API 35 还要下载多少 MB
-viso android list --json | jq 'select(.type=="result") | .payload.apis[] | select(.api==35)
-  | [.components[] | select(.installed|not) | .download_bytes] | add / 1e6'
+viso android list --json | jq -c 'select(.type=="result") | .payload.apis[] | {api, android, status, tested, default}'
+# 安装 API 37.0 还要下载多少 GB
+viso android list --json | jq 'select(.type=="result") | .payload.apis[] | select(.api=="37.0") | .download_bytes / 1e9'
 ```
 
 ```text
-{"api":36,"android":"16","status":"installed","default":true}
-{"api":35,"android":"15","status":"partial","default":false}
-{"api":34,"android":"14","status":"partial","default":false}
-1843.207768
+{"api":"37.2","android":"17","status":"partial","tested":false,"default":false}
+{"api":"37.1","android":"17","status":"partial","tested":false,"default":false}
+{"api":"37.0","android":"17","status":"partial","tested":false,"default":false}
+{"api":"36.1","android":"16","status":"partial","tested":false,"default":false}
+{"api":"36","android":"16","status":"installed","tested":true,"default":true}
+…
+2.171380069
 ```
 
 #### 在用的是另一个 SDK 时 {#android-list-other-sdk}
 
-`ANDROID_HOME` 或 `ANDROID_SDK_ROOT` 指向某个 SDK（比如 Android Studio 的）时，构建和模拟器都用那个 SDK，而上面的表格描述的仍是 Viso 自己的 SDK。这时列表还会列出那个 SDK 里装了的系统镜像，也就是在那里 `viso android emulator create --api` 能用的 level：
+`ANDROID_HOME` 或 `ANDROID_SDK_ROOT` 指向某个 SDK（比如 Android Studio 的）时，构建和模拟器都用那个 SDK，`STATUS` 列描述的却仍是 Viso 自己的 SDK。这时列表还会列出那个 SDK 里装了的系统镜像，也就是在那里 `viso android emulator create --api` 能用的 level：
 
 ```text
-$ viso android list
-API   ANDROID   STATUS      SYSTEM IMAGE              DEFAULT
-36    16        installed   google_apis/arm64-v8a     *
-35    15        partial     google_apis/arm64-v8a
-34    14        partial     google_apis/arm64-v8a
-
 SDK /Users/me/Library/Android/sdk (from `ANDROID_HOME`)
 API     SYSTEM IMAGE
 37.0    google_apis_playstore_ps16k/arm64-v8a
@@ -237,7 +246,7 @@ API     SYSTEM IMAGE
 note: the levels above are those `viso android use` installs into /Users/me/.viso/android/sdk; builds and new emulator profiles use the SDK above (unset `ANDROID_HOME` to use Viso's)
 ```
 
-那个 SDK 里的系统镜像要用 Android Studio 的 SDK Manager 或 `sdkmanager` 安装，`viso android use` 不负责。装好的任何镜像都可以用来建 profile：`viso android emulator create pixel37 --api 37` 会选中 `37.0`，因为整数 level 能匹配它的小版本。想换回 Viso 的 SDK，取消这两个变量（`unset ANDROID_HOME ANDROID_SDK_ROOT`），或者只在单条命令里去掉它们：`env -u ANDROID_HOME -u ANDROID_SDK_ROOT viso run android`。
+那个 SDK 里的系统镜像要用 Android Studio 的 SDK Manager 或 `sdkmanager` 安装，`viso android use` 不负责。装好的任何镜像都可以用来建 profile：`viso android emulator create pixel37 --api 37` 会选中 `37.0`，因为整数 level 能匹配它的小版本。想换回 Viso 的 SDK，就取消这两个变量（`unset ANDROID_HOME ANDROID_SDK_ROOT`），或者只在单条命令里去掉它们：`env -u ANDROID_HOME -u ANDROID_SDK_ROOT viso run android`。
 
 已有的每个 profile 跑的是哪个 level，看 [`viso android emulator list`](#viso-android-emulator) 的 `SYSTEM` 列。
 
@@ -247,14 +256,25 @@ note: the levels above are those `viso android use` installs into /Users/me/.vis
 viso android use <API> [--accept-licenses]
 ```
 
-安装某个 API level 测试过的组件集并设为默认。`--accept-licenses` 不经询问直接接受 SDK 许可；加 `--offline` 时只切换到已安装的 level。
+安装 `viso android list` 列出的任一 level，并设为默认。level 按列表里的写法给（`36`、`36.1`、`37.2`）；整数指它的 `.0` 版本，所以 `37` 就是 `37.0`。`--accept-licenses` 不经询问直接接受 SDK 许可。加 `--offline` 时只切换到已安装的 level。列表里没有的 level 会被拒绝，报 `ANDROID_API_UNSUPPORTED`，错误信息里列出能装的 level。
 
 ```bash
-viso android use 36
-viso android use 35 --accept-licenses
+viso android use 36                      # 测试过的 level
+viso android use 37 --accept-licenses    # API 37.0，Android 17
+viso android use 36 --offline            # 无需下载时才切换
 ```
 
-它会下载 platform、适合本机架构的 Google APIs 系统镜像，以及 platform-tools、build-tools、NDK 和模拟器——第一次有好几 GB——逐个校验压缩包后解压到 `~/.viso/android/sdk/`。如果 `ANDROID_HOME` 或 `ANDROID_SDK_ROOT` 指向一个 SDK，Viso 会改用它；取消这个变量才会用 Viso 自己的。
+它会下载 platform、适合本机架构的 Google APIs 系统镜像，以及 platform-tools、build-tools、NDK 和模拟器。第一次有好几 GB，之后再装别的 level 只需下载它自己的 platform 和镜像。每个压缩包都会校验，再解压到 `~/.viso/android/sdk/`。tested level 用 Viso 固定的组件版本；其他 level 用仓库列出的最新稳定版本，缓存的列表超过一天会重新读取。如果系统镜像要求的模拟器比共用的那个新，会一并装上仓库的稳定版模拟器。Viso 没测试过的 level 照样安装，只是会附一条提示。
+
+```text
+$ viso android use 37 --accept-licenses
+[viso] installing API 37.0 (Android 17): 2.02 GiB to download
+…
+installed API 37.0 (Android 17): platforms;android-37.0, system-images;android-37.0;google_apis;arm64-v8a; it is the default now
+note: Viso is not tested with this level; the levels it is tested with are marked `tested` in `viso android list`
+```
+
+`ANDROID_HOME` 或 `ANDROID_SDK_ROOT` 指向某个 SDK 时，Viso 会改用它；取消这个变量才会用 Viso 自己的。
 
 ### viso android doctor
 
