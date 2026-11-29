@@ -174,7 +174,11 @@ Manage the Android SDK and the emulator profiles `viso run android` runs on. See
 
 ### viso android list
 
-The supported API levels, what each installs, and which is the default.
+```text
+viso android list [--json] [--offline]
+```
+
+Shows the Android versions Viso can set up: every API level Viso has a tested component set for, what each has installed on this machine, and which one is the default. These are the only levels `viso android use` installs: today 36 (Android 16), 35 (Android 15) and 34 (Android 14). Other levels are refused with `ANDROID_API_UNSUPPORTED`, and the error lists the supported ones.
 
 ```text
 $ viso android list
@@ -186,7 +190,56 @@ API   ANDROID   STATUS      SYSTEM IMAGE              DEFAULT
 SDK /Users/me/.viso/android/sdk (installed by `viso android use`)
 ```
 
-`STATUS` is `available` (nothing installed), `partial` or `installed`; `DEFAULT` marks the level new emulator profiles use.
+| Column | Means |
+|---|---|
+| `API` | the API level, the argument of `viso android use` and `viso android emulator create --api` |
+| `ANDROID` | the Android version it is |
+| `STATUS` | `installed`: every component of the level is in Viso's SDK. `partial`: only some are, usually the shared ones another level brought (platform-tools, build-tools, NDK, emulator) while its own platform and system image are missing; `viso android use <API>` downloads only what is missing. `available`: none of it is installed yet |
+| `SYSTEM IMAGE` | the emulator image the level installs: Google APIs, for this machine's architecture (`x86_64` on x86-64 machines, `arm64-v8a` on ARM64 ones such as Apple silicon) |
+| `DEFAULT` | `*` on the level `viso android use` chose last; new emulator profiles use it when `--api` is omitted |
+
+The last line names the SDK that builds and emulators use, and where it was found.
+
+With `--offline`, only the installed levels are listed. On a machine with nothing installed yet, every level shows `available` and none is the default.
+
+`--json` adds what each level would download: every component with its SDK path, its revision, whether it is installed and its download size in bytes. It also adds `images`, the system images the SDK in use actually has:
+
+```bash
+# the levels and their status
+viso android list --json | jq -c 'select(.type=="result") | .payload.apis[] | {api, android, status, default}'
+# what installing API 35 still downloads, in MB
+viso android list --json | jq 'select(.type=="result") | .payload.apis[] | select(.api==35)
+  | [.components[] | select(.installed|not) | .download_bytes] | add / 1e6'
+```
+
+```text
+{"api":36,"android":"16","status":"installed","default":true}
+{"api":35,"android":"15","status":"partial","default":false}
+{"api":34,"android":"14","status":"partial","default":false}
+1843.207768
+```
+
+#### When another SDK is in use {#android-list-other-sdk}
+
+If `ANDROID_HOME` or `ANDROID_SDK_ROOT` names an SDK (say Android Studio's), builds and emulators use that SDK, and the table above still describes Viso's own SDK. The list then also prints the system images that SDK has, which are the levels `viso android emulator create --api` can use there:
+
+```text
+$ viso android list
+API   ANDROID   STATUS      SYSTEM IMAGE              DEFAULT
+36    16        installed   google_apis/arm64-v8a     *
+35    15        partial     google_apis/arm64-v8a
+34    14        partial     google_apis/arm64-v8a
+
+SDK /Users/me/Library/Android/sdk (from `ANDROID_HOME`)
+API     SYSTEM IMAGE
+37.0    google_apis_playstore_ps16k/arm64-v8a
+
+note: the levels above are those `viso android use` installs into /Users/me/.viso/android/sdk; builds and new emulator profiles use the SDK above (unset `ANDROID_HOME` to use Viso's)
+```
+
+In that SDK, system images are installed with Android Studio's SDK Manager or `sdkmanager`, not with `viso android use`. Any installed image works for a profile: `viso android emulator create pixel37 --api 37` takes `37.0`, since a whole-number level matches its minor versions. To go back to Viso's SDK, unset the variable (`unset ANDROID_HOME ANDROID_SDK_ROOT`) or run commands without it: `env -u ANDROID_HOME -u ANDROID_SDK_ROOT viso run android`.
+
+The level each existing profile runs is in the `SYSTEM` column of [`viso android emulator list`](#viso-android-emulator).
 
 ### viso android use
 

@@ -14,7 +14,7 @@ There is no signing, provisioning or physical device in the dev loop, and you ne
 ### Set up the SDK
 
 ```bash
-viso android list         # the supported API levels, what is installed, the default
+viso android list         # the API levels Viso can install, what is installed, the default
 viso android use 36       # install API 36's tested set and make it the default
 viso android doctor       # check the SDK, emulator, acceleration and profiles
 ```

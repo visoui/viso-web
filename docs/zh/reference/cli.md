@@ -174,7 +174,11 @@ package.version                   (unset)      default
 
 ### viso android list
 
-支持的 API level、每个会安装什么，以及哪个是默认值。
+```text
+viso android list [--json] [--offline]
+```
+
+列出 Viso 能装好的 Android 版本：Viso 有测试过的组件集的每个 API level、各自在本机装了多少，以及哪个是默认值。`viso android use` 只装这几个 level，目前是 36（Android 16）、35（Android 15）和 34（Android 14）。别的 level 会被拒绝，报 `ANDROID_API_UNSUPPORTED`，错误信息里列出支持的 level。
 
 ```text
 $ viso android list
@@ -186,7 +190,56 @@ API   ANDROID   STATUS      SYSTEM IMAGE              DEFAULT
 SDK /Users/me/.viso/android/sdk (installed by `viso android use`)
 ```
 
-`STATUS` 是 `available`（什么都没装）、`partial` 或 `installed`；`DEFAULT` 标出新建模拟器 profile 使用的 level。
+| 列 | 含义 |
+|---|---|
+| `API` | API level，也就是 `viso android use` 和 `viso android emulator create --api` 的参数 |
+| `ANDROID` | 对应的 Android 版本 |
+| `STATUS` | `installed`：这个 level 的组件都已在 Viso 的 SDK 里。`partial`：只装了一部分，通常是别的 level 带进来的共享组件（platform-tools、build-tools、NDK、模拟器），它自己的 platform 和系统镜像还没装；`viso android use <API>` 只下载缺的部分。`available`：一样都还没装 |
+| `SYSTEM IMAGE` | 这个 level 安装的模拟器镜像：Google APIs 镜像，架构跟本机一致（x86-64 机器上是 `x86_64`，Apple 芯片等 ARM64 机器上是 `arm64-v8a`） |
+| `DEFAULT` | 最近一次 `viso android use` 选中的 level 标 `*`；新建模拟器 profile 不传 `--api` 时用它 |
+
+最后一行是构建和模拟器使用的 SDK，以及它是从哪里找到的。
+
+加 `--offline` 时只列已安装的 level。在什么都没装的机器上，每个 level 都是 `available`，也没有默认值。
+
+`--json` 会多给出每个 level 要下载的东西：每个组件的 SDK 路径、revision、是否已装和下载字节数；另外还有 `images`，即在用的 SDK 里实际装了的系统镜像：
+
+```bash
+# 各 level 及其状态
+viso android list --json | jq -c 'select(.type=="result") | .payload.apis[] | {api, android, status, default}'
+# 安装 API 35 还要下载多少 MB
+viso android list --json | jq 'select(.type=="result") | .payload.apis[] | select(.api==35)
+  | [.components[] | select(.installed|not) | .download_bytes] | add / 1e6'
+```
+
+```text
+{"api":36,"android":"16","status":"installed","default":true}
+{"api":35,"android":"15","status":"partial","default":false}
+{"api":34,"android":"14","status":"partial","default":false}
+1843.207768
+```
+
+#### 在用的是另一个 SDK 时 {#android-list-other-sdk}
+
+`ANDROID_HOME` 或 `ANDROID_SDK_ROOT` 指向某个 SDK（比如 Android Studio 的）时，构建和模拟器都用那个 SDK，而上面的表格描述的仍是 Viso 自己的 SDK。这时列表还会列出那个 SDK 里装了的系统镜像，也就是在那里 `viso android emulator create --api` 能用的 level：
+
+```text
+$ viso android list
+API   ANDROID   STATUS      SYSTEM IMAGE              DEFAULT
+36    16        installed   google_apis/arm64-v8a     *
+35    15        partial     google_apis/arm64-v8a
+34    14        partial     google_apis/arm64-v8a
+
+SDK /Users/me/Library/Android/sdk (from `ANDROID_HOME`)
+API     SYSTEM IMAGE
+37.0    google_apis_playstore_ps16k/arm64-v8a
+
+note: the levels above are those `viso android use` installs into /Users/me/.viso/android/sdk; builds and new emulator profiles use the SDK above (unset `ANDROID_HOME` to use Viso's)
+```
+
+那个 SDK 里的系统镜像要用 Android Studio 的 SDK Manager 或 `sdkmanager` 安装，`viso android use` 不负责。装好的任何镜像都可以用来建 profile：`viso android emulator create pixel37 --api 37` 会选中 `37.0`，因为整数 level 能匹配它的小版本。想换回 Viso 的 SDK，取消这两个变量（`unset ANDROID_HOME ANDROID_SDK_ROOT`），或者只在单条命令里去掉它们：`env -u ANDROID_HOME -u ANDROID_SDK_ROOT viso run android`。
+
+已有的每个 profile 跑的是哪个 level，看 [`viso android emulator list`](#viso-android-emulator) 的 `SYSTEM` 列。
 
 ### viso android use
 
