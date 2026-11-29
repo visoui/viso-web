@@ -608,6 +608,7 @@ Build a dev artifact for a browser and serve it, hot reloading it — without op
 
 ```text
 viso serve [TARGET]... [--host <IP>] [--port <N>] [--open] [--lan] [--no-hot-reload]
+viso serve <TARGET> --profile release|shipping [--host <IP>] [--port <N>] [--open] [--lan]
 ```
 
 | Argument / option | Meaning |
@@ -618,12 +619,14 @@ viso serve [TARGET]... [--host <IP>] [--port <N>] [--open] [--lan] [--no-hot-rel
 | `--open` | open the page in the system's browser |
 | `--lan` | serve the network too, at this machine's private address |
 | `--no-hot-reload` | keep the session up but apply no edit |
+| `--profile release\|shipping` | build that profile once and [preview its bundle](#preview-a-build) instead of a dev session |
 
 ```bash
 viso serve web-gpu
 viso serve web-gpu --port 9000 --open
 viso serve web-gpu --lan
 viso serve web-gpu web-dom       # /web-gpu/ and /web-dom/ on one port
+viso serve web-gpu --profile shipping
 ```
 
 See [Web](/guide/web#viso-serve).
@@ -659,6 +662,16 @@ Open the second address on a device on the same network; hot reload reaches it t
 ::: warning `--lan` exposes the dev session
 Anyone on the network can load the page and drive the session while it runs. A phone's browser offers WebGPU only on a secure context, which a LAN address is not, so a `web-gpu` page falls back to the CPU raster there; `web-dom` pages are unaffected.
 :::
+
+### Preview a release or shipping build {#preview-a-build}
+
+```text
+$ viso serve web-gpu --profile shipping
+[viso] the page downloads 841 KiB at startup, 1.14 MiB more as the app needs it (6.42 MiB uncompressed)
+[viso] serving at http://127.0.0.1:8000/
+```
+
+With `--profile release` or `--profile shipping`, `viso serve` builds that profile once and serves its `dist/web/` bundle as a static host would: the `.br` or `.gz` copy the browser accepts, cross-origin isolation for a threaded bundle, and the dev server's security headers. The size line counts each file at its smallest copy; "more as the app needs it" is the lazily loaded module of a split build, and it is left out when there is none. There is no dev session: no hot reload, no reconnect, so rerun after an edit. A preview takes one target; several, or `--no-hot-reload`, is `CLI_USAGE`. `--open`, `--port`, `--lan` and `[web.serve]` work as for a dev session. See [How each profile builds for the web](/guide/web#how-each-profile-builds-for-the-web).
 
 ## viso fmt
 

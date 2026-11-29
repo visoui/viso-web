@@ -608,6 +608,7 @@ Built web-gpu (dev) in 89.2 s
 
 ```text
 viso serve [TARGET]... [--host <IP>] [--port <N>] [--open] [--lan] [--no-hot-reload]
+viso serve <TARGET> --profile release|shipping [--host <IP>] [--port <N>] [--open] [--lan]
 ```
 
 | 参数 / 选项 | 含义 |
@@ -618,12 +619,14 @@ viso serve [TARGET]... [--host <IP>] [--port <N>] [--open] [--lan] [--no-hot-rel
 | `--open` | 在系统浏览器里打开页面 |
 | `--lan` | 同时向网络提供服务，使用本机的私有地址 |
 | `--no-hot-reload` | 保持 session，但不应用任何编辑 |
+| `--profile release\|shipping` | 把该 profile 构建一次并[预览它的 bundle](#preview-a-build)，不开 dev session |
 
 ```bash
 viso serve web-gpu
 viso serve web-gpu --port 9000 --open
 viso serve web-gpu --lan
 viso serve web-gpu web-dom       # /web-gpu/ and /web-dom/ on one port
+viso serve web-gpu --profile shipping
 ```
 
 见 [Web](/zh/guide/web#viso-serve)。
@@ -659,6 +662,16 @@ $ viso serve web-dom --lan
 ::: warning 注意：`--lan` 会暴露 dev session
 运行期间，网络上的任何人都能加载页面并操作这个 session。手机浏览器只在 secure context 下提供 WebGPU，而局域网地址不是，所以 `web-gpu` 页面在那里会退回 CPU 光栅器；`web-dom` 页面不受影响。
 :::
+
+### 预览 release 或 shipping 构建 {#preview-a-build}
+
+```text
+$ viso serve web-gpu --profile shipping
+[viso] the page downloads 841 KiB at startup, 1.14 MiB more as the app needs it (6.42 MiB uncompressed)
+[viso] serving at http://127.0.0.1:8000/
+```
+
+带 `--profile release` 或 `--profile shipping` 时，`viso serve` 把该 profile 构建一次，然后像静态托管那样提供 `dist/web/` 里的 bundle：按浏览器接受的编码返回 `.br` 或 `.gz` 副本，为多线程 bundle 提供跨源隔离，并带上 dev server 的安全头。大小那一行按每个文件最小的副本计；"more as the app needs it" 是拆分构建里懒加载的模块，没有拆分时不显示。这里没有 dev session：没有热重载、不会重连，改了代码要重新运行。预览只接受一个 target；多个 target 或 `--no-hot-reload` 会报 `CLI_USAGE`。`--open`、`--port`、`--lan` 和 `[web.serve]` 与 dev session 一样生效。见[各 profile 如何构建 Web](/zh/guide/web#how-each-profile-builds-for-the-web)。
 
 ## viso fmt
 

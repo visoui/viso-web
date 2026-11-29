@@ -83,6 +83,24 @@ open = true
 
 dev server 会发送 `X-Content-Type-Options: nosniff`、同源资源策略，以及限制脚本来源的 Content Security Policy（应用自己的请求、图片和字体不受限制）。`Host` 与所服务地址不符的请求会被拒绝，以防 DNS rebinding。
 
+### 预览 release 或 shipping 构建 {#preview-a-release-or-shipping-build}
+
+想看看最终发布的是什么、有多大，就用别的 profile 来 serve：
+
+```bash
+viso serve web-gpu --profile release
+viso serve web-gpu --profile shipping --open
+```
+
+它会把该 profile 构建一次，然后像正式托管那样提供 `dist/web/` 里的 bundle：按浏览器接受的编码返回 `.br` 或 `.gz` 副本，为多线程 bundle 发送跨源隔离头，安全头与上文相同。这里没有 dev session——没有热重载、不会重连——改了代码要重新运行。开始服务前，它会报告页面要下载多少：
+
+```text
+[viso] the page downloads 841 KiB at startup, 1.14 MiB more as the app needs it (6.42 MiB uncompressed)
+[viso] serving at http://127.0.0.1:8000/
+```
+
+每个文件按它最小的那份副本计；"more as the app needs it" 是[拆分](#how-each-profile-builds-for-the-web)构建中懒加载的那部分模块。预览一次只服务一个 target，`--no-hot-reload` 对它不适用。按 Ctrl-C 结束。
+
 ## DOM 页面 {#dom-pages}
 
 用 `web-dom` 时，页面就是你的根 `.vs` view——`src/app.vs` 导出的组件——被转换成语义化的 HTML 和 CSS。它的 state、handler、列表、computed 值、effect 和 task 都跑在 WebAssembly 里的 Viso VM 上。永远不变的文字会直接渲染进 HTML。
@@ -180,6 +198,10 @@ brotli = true
 ```
 
 shipping 的 Web 构建需要 `wasm-opt`；没有它时，dev 和 release 构建会警告并保留未优化的模块。
+
+::: tip 为什么 dev 模块这么大
+dev 的 `.wasm` 未经优化并保留调试信息，好让浏览器调试器显示 Rust 源码和函数名——它的大部分体积（小应用也有几百 MB）就是这些 DWARF。dev 下什么都不压缩、不精简。在 `[profile.dev.web]` 下设 `source_maps = false` 可让 dev 模块小很多；想看真实下载大小，就[预览 shipping 构建](#preview-a-release-or-shipping-build)。
+:::
 
 ::: details 详情
 拆分与线程：`split = "auto"` 会拆分不带调试信息的 shipping 构建——由 headless Chromium（`VISO_CHROME`）加载一次页面，记下启动时调用了哪些函数，其余全部移进懒加载模块。缺少工具时会警告并发布单个模块。

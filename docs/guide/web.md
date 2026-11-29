@@ -83,6 +83,24 @@ With `--lan`, any device on your network can load the page and drive the dev ses
 
 The dev server sends `X-Content-Type-Options: nosniff`, a same-origin resource policy and a Content Security Policy that limits script sources (your app's own requests, images and fonts are not restricted). Requests whose `Host` is not the address being served are refused, which stops DNS rebinding.
 
+### Preview a release or shipping build
+
+To see what you will ship — and how big it is — serve another profile:
+
+```bash
+viso serve web-gpu --profile release
+viso serve web-gpu --profile shipping --open
+```
+
+This builds that profile once and serves its `dist/web/` bundle the way a host would: the `.br` or `.gz` copy the browser accepts, the cross-origin isolation headers a threaded bundle needs, and the same security headers as above. There is no dev session — no hot reload, no reconnect — so edits need another run. Before it serves, it reports what the page downloads:
+
+```text
+[viso] the page downloads 841 KiB at startup, 1.14 MiB more as the app needs it (6.42 MiB uncompressed)
+[viso] serving at http://127.0.0.1:8000/
+```
+
+Each file counts at its smallest copy; the "more as the app needs it" part is the lazily loaded module of a [split](#how-each-profile-builds-for-the-web) build. A preview serves one target at a time, and `--no-hot-reload` does not apply to it. Ctrl-C stops it.
+
 ## DOM pages
 
 With `web-dom`, the page is your root `.vs` view — the component `src/app.vs` exports — turned into semantic HTML and CSS. Its state, handlers, lists, computed values, effects and tasks run on the Viso VM in WebAssembly. Text that never changes is rendered straight into the HTML.
@@ -180,6 +198,10 @@ brotli = true
 ```
 
 A shipping web build needs `wasm-opt`; without it, dev and release builds warn and keep the module unoptimized.
+
+::: tip Why the dev module is so large
+A dev `.wasm` is unoptimized and keeps its debug info, so the browser's debugger can show Rust source and function names — most of its size (a few hundred MB for a small app) is that DWARF. Nothing is minified or compressed in dev. Set `source_maps = false` under `[profile.dev.web]` for a much smaller dev module, or [preview a shipping build](#preview-a-release-or-shipping-build) to see the real download size.
+:::
 
 ::: details Splitting and threads
 `split = "auto"` splits shipping builds without debug info: a headless Chromium (`VISO_CHROME`) loads the page once to learn which functions startup calls, and everything else moves to a lazily loaded module. Without the tools it warns and ships one module.
