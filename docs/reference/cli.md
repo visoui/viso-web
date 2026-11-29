@@ -178,7 +178,7 @@ Manage the Android SDK and the emulator profiles `viso run android` runs on. See
 viso android list [--json] [--offline]
 ```
 
-Lists the Android versions you can install. It reads the official Android repository (`dl.google.com/android/repository`) and shows every stable API level, from 26 (the lowest an app supports) up, that has an SDK platform and a Google APIs system image for this machine. For each it shows what is installed here, what is left to download, and which level is the default. The levels Viso is tested with are marked `tested`.
+Lists the Android versions you can install. It reads the official Android repository's manifests ([which repository](#android-repository)) and shows every stable API level, from 26 (the lowest an app supports) up, that has an SDK platform and a Google APIs system image for this machine. For each it shows what is installed here, what is left to download, and which level is the default. The levels Viso is tested with are marked `tested`.
 
 ```text
 $ viso android list
@@ -195,7 +195,7 @@ API    ANDROID  STATUS      DOWNLOAD   SYSTEM IMAGE                  EOL        
 …
 26     8.0      partial     760 MiB    google_apis/arm64-v8a         2021-01-01
 
-from the Android repository, read now; `tested` levels are the sets Viso is tested with
+from the Android repository (dl.google.com), read now; `tested` levels are the sets Viso is tested with
 SDK /Users/me/.viso/android/sdk (installed by `viso android use`)
 ```
 
@@ -213,9 +213,22 @@ Preview releases (`CANARY`, betas) and SDK extension platforms (`36-ext19`) are 
 
 The last lines name the SDK that builds and emulators use, and where it was found.
 
-**Offline and caching.** Each read is kept in `~/.viso/android/catalog/`. With `--offline`, or when the repository cannot be reached (a warning says so), the list comes from that copy, and the footer says how old it is. With no copy yet, only the tested levels are listed. `dl.google.com` has to be reachable for the list and for downloads. Where it is not, set `HTTPS_PROXY`: Viso downloads through `curl`, which honors it.
+#### Which repository {#android-repository}
 
-`--json` gives each level with `api` (a string), `android`, `eol`, `tested`, `status`, `system_image`, `default`, `download_bytes` and `components`. Each component carries its SDK path, revision, whether it is installed, and its download size. The payload also has `catalog`, which says where the list came from (`source`: `fetched`, `cached` or `tested`, and `age_s`), and `images`, the system images the SDK in use actually has:
+Viso reads the Android repository from one of two places, which hold the same files byte for byte:
+
+| Repository | Root |
+|---|---|
+| Google | `https://dl.google.com/android/repository/` |
+| Tencent Cloud's mirror | `https://mirrors.cloud.tencent.com/AndroidSDK/` |
+
+Before it reads, Viso asks [ipinfo.io](https://ipinfo.io/json) which country the machine is in. In mainland China (`CN`) it tries the mirror first, anywhere else Google first. If the first one cannot be reached, it uses the other. The order covers the manifests (`repository2-4.xml` and `sys-img/google_apis/sys-img2-4.xml`), every archive `viso android use` downloads, and the license texts it shows. Each archive is checked against the size and SHA-1 in the manifest, whichever repository it came from. The footer of the list names the repository that answered, and so does `catalog.repository` in `--json`.
+
+To skip the ipinfo.io lookup and pick the first repository yourself, set `VISO_ANDROID_MIRROR` to `google` or `tencent`. Behind a proxy, set `HTTPS_PROXY`: Viso downloads through `curl`, which honors it.
+
+**Offline and caching.** Each read is kept in `~/.viso/android/catalog/`, along with the repository it came from. With `--offline`, or when neither repository can be reached (a warning says so), the list comes from that copy, and the footer says how old it is. With no copy yet, only the tested levels are listed.
+
+`--json` gives each level with `api` (a string), `android`, `eol`, `tested`, `status`, `system_image`, `default`, `download_bytes` and `components`. Each component carries its SDK path, revision, whether it is installed, and its download size. The payload also has `catalog`, which says where the list came from (`source`: `fetched`, `cached` or `tested`, `age_s`, and `repository`, the root that answered), and `images`, the system images the SDK in use actually has:
 
 ```bash
 # the levels and their status

@@ -178,7 +178,7 @@ package.version                   (unset)      default
 viso android list [--json] [--offline]
 ```
 
-列出能安装的 Android 版本。它联网读取 Android 官方仓库（`dl.google.com/android/repository`），列出从 26（app 支持的最低 level）往上、有 SDK platform 且有本机架构 Google APIs 系统镜像的每个稳定 API level。每个 level 显示本机装了多少、还要下载多少，以及哪个是默认值。Viso 测试过的 level 标 `tested`。
+列出能安装的 Android 版本。它联网读取 Android 官方仓库的清单（[读哪个仓库](#android-repository)），列出从 26（app 支持的最低 level）往上、有 SDK platform 且有本机架构 Google APIs 系统镜像的每个稳定 API level。每个 level 显示本机装了多少、还要下载多少，以及哪个是默认值。Viso 测试过的 level 标 `tested`。
 
 ```text
 $ viso android list
@@ -195,7 +195,7 @@ API    ANDROID  STATUS      DOWNLOAD   SYSTEM IMAGE                  EOL        
 …
 26     8.0      partial     760 MiB    google_apis/arm64-v8a         2021-01-01
 
-from the Android repository, read now; `tested` levels are the sets Viso is tested with
+from the Android repository (dl.google.com), read now; `tested` levels are the sets Viso is tested with
 SDK /Users/me/.viso/android/sdk (installed by `viso android use`)
 ```
 
@@ -213,9 +213,22 @@ SDK /Users/me/.viso/android/sdk (installed by `viso android use`)
 
 最后几行是构建和模拟器使用的 SDK，以及它是从哪里找到的。
 
-**离线和缓存。** 每次读到的列表都保存在 `~/.viso/android/catalog/`。加 `--offline`，或者连不上仓库时（会有 warning 提示），就用这份副本，底部会注明是多久前读的。还没有副本时只列 tested level。列表和下载都要能访问 `dl.google.com`；访问不了时设置 `HTTPS_PROXY` 即可，Viso 用 `curl` 下载，会走这个代理。
+#### 读哪个仓库 {#android-repository}
 
-`--json` 给出每个 level 的 `api`（字符串）、`android`、`eol`、`tested`、`status`、`system_image`、`default`、`download_bytes` 和 `components`；每个组件带 SDK 路径、revision、是否已装和下载大小。payload 里另有 `catalog`，说明列表的来源（`source` 为 `fetched`、`cached` 或 `tested`，以及 `age_s`）；还有 `images`，即在用 SDK 里实际装了的系统镜像：
+Viso 从两处之一读取 Android 仓库，两处的文件逐字节相同：
+
+| 仓库 | 根地址 |
+|---|---|
+| Google | `https://dl.google.com/android/repository/` |
+| 腾讯云镜像 | `https://mirrors.cloud.tencent.com/AndroidSDK/` |
+
+读之前，Viso 先向 [ipinfo.io](https://ipinfo.io/json) 查询本机所在国家：在中国大陆（`CN`）就先试腾讯云镜像，其他地方先试 Google；先试的那个连不上，就换另一个。这个顺序适用于清单（`repository2-4.xml` 和 `sys-img/google_apis/sys-img2-4.xml`）、`viso android use` 下载的每个压缩包，以及它展示的许可文本。不管从哪个仓库下载，每个压缩包都按清单里的大小和 SHA-1 校验。列表底部会写明是哪个仓库返回的结果，`--json` 里的 `catalog.repository` 也会给出。
+
+想跳过 ipinfo.io 查询、自己指定先用哪个仓库，就把 `VISO_ANDROID_MIRROR` 设为 `google` 或 `tencent`。在代理后面时设置 `HTTPS_PROXY`：Viso 用 `curl` 下载，会走这个代理。
+
+**离线和缓存。** 每次读到的列表连同来源仓库都保存在 `~/.viso/android/catalog/`。加 `--offline`，或者两个仓库都连不上时（会有 warning 提示），就用这份副本，底部会注明是多久前读的。还没有副本时只列 tested level。
+
+`--json` 给出每个 level 的 `api`（字符串）、`android`、`eol`、`tested`、`status`、`system_image`、`default`、`download_bytes` 和 `components`；每个组件带 SDK 路径、revision、是否已装和下载大小。payload 里另有 `catalog`，说明列表的来源（`source` 为 `fetched`、`cached` 或 `tested`，`age_s`，以及返回结果的仓库根地址 `repository`）；还有 `images`，即在用 SDK 里实际装了的系统镜像：
 
 ```bash
 # 各 level 及其状态
