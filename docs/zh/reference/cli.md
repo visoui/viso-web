@@ -276,6 +276,34 @@ note: Viso is not tested with this level; the levels it is tested with are marke
 
 `ANDROID_HOME` 或 `ANDROID_SDK_ROOT` 指向某个 SDK 时，Viso 会改用它；取消这个变量才会用 Viso 自己的。
 
+### viso android remove
+
+```text
+viso android remove <API> [--force]
+```
+
+卸载一个 level：从 Viso 的 SDK（`~/.viso/android/sdk/`）里删除它的 SDK platform 和系统镜像。level 按 [`viso android list`](#viso-android-list) 里的写法给，`37` 就是 `37.0`。各 level 共用的组件（platform-tools、build-tools、NDK、模拟器）会保留，所以其他 level 照常可用。这个命令不需要联网。
+
+```text
+$ viso android remove 37
+error[ANDROID_API_IN_USE]: emulator profile pixel37 runs API 37.0
+ = note: pass `--force` to remove it anyway; those profiles will not start
+ = help: run `viso android emulator delete pixel37`
+
+$ viso android emulator delete pixel37
+$ viso android remove 37
+removed API 37.0: platforms;android-37.0, system-images;android-37.0;google_apis;arm64-v8a (2.02 GiB freed)
+the default is API 36 now
+```
+
+- **有 profile 在用它。** 默认不删，因为系统镜像没了，虚拟设备就启动不了。先删掉这些 profile，或者加 `--force` 强制删除。强制删除后 profile 仍然保留，等 `viso android use` 重新装上这个 level 后就能再启动。
+- **它是默认 level。** 删除后，剩下已安装的最新 level 成为默认值。一个都不剩时就没有默认值，直到下一次 `viso android use`。
+- **它没装。** 报错 `ANDROID_API_NOT_INSTALLED`。这个命令只动 Viso 自己的 SDK，不会碰 `ANDROID_HOME` 或 `ANDROID_SDK_ROOT` 指向的 SDK；那些要用 Android Studio 的 SDK Manager 删。
+
+`--json` 给出 `api`、`removed`（删掉的包路径）、`freed_bytes`、新的 `default`，以及在用它的 `profiles`。
+
+想把 Viso 的整个 Android SDK 连同共用组件一起删掉：先用 `viso android emulator delete` 删掉模拟器 profile，再删目录 `rm -rf ~/.viso/android/sdk`。之后 `viso android use` 会重新装好。
+
 ### viso android doctor
 
 ```text

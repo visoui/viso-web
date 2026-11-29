@@ -513,6 +513,8 @@ CLI 自己的错误码按失败的对象命名，每个错误码对应唯一的�
 | DEVICE_EXISTS | 2 | 已有同 ID 的 profile。 |
 | DEVICE_SYSTEM | 3 | 没有已安装的系统镜像或 runtime 适合该 profile。 |
 | ANDROID_API_UNSUPPORTED | 2 | 该 Android API level 不在 Viso 能安装的范围内。 |
+| ANDROID_API_NOT_INSTALLED | 2 | 该 Android API level 没有装在 Viso 的 SDK 里。 |
+| ANDROID_API_IN_USE | 2 | 有模拟器 profile 在用要删除的 Android API level。 |
 | ANDROID_ADB_FAILED | 3 | `adb` 报告失败。 |
 | IOS_RUNTIME_INVALID | 2 | 给出的 iOS runtime 不是版本号。 |
 | IOS_RUNTIME_MISSING | 2 | iOS runtime 未安装，且没有要求安装。 |

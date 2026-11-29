@@ -276,6 +276,34 @@ note: Viso is not tested with this level; the levels it is tested with are marke
 
 When `ANDROID_HOME` or `ANDROID_SDK_ROOT` names an SDK, Viso uses that one instead; unset it to use Viso's.
 
+### viso android remove
+
+```text
+viso android remove <API> [--force]
+```
+
+Uninstall a level: delete its SDK platform and its system images from Viso's SDK (`~/.viso/android/sdk/`). Name it as [`viso android list`](#viso-android-list) does; `37` is `37.0`. The components every level shares (platform-tools, build-tools, NDK, emulator) stay, so the other levels keep working. It needs no network.
+
+```text
+$ viso android remove 37
+error[ANDROID_API_IN_USE]: emulator profile pixel37 runs API 37.0
+ = note: pass `--force` to remove it anyway; those profiles will not start
+ = help: run `viso android emulator delete pixel37`
+
+$ viso android emulator delete pixel37
+$ viso android remove 37
+removed API 37.0: platforms;android-37.0, system-images;android-37.0;google_apis;arm64-v8a (2.02 GiB freed)
+the default is API 36 now
+```
+
+- **A profile runs it.** The level is kept, because a virtual device whose system image is gone does not start. Delete those profiles first, or pass `--force` to remove the level anyway. The profiles then stay, and start again once `viso android use` reinstalls the level.
+- **It was the default.** The newest level still installed becomes the default. With none left, there is no default until the next `viso android use`.
+- **It is not installed.** The command fails with `ANDROID_API_NOT_INSTALLED`. It only touches Viso's own SDK, never one that `ANDROID_HOME` or `ANDROID_SDK_ROOT` names; remove those with Android Studio's SDK Manager.
+
+`--json` gives `api`, `removed` (the package paths), `freed_bytes`, the new `default` and the `profiles` that ran it.
+
+To remove Viso's whole Android SDK, shared components included, delete the emulator profiles with `viso android emulator delete`, then the directory: `rm -rf ~/.viso/android/sdk`. `viso android use` sets it up again.
+
 ### viso android doctor
 
 ```text

@@ -16,6 +16,7 @@ viso run android
 ```bash
 viso android list         # every API level you can install, read from the Android repository
 viso android use 36       # install API 36's tested set and make it the default
+viso android remove 35    # uninstall a level, keeping what the others share
 viso android doctor       # check the SDK, emulator, acceleration and profiles
 ```
 
@@ -29,7 +30,7 @@ API    ANDROID  STATUS      DOWNLOAD   SYSTEM IMAGE                  EOL        
 …
 ```
 
-`viso android list` 读取 Android 官方仓库，所以会从新到旧列出你能安装的每个稳定 level。Viso 测试过的（36、35、34）标 `tested`，其他的照样能装能跑；各列含义和离线用法见 [`viso android list`](/zh/reference/cli#viso-android-list)。`viso android use` 会下载该 level 的组件——platform tools、build tools、NDK、模拟器、platform 以及适合你机器架构的系统镜像——每个都按公布的大小和哈希校验。它会先请你接受 Android SDK 许可；在脚本里传 `--accept-licenses`。加 `--offline` 时只会切换到已安装的 level。
+`viso android list` 读取 Android 官方仓库，所以会从新到旧列出你能安装的每个稳定 level。Viso 测试过的（36、35、34）标 `tested`，其他的照样能装能跑；各列含义和离线用法见 [`viso android list`](/zh/reference/cli#viso-android-list)。`viso android use` 会下载该 level 的组件——platform tools、build tools、NDK、模拟器、platform 以及适合你机器架构的系统镜像——每个都按公布的大小和哈希校验。它会先请你接受 Android SDK 许可；在脚本里传 `--accept-licenses`。加 `--offline` 时只会切换到已安装的 level。`viso android remove <API>` 可以再卸载某个 level，其他 level 共用的组件会保留。
 
 构建 Android 外壳还需要 JDK（`javac`），`viso android doctor` 会检查它。
 

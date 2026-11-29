@@ -159,7 +159,7 @@ The backend is fixed when the app is compiled, from its Rust target, so drawing 
 | `headless` | Nothing beyond the desktop | — |
 | a device target | The Rust target of its `triple`; SSH access to the board for `viso run` | — |
 
-`viso doctor <target>` tells you what a target still needs, and `--fix` adds a missing Rust target. `viso android use` downloads a fixed, tested set of Android components and checks each one; an SDK named by `ANDROID_HOME` or `ANDROID_SDK_ROOT` is used instead when you have one. See [Installation](/guide/installation).
+`viso doctor <target>` tells you what a target still needs, and `--fix` adds a missing Rust target. `viso android use` downloads the Android components of any level `viso android list` shows, the tested set for 36, 35 and 34, and checks each one; `viso android remove` uninstalls a level again; an SDK named by `ANDROID_HOME` or `ANDROID_SDK_ROOT` is used instead when you have one. See [Installation](/guide/installation).
 
 ```bash
 viso doctor

@@ -513,6 +513,8 @@ The CLI's own codes are named by what failed. Each maps to exactly one exit code
 | DEVICE_EXISTS | 2 | A profile with that ID already exists. |
 | DEVICE_SYSTEM | 3 | No installed system image or runtime fits the profile. |
 | ANDROID_API_UNSUPPORTED | 2 | The Android API level is not one Viso can install. |
+| ANDROID_API_NOT_INSTALLED | 2 | The Android API level is not installed in Viso's SDK. |
+| ANDROID_API_IN_USE | 2 | An emulator profile runs the Android API level being removed. |
 | ANDROID_ADB_FAILED | 3 | `adb` reported a failure. |
 | IOS_RUNTIME_INVALID | 2 | The iOS runtime given is not a version. |
 | IOS_RUNTIME_MISSING | 2 | The iOS runtime is not installed, and installing it was not asked for. |
