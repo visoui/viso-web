@@ -155,7 +155,7 @@ backend 在编译应用时就根据 Rust target 确定，绘制路径上没有�
 | 本机 | Rust、系统 C 链接器（Xcode Command Line Tools、Visual Studio Build Tools 或 `cc`）、GPU 驱动 | rustup、`viso doctor` |
 | `ios` | macOS、已接受许可的 Xcode、一个 iOS Simulator runtime | `viso ios use <runtime> --download` |
 | `android` | Android SDK、NDK、build tools、模拟器和系统镜像；JDK 17 或更新版本 | `viso android use 36` |
-| `web-gpu`、`web-dom`、`web-hybrid` | Rust 的 `wasm32-unknown-unknown` target、与 `Cargo.lock` 锁定版本一致的 `wasm-bindgen`、shipping 构建用的 `wasm-opt` | `viso doctor web-gpu --fix` |
+| `web-gpu`、`web-dom`、`web-hybrid` | Rust 的 `wasm32-unknown-unknown` target、shipping 构建用的 `wasm-opt`；`Cargo.lock` 锁定的 `wasm-bindgen` 由第一次 Web 构建自动安装 | `viso doctor web-gpu --fix` |
 | `headless` | 桌面所需之外不再需要别的 | — |
 | device target | 其 `triple` 对应的 Rust target；`viso run` 需要能 SSH 到板卡 | — |
 

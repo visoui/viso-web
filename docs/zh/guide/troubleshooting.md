@@ -19,9 +19,9 @@ Viso Doctor
 [ok] Host compiler and linker: Apple clang version 21.0.0
 [ok] Host GPU backend: Metal on Apple M4 (metal4)
 [ok] WebAssembly target: `wasm32-unknown-unknown` installed
-[ok] wasm-bindgen: wasm-bindgen 0.2.128
+[ok] wasm-bindgen: wasm-bindgen 0.2.128, under the Viso home
 [warn] wasm-opt: `wasm-opt` is not installed (Binaryen): a release web bundle is left unoptimized, and a shipping one does not build
-[ok] Language server: viso-lsp 0.0.0
+[ok] Language server: viso-lsp 0.1.0
 [ok] Android SDK: SDK at ~/Library/Android/sdk, from `ANDROID_HOME`
 [ok] iOS Simulator runtime: iOS 27.0 (24A434), the newest; `viso ios use` chooses another
 ```
@@ -80,7 +80,7 @@ error[C0001]: no `Viso.toml` in `/Users/me/Downloads` or any parent
 
 ### `wasm-bindgen` 版本不匹配 {#wasm-bindgen-version-mismatch}
 
-安装 `Cargo.lock` 锁定的那个版本：
+这会自动处理：`PATH` 上的 `wasm-bindgen` 不是 `Cargo.lock` 锁定的版本时，Web 构建会把那个版本装到 `~/.viso/tools/wasm-bindgen/` 下一次并使用它，`viso doctor` 也只把不匹配显示为警告。只有想让这个版本出现在 `PATH` 上，或者自动安装失败时（比如用了 `--offline`），才需要自己装：
 
 ```bash
 cargo install wasm-bindgen-cli --version <version>

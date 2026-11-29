@@ -14,12 +14,19 @@ To hand a view to an existing web project as source code instead, see [Export](/
 
 ## What you need
 
-All three need the `wasm32-unknown-unknown` Rust target and `wasm-bindgen` at the version your `Cargo.lock` pins. `viso doctor` checks both, and `--fix` adds the Rust target:
+All three need the `wasm32-unknown-unknown` Rust target. `viso doctor` checks it, and `--fix` adds it:
 
 ```bash
 viso doctor web-gpu --fix
-cargo install wasm-bindgen-cli --version <the version Cargo.lock pins>
 ```
+
+You don't install `wasm-bindgen` yourself. A web build uses the version your app's `Cargo.lock` pins: the `wasm-bindgen` on your `PATH` if it is that version, otherwise a copy the first build installs once under `~/.viso/tools/wasm-bindgen/<version>/` (with `cargo install wasm-bindgen-cli --locked`) and every later build reuses:
+
+```text
+installing wasm-bindgen 0.2.128, the version `Cargo.lock` pins, into `~/.viso/tools/wasm-bindgen/0.2.128`
+```
+
+With `--offline` nothing is downloaded, so that first install needs the network once.
 
 Optimized builds also need `wasm-opt` from Binaryen. `web-gpu` needs a browser with WebGPU, on a secure context — `localhost` is one.
 

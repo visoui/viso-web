@@ -19,9 +19,9 @@ Viso Doctor
 [ok] Host compiler and linker: Apple clang version 21.0.0
 [ok] Host GPU backend: Metal on Apple M4 (metal4)
 [ok] WebAssembly target: `wasm32-unknown-unknown` installed
-[ok] wasm-bindgen: wasm-bindgen 0.2.128
+[ok] wasm-bindgen: wasm-bindgen 0.2.128, under the Viso home
 [warn] wasm-opt: `wasm-opt` is not installed (Binaryen): a release web bundle is left unoptimized, and a shipping one does not build
-[ok] Language server: viso-lsp 0.0.0
+[ok] Language server: viso-lsp 0.1.0
 [ok] Android SDK: SDK at ~/Library/Android/sdk, from `ANDROID_HOME`
 [ok] iOS Simulator runtime: iOS 27.0 (24A434), the newest; `viso ios use` chooses another
 ```
@@ -80,7 +80,7 @@ Install `wasm-opt` from Binaryen.
 
 ### `wasm-bindgen` version mismatch
 
-Install the version your `Cargo.lock` pins:
+This is handled for you: when the `wasm-bindgen` on your `PATH` is not the version your `Cargo.lock` pins, a web build installs that version once under `~/.viso/tools/wasm-bindgen/` and uses it, and `viso doctor` shows the mismatch only as a warning. Install it yourself only if you want that version on your `PATH`, or if the automatic install fails — under `--offline`, for example:
 
 ```bash
 cargo install wasm-bindgen-cli --version <version>

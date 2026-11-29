@@ -88,10 +88,10 @@ viso doctor android
 | `headless` | nothing beyond the desktop | — |
 | `ios` | macOS, Xcode with its license accepted, an iOS Simulator runtime | `viso ios use <runtime> --download` |
 | `android` | the Android SDK, NDK, emulator and a system image, and a JDK | `viso android use 36` downloads a tested set |
-| `web-gpu`, `web-dom`, `web-hybrid` | the `wasm32-unknown-unknown` Rust target, `wasm-bindgen` at the version `Cargo.lock` pins, `wasm-opt` for optimized builds | `viso doctor web-gpu --fix`, `cargo install wasm-bindgen-cli --version <v>`, Binaryen's `wasm-opt` |
+| `web-gpu`, `web-dom`, `web-hybrid` | the `wasm32-unknown-unknown` Rust target, `wasm-opt` for optimized builds; the first web build installs the `wasm-bindgen` your `Cargo.lock` pins | `viso doctor web-gpu --fix`, Binaryen's `wasm-opt` |
 
 ::: info Where Viso keeps its downloads
-SDKs Viso installs and the simulator and emulator profiles you create live under `~/.viso/`. Set `VISO_HOME` to move it. Nothing there belongs in a project or in version control.
+SDKs and tools Viso installs (such as the `wasm-bindgen` a web build needs) and the simulator and emulator profiles you create live under `~/.viso/`. Set `VISO_HOME` to move it. Nothing there belongs in a project or in version control.
 :::
 
 For the mobile environments in detail, see [Mobile](/guide/mobile); for the browser, see [Web](/guide/web).

@@ -88,10 +88,10 @@ viso doctor android
 | `headless` | 桌面之外什么都不需要 | — |
 | `ios` | macOS、已接受许可的 Xcode、一个 iOS Simulator runtime | `viso ios use <runtime> --download` |
 | `android` | Android SDK、NDK、模拟器和系统镜像，以及 JDK | `viso android use 36` 会下载一套测试过的组件 |
-| `web-gpu`、`web-dom`、`web-hybrid` | Rust target `wasm32-unknown-unknown`、与 `Cargo.lock` 锁定版本一致的 `wasm-bindgen`，优化构建还需要 `wasm-opt` | `viso doctor web-gpu --fix`、`cargo install wasm-bindgen-cli --version <v>`、Binaryen 的 `wasm-opt` |
+| `web-gpu`、`web-dom`、`web-hybrid` | Rust target `wasm32-unknown-unknown`，优化构建还需要 `wasm-opt`；`Cargo.lock` 锁定的 `wasm-bindgen` 由第一次 Web 构建自动安装 | `viso doctor web-gpu --fix`、Binaryen 的 `wasm-opt` |
 
 ::: info 说明
-Viso 安装的 SDK 以及你创建的模拟器 profile 都放在 `~/.viso/` 下，设置 `VISO_HOME` 可以换位置。那里的东西不属于任何项目，也不进版本控制。
+Viso 安装的 SDK 和工具（比如 Web 构建需要的 `wasm-bindgen`）以及你创建的模拟器 profile 都放在 `~/.viso/` 下，设置 `VISO_HOME` 可以换位置。那里的东西不属于任何项目，也不进版本控制。
 :::
 
 移动端环境详见[移动端](/zh/guide/mobile)，浏览器见 [Web](/zh/guide/web)。

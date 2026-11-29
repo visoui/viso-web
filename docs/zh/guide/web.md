@@ -14,12 +14,19 @@ Viso 应用在浏览器里有三种跑法：用完整的 Viso 渲染器跑在 We
 
 ## 需要什么 {#what-you-need}
 
-三者都需要 Rust target `wasm32-unknown-unknown`，以及与 `Cargo.lock` 锁定版本一致的 `wasm-bindgen`。`viso doctor` 会检查这两项，`--fix` 会补上 Rust target：
+三者都需要 Rust target `wasm32-unknown-unknown`。`viso doctor` 会检查它，`--fix` 会把它装上：
 
 ```bash
 viso doctor web-gpu --fix
-cargo install wasm-bindgen-cli --version <the version Cargo.lock pins>
 ```
+
+`wasm-bindgen` 不用自己装。Web 构建使用应用 `Cargo.lock` 锁定的版本：如果 `PATH` 上的 `wasm-bindgen` 正是这个版本就直接用它，否则第一次构建时会用 `cargo install wasm-bindgen-cli --locked` 把这个版本装到 `~/.viso/tools/wasm-bindgen/<version>/` 下，之后的构建都复用它：
+
+```text
+installing wasm-bindgen 0.2.128, the version `Cargo.lock` pins, into `~/.viso/tools/wasm-bindgen/0.2.128`
+```
+
+加了 `--offline` 时不会下载任何东西，所以第一次安装需要联网一次。
 
 优化构建还需要 Binaryen 的 `wasm-opt`。`web-gpu` 需要支持 WebGPU 的浏览器，并且页面必须是 secure context——`localhost` 就是。
 

@@ -155,7 +155,7 @@ The backend is fixed when the app is compiled, from its Rust target, so drawing 
 | this machine | Rust, the system C linker (Xcode Command Line Tools, Visual Studio Build Tools, or `cc`), a GPU driver | rustup, `viso doctor` |
 | `ios` | macOS, Xcode with its license accepted, an iOS Simulator runtime | `viso ios use <runtime> --download` |
 | `android` | The Android SDK, NDK, build tools, emulator and a system image; a JDK 17 or newer | `viso android use 36` |
-| `web-gpu`, `web-dom`, `web-hybrid` | The `wasm32-unknown-unknown` Rust target, `wasm-bindgen` at the version `Cargo.lock` pins, `wasm-opt` for shipping builds | `viso doctor web-gpu --fix` |
+| `web-gpu`, `web-dom`, `web-hybrid` | The `wasm32-unknown-unknown` Rust target, `wasm-opt` for shipping builds; the first web build installs the `wasm-bindgen` `Cargo.lock` pins | `viso doctor web-gpu --fix` |
 | `headless` | Nothing beyond the desktop | — |
 | a device target | The Rust target of its `triple`; SSH access to the board for `viso run` | — |
 
