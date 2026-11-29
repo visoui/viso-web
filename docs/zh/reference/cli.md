@@ -106,6 +106,41 @@ viso doctor android --fix
 
 任何检查为 `missing` 或 `error` 时退出码为 `3`；只有警告时为 `0`。
 
+```text
+$ viso doctor
+Viso Doctor
+
+[ok] Rust toolchain: rustc 1.100.0 (aarch64-apple-darwin)
+[ok] Cargo: cargo 1.100.0 (3acc79c0c 2026-11-05)
+[ok] rustup: rustup 1.29.3 (edbc831ce 2026-11-02)
+[ok] Viso project: `my_app` at /Users/me/my_app
+[ok] Viso framework: viso 0.1.0, as this CLI
+[ok] Host compiler and linker: Apple clang version 21.0.0 (clang-2100.4.1.1)
+[ok] Host GPU backend: Metal on Apple M4 (metal4)
+[ok] WebAssembly target: `wasm32-unknown-unknown` installed
+[ok] wasm-bindgen: wasm-bindgen 0.2.130, under the Viso home
+[ok] wasm-opt: wasm-opt version 133
+[ok] Build output: writable: /Users/me/my_app/target, ~/.viso
+[ok] Git: git version 2.54.0 (Apple Git-157)
+[warn] Language server: ~/.cargo/bin/viso-lsp is viso-lsp 0.0.0, this CLI is 0.1.0: an editor would check `.vs` by another compiler than `viso check`
+[ok] Android SDK: SDK at ~/.viso/android/sdk, installed by `viso android use`
+[ok] iOS Simulator runtime: iOS 27.0 (24A434), the newest; `viso ios use` chooses another
+
+Suggested actions:
+  cargo install viso-lsp --version 0.1.0
+```
+
+每行的状态是 `ok`、`warn`、`missing` 或 `error`，并说明该怎么办；*Suggested actions* 列出能修好其余问题的命令。`viso doctor` 从不安装 SDK，`--fix` 只会补上缺失的 Rust target。Viso 自己安装的东西放在：
+
+```text
+~/.viso/android/sdk/          the Android SDK `viso android use` installs
+~/.viso/android/, ~/.viso/ios/  emulator and simulator profiles, your default profile
+~/.viso/tools/                tools a build installs for you, such as wasm-bindgen
+<project>/.viso/local.toml    this project's default simulator or emulator, on this machine
+```
+
+设置 `VISO_HOME` 可以把 `~/.viso` 换到别处。
+
 ## viso config
 
 显示每个配置值来自哪里，或校验配置。`viso config` 只读——要改值请编辑 `Viso.toml`。
@@ -141,6 +176,18 @@ package.version                   (unset)      default
 
 支持的 API level、每个会安装什么，以及哪个是默认值。
 
+```text
+$ viso android list
+API   ANDROID   STATUS      SYSTEM IMAGE              DEFAULT
+36    16        installed   google_apis/arm64-v8a     *
+35    15        partial     google_apis/arm64-v8a
+34    14        partial     google_apis/arm64-v8a
+
+SDK /Users/me/.viso/android/sdk (installed by `viso android use`)
+```
+
+`STATUS` 是 `available`（什么都没装）、`partial` 或 `installed`；`DEFAULT` 标出新建模拟器 profile 使用的 level。
+
 ### viso android use
 
 ```text
@@ -154,6 +201,8 @@ viso android use 36
 viso android use 35 --accept-licenses
 ```
 
+它会下载 platform、适合本机架构的 Google APIs 系统镜像，以及 platform-tools、build-tools、NDK 和模拟器——第一次有好几 GB——逐个校验压缩包后解压到 `~/.viso/android/sdk/`。如果 `ANDROID_HOME` 或 `ANDROID_SDK_ROOT` 指向一个 SDK，Viso 会改用它；取消这个变量才会用 Viso 自己的。
+
 ### viso android doctor
 
 ```text
@@ -161,6 +210,19 @@ viso android doctor [--fix]
 ```
 
 检查 SDK 及其组件、模拟器、硬件加速、JDK、Rust target 和 profile。
+
+```text
+$ viso android doctor
+[ok] Android SDK: SDK at ~/.viso/android/sdk, installed by `viso android use`
+[ok] Viso Android component set: API 36 (Android 16), every component installed
+[ok] Android emulator and adb: emulator and adb installed
+[ok] Emulator hardware acceleration: Hypervisor.Framework OS X Version 27.2
+[ok] Java compiler: javac 25.0.5.1
+[ok] Rust Android target: `aarch64-linux-android` installed
+[ok] Android emulator profiles: 1: pixel
+```
+
+构建 Android 外壳需要 JDK 17 或更新版本（`javac`）。`--fix` 会补上缺失的 Rust target。
 
 ### viso android adb
 
@@ -175,6 +237,39 @@ viso android adb devices
 viso android adb --device pixel logcat
 viso android adb -- shell settings list global
 ```
+
+#### 把 APK 装到模拟器或手机上 {#install-an-apk}
+
+模拟器上：启动它的 profile，安装 `viso build android` 或 [`viso package android`](#package-android) 写出的 APK：
+
+```text
+$ viso android emulator start pixel
+[viso] android pixel: booting
+[viso] android pixel: ready
+$ viso android adb --device pixel install -r dist/android/my_app-1.0.0.apk
+Performing Streamed Install
+Success
+```
+
+应用会出现在启动器里；`viso android adb --device pixel uninstall com.example.myapp` 可以删掉它。
+
+手机上：
+
+1. 打开*设置 → 关于手机*，连续点七次*版本号*，解锁*开发者选项*。
+2. 在*开发者选项*里打开 *USB 调试*。
+3. 用 USB 连上电脑，同意*允许 USB 调试吗？*的提示。
+4. 安装：
+
+   ```bash
+   viso android adb devices
+   viso android adb install -r dist/android/my_app-1.0.0.apk
+   ```
+
+连着多台设备时，带上 `adb devices` 列出的序列号：`viso android adb -- -s <serial> install -r …`。看设备日志：模拟器用 `viso android adb --device pixel logcat`，手机用 `viso android adb -- -s <serial> logcat`；`logcat -d` 打印完即退出。
+
+::: warning 尚未验证
+在实体手机上安装尚未验证；`viso run android` 只面向模拟器。
+:::
 
 ### viso android emulator
 
@@ -193,6 +288,14 @@ viso android emulator create tab --preset tablet --api 35
 viso android emulator start pixel --no-window
 ```
 
+```text
+$ viso android emulator list
+NAME            PROFILE   STATUS      SYSTEM
+pixel           phone     stopped     36
+```
+
+`viso run android` 之前不必先启动 profile：它会启动要运行的那个。
+
 ## viso ios
 
 管理 iOS Simulator runtime 以及 `viso run ios` 所用的 profile。仅限 macOS。见[移动端](/zh/guide/mobile#ios)。
@@ -201,6 +304,17 @@ viso android emulator start pixel --no-window
 
 已安装和可安装的 Simulator runtime，以及默认值。
 
+```text
+$ viso ios list
+RUNTIME       STATUS       DEFAULT
+iOS 27.2      available
+iOS 27.0      installed    *
+iOS 26.3.1    installed
+iOS 18.6      installed
+```
+
+`available` 是 Xcode 可以安装的运行时；`DEFAULT` 是新建模拟器 profile 使用的那个。
+
 ### viso ios use
 
 ```text
@@ -208,6 +322,12 @@ viso ios use <RUNTIME> [--download]
 ```
 
 把某个 runtime（`26.3`、`27`、`iOS 27.0`）设为默认。未安装时，`--download` 让 Xcode 先下载它。
+运行时只由 Xcode 下载（`xcodebuild -downloadPlatform iOS`），而且只在加了 `--download` 或你在终端里同意时才下载；Xcode 本身从不被改动。
+
+```bash
+viso ios use 26.3
+viso ios use 27.2 --download
+```
 
 ### viso ios doctor
 
@@ -216,6 +336,18 @@ viso ios doctor [--fix]
 ```
 
 检查 Xcode、它的许可、Simulator runtime、磁盘空间、Rust target 和 profile。
+
+```text
+$ viso ios doctor
+[ok] Xcode: Xcode 27.2 at /Applications/Xcode.app/Contents/Developer
+[ok] Xcode license: accepted
+[ok] iOS Simulator runtime: iOS 27.0 (24A434), the newest; `viso ios use` chooses another
+[ok] Space for a Simulator runtime: 224 GiB free
+[ok] Rust iOS Simulator target: `aarch64-apple-ios-sim` installed
+[ok] iOS Simulator profiles: 1: iphone
+```
+
+许可未接受时，运行 `sudo xcodebuild -license accept`。
 
 ### viso ios simulator
 
@@ -226,6 +358,13 @@ viso ios doctor [--fix]
 | `start <ID>` | 启动它 |
 | `stop <ID>` | 关闭它 |
 | `delete <ID>` | 删除 profile 及其模拟器 |
+
+```text
+$ viso ios simulator create iphone
+$ viso ios simulator list
+NAME            PROFILE   STATUS      SYSTEM
+iphone          phone     stopped     com.apple.CoreSimulator.SimRuntime.iOS-27-0
+```
 
 ## viso run
 
@@ -264,6 +403,37 @@ viso run --keep-state -- --open demo.vs
 
 第一次 Ctrl-C 停止进行中的构建并请应用退出；第二次立即结束。模拟器保持启动状态。见 [Hot reload](/zh/guide/hot-reload)。
 
+### session 会打印什么 {#run-output}
+
+应用起来后，`viso run` 会报告连接，然后每保存一次改动输出一行；被拒绝的改动会打印诊断，应用继续运行最后一个编译通过的版本：
+
+```text
+$ viso run
+[viso] dev runtime connected at r1 (desktop)
+✓ src/app.vs patch r1 -> r2   16 ms   1 node measure-dirty, 1 node layout-dirty, 1 node paint-dirty, 2 nodes semantics-dirty
+error[E3101]: `Column` has no property `gapp`
+  --> src/app.vs:12:13
+   |
+12 |             gapp: 48dp
+   |             ^^^^
+   = note: did you mean `gap`?
+   = help: replace with `gap`
+
+✗ src/app.vs candidate       kept r2   E3101,E3711
+```
+
+在模拟器上，会先启动 profile，再把应用装上去并启动：
+
+```text
+$ viso run ios --device iphone
+[viso] ios iphone: booting
+[viso] ios iphone: ready
+[viso] ios iphone: launched
+[viso] dev runtime connected at r1 (ios-simulator)
+```
+
+不带 `--device` 时，profile 依次取自 `.viso/local.toml`、你的默认、唯一的那个；有多个且没有默认时，终端里会询问，不在终端里则以 `DEVICE_AMBIGUOUS` 或 `DEVICE_MISSING` 失败。见[移动端](/zh/guide/mobile#run-on-a-profile)。带 Web target 时，它像 [`viso serve`](#viso-serve) 一样提供页面，并打开浏览器。
+
 ## viso build
 
 为某个 target 构建应用并写入 `dist/`，不运行。
@@ -295,6 +465,29 @@ viso build panel              # a device target from Viso.toml
 
 每个目录都有一份 `artifact.json`。见[打包](/zh/guide/packaging#viso-build)。
 
+```text
+$ viso build
+Built host (dev) in 3.3 s
+  binary     dist/macos/my_app         24.4 MiB
+  manifest   dist/macos/artifact.json  342 B
+$ viso build android
+Built android (dev) in 92.2 s
+  apk        dist/android/my_app.apk     40.2 MiB
+  manifest   dist/android/artifact.json  355 B
+$ viso build ios
+Built ios (dev) in 65.8 s
+  app-bundle dist/ios/my_app.app/    24.5 MiB
+  manifest   dist/ios/artifact.json  350 B
+$ viso build web-gpu
+Built web-gpu (dev) in 89.2 s
+  html       dist/web/index.html                       448 B
+  js         dist/web/my_app.5be320ea74e0eb4a.js       88.4 KiB
+  wasm       dist/web/my_app_bg.81f60ad4b674b98b.wasm  281 MiB
+  manifest   dist/web/artifact.json                    637 B
+```
+
+`dev` 构建保留调试信息——所以那个 Web 模块才这么大。要发布的东西请用 `--profile shipping` 构建（或用 [`viso package`](#viso-package)）。
+
 ## viso serve
 
 为浏览器构建 dev artifact 并提供服务、hot reload——但不自己打开浏览器 session。
@@ -320,6 +513,38 @@ viso serve web-gpu web-dom       # /web-gpu/ and /web-dom/ on one port
 ```
 
 见 [Web](/zh/guide/web#viso-serve)。
+
+### 打开页面 {#open-the-page}
+
+第一次构建要把框架编译成 WebAssembly，需要一两分钟。之后它打印要打开的地址，并持续提供服务、hot reload，直到 Ctrl-C：
+
+```text
+$ viso serve web-gpu
+[viso] serving at http://127.0.0.1:8000/
+```
+
+`viso run web-gpu` 是同样的 session 再加一个浏览器（`--browser chrome|safari|firefox|none`）。Web 构建需要 `wasm32-unknown-unknown` target（`viso doctor web-gpu --fix` 会装上），第一次构建时会把 `Cargo.lock` 锁定的 `wasm-bindgen` 装到 `~/.viso/tools/` 下，除非 `PATH` 上的正是这个版本。
+
+| Target | 浏览器 |
+|---|---|
+| `web-gpu` | secure context 下的 WebGPU——`http://127.0.0.1` 和 `localhost` 算，纯 HTTP 的局域网地址不算。没有 WebGPU 时，页面用 CPU 光栅器画进 2D canvas，像素相同 |
+| `web-dom` | 任何现代浏览器 |
+| `web-hybrid` | 任何现代浏览器；岛需要 WebGPU |
+
+已在 Chromium 上验证；Safari 和 Firefox 尚未验证。打开的页面里，`.vs` 改动会原地 patch `web-gpu` 页面并保留状态，`web-dom` 页面则会重写并刷新；Rust 改动会重新构建并刷新。页面的 console 输出会显示在终端里。
+
+### 在手机上打开 {#serve-on-a-phone}
+
+```text
+$ viso serve web-dom --lan
+[viso] serving at http://127.0.0.1:8000/ and http://192.168.1.20:8000/
+```
+
+在同一网络的设备上打开第二个地址；hot reload 同样会推过去。`--host <IP> --lan` 选择网卡（`0.0.0.0` 表示全部）。
+
+::: warning 注意：`--lan` 会暴露 dev session
+运行期间，网络上的任何人都能加载页面并操作这个 session。手机浏览器只在 secure context 下提供 WebGPU，而局域网地址不是，所以 `web-gpu` 页面在那里会退回 CPU 光栅器；`web-dom` 页面不受影响。
+:::
 
 ## viso fmt
 
@@ -639,6 +864,177 @@ viso package ios --dry-run
 
 见[打包](/zh/guide/packaging#viso-package)。
 
+打包需要在 `[package]` 里写 `version`，macOS、iOS 和 Android 还需要 `bundle_id`；图标可选，但没有会警告：
+
+```toml [Viso.toml]
+[package]
+name = "my_app"
+language = "1.0"
+display_name = "My App"
+bundle_id = "com.example.myapp"
+version = "1.0.0"
+build = 1                        # CFBundleVersion / versionCode: raise it for every store upload
+
+[package.icons]
+source = "assets/icon.png"       # a square PNG of at least 1024 px
+```
+
+`--dry-run` 会在漫长的构建之前把这一切（包括签名）都校验一遍：
+
+```text
+$ viso package --dry-run
+warning[PACKAGE_UNSIGNED]: the app is signed ad hoc: it runs on the Mac that built it, and Gatekeeper refuses it elsewhere
+ = note: sign it with a Developer ID Application identity: name it in `[package.macos] identity`, or add its certificate to the keychain
+
+Package macos (shipping)
+  id           com.example.myapp
+  name         My App
+  version      1.0.0 (1)
+  signing      signed ad hoc
+  steps        1. compile
+               2. bundle My App.app
+               3. sign it ad hoc
+               4. make the disk image my_app-1.0.0-aarch64.dmg
+  output       dist/macos/My App.app
+               dist/macos/my_app-1.0.0-aarch64.dmg
+```
+
+每个桌面系统只打包自己的应用：macOS 的在 Mac 上，Windows 的在 Windows 上，Linux 的在 Linux 上。所有配置项见 [`[package]`](/zh/reference/viso-toml#package)；权限和链接见[打包](/zh/guide/packaging#describe-the-app)。
+
+### macOS {#package-macos}
+
+```text
+$ viso package
+Packaged macos (shipping) in 103.4 s, signed ad hoc
+  app-bundle dist/macos/My App.app/               6.98 MiB
+  dmg        dist/macos/my_app-1.0.0-aarch64.dmg  3.57 MiB
+  manifest   dist/macos/artifact.json             527 B
+```
+
+ad hoc 签名只能在打包的那台 Mac 上运行。要在 App Store 之外分发：
+
+1. 把一张 **Developer ID Application** 证书放进钥匙串（Xcode → Settings → Accounts，或 Apple 开发者网站）；`security find-identity -v -p codesigning` 能列出它。
+2. 一次性保存公证凭据：`xcrun notarytool store-credentials example-notary --apple-id you@example.com --team-id ABCDE12345`。
+3. 写上这两项，再用 `--signing required` 打包：
+
+   ```toml [Viso.toml]
+   [package.macos]
+   identity = "Developer ID Application: Example (ABCDE12345)"
+   notary_profile = "example-notary"
+   ```
+
+应用会带着 hardened runtime 和时间戳签名、完成公证，并把票据 staple 到应用和磁盘映像上。在 CI 中，公证也可以用 App Store Connect API key，从 `VISO_NOTARY_KEY`、`VISO_NOTARY_KEY_ID` 和 `VISO_NOTARY_ISSUER` 读取。没有身份时，`--signing required` 在构建前就停下：
+
+```text
+error[PACKAGE_SIGNING]: no Developer ID Application identity to sign the app with
+```
+
+::: warning 尚未验证
+用真实 Developer ID 签名和公证尚未用真实凭据验证。
+:::
+
+### Windows 与 Linux {#package-windows-linux}
+
+在 Windows 上，`viso package` 写出 `dist\windows\my_app-1.0.0-x86_64.zip`，有图标时还有一个 `.msix`；用 `[package.windows]` 的 `identity`、`timestamp_url` 和 `publisher`（证书的精确 subject）签名。未签名的 MSIX 可以在开发机上用 `Add-AppxPackage -AllowUnsigned .\my_app-1.0.0-x86_64.msix` 安装。
+
+在 Linux 上，它写出 `dist/linux/my_app-1.0.0-<arch>.tar.gz`：可执行文件、一个 `.desktop` 启动项和一个 512 px 图标。启动项按名字运行应用（`Exec=my_app`）：把可执行文件放到 `PATH` 上，再把启动项复制到 `~/.local/share/applications/`，就能加进桌面菜单。
+
+::: warning 尚未验证
+Windows 和 Linux 安装包已实现并通过编译检查，但没有按这些步骤实际运行过；Windows 上的 `signtool` 签名尚未验证。
+:::
+
+### Android {#package-android}
+
+```text
+$ viso package android
+warning[PACKAGE_UNSIGNED]: the package is signed with the debug keystore: a store refuses it
+ = note: name the release keystore in `[package.android] keystore` and `key_alias`
+Packaged android (shipping) in 91.9 s, signed with the debug keystore
+  apk        dist/android/my_app-1.0.0.apk  7.72 MiB
+  aab        dist/android/my_app-1.0.0.aab  7.71 MiB
+  manifest   dist/android/artifact.json     528 B
+```
+
+`.apk` 可以直接安装（[装到模拟器或手机上](#install-an-apk)）；`.aab` 是 Google Play 收的格式。除非 `[package.android] abis` 列了更多，否则只带 `arm64-v8a`。发布前先一次性创建上传用的 keystore 并写进配置——密码只从环境变量读取：
+
+```bash
+keytool -genkeypair -v -keystore signing/release.jks -alias upload \
+  -keyalg RSA -keysize 4096 -validity 10000
+```
+
+```toml [Viso.toml]
+[package.android]
+keystore = "signing/release.jks"
+key_alias = "upload"
+```
+
+```bash
+export VISO_ANDROID_KEYSTORE_PASSWORD=…     # and VISO_ANDROID_KEY_PASSWORD when the key's differs
+viso package android --signing required
+```
+
+在 Google Play Console 里上传 `.aab`；Play 应用签名会重新签名，你的 keystore 仍是上传密钥。每次上传都要调大 `build`。
+
+::: warning 尚未验证
+上传到 Google Play 尚未验证。
+:::
+
+### iOS {#package-ios}
+
+`.ipa` 运行在真机上，而真机只装签过名的。你需要 Apple 开发者账号、钥匙串里的 *Apple Distribution*（或 *Apple Development*）证书，以及对应 bundle ID 的 provisioning profile——已登记设备用 *Ad Hoc*，TestFlight 和 App Store 用 *App Store*：
+
+```toml [Viso.toml]
+[package.ios]
+team_id = "ABCDE12345"
+provisioning_profile = "signing/my_app.mobileprovision"
+# identity = "Apple Distribution: Example (ABCDE12345)"   # found in the keychain when omitted
+```
+
+缺了它们时，`--signing auto` 会写出未签名的 `.ipa` 并警告；`--signing required` 会停下并以 `6` 退出：
+
+```text
+$ viso package ios
+warning[PACKAGE_UNSIGNED]: the `.ipa` is not signed: no device installs it until it is
+ = note: name the provisioning profile in `[package.ios] provisioning_profile`
+ = note: add an Apple Distribution certificate to the keychain, or name an identity in `[package.ios] identity`
+Packaged ios (shipping) in 120.1 s, unsigned
+  ipa        dist/ios/my_app-1.0.0.ipa  3.44 MiB
+  manifest   dist/ios/artifact.json     377 B
+```
+
+它为 `aarch64-apple-ios` 构建（`rustup target add aarch64-apple-ios`）。CLI 做到 `.ipa` 为止：签好名的 `.ipa` 可以在 Xcode 的 *Devices and Simulators* 窗口或用 Apple Configurator 装到自己的设备上；要上 TestFlight，用 Apple 的 Transporter 应用上传，每次都调大 `build`。
+
+::: warning 尚未验证
+`.ipa` 还没有用真实凭据签名、装到设备上或上传到 TestFlight 验证过。
+:::
+
+### Web {#package-web}
+
+```text
+$ viso package web-gpu
+Packaged web-gpu (shipping) in 118.1 s, unsigned
+  site       dist/web/site/                     11.9 MiB
+  archive    dist/web/my_app-1.0.0-web-gpu.zip  7.87 MiB
+  manifest   dist/web/artifact.json             520 B
+```
+
+```text
+dist/web/site/
+├── index.html                          (+ .br, .gz)
+├── my_app.516b025752942401.js          (+ .br, .gz)  the glue
+├── my_app_bg.5ac07681bf7c0b32.wasm     (+ .br, .gz)  what startup needs: 3.1 MB, 0.95 MB as Brotli
+├── my_app_lazy.13b4614ec30ca5bb.wasm   (+ .br, .gz)  everything else, loaded lazily
+└── snippets/
+```
+
+`site/` 是普通的静态文件，可以放到任何静态托管上——Web 服务器、CDN 后面的对象存储、GitHub Pages、Netlify、Cloudflare Pages。以 `application/wasm` 提供 `.wasm`；`index.html`（以及 `sw.js`）每次重新验证，带哈希的文件永久缓存；对接受压缩的浏览器发送 `.br` / `.gz` 副本；使用 HTTPS——除了 `localhost`，`web-gpu` 在任何地方都需要它才能用 WebGPU。本地试一下：
+
+```bash
+cd dist/web/site && python3 -m http.server 8080    # serves .wasm as application/wasm
+```
+
+shipping 构建需要 `wasm-opt`（Binaryen）。profile 设置见 [Web](/zh/guide/web#build-a-site)。
+
 ## viso export
 
 从应用的 view 生成由 Web 项目拥有的源码。
@@ -660,6 +1056,18 @@ viso export html
 viso export html ui::Card --static --out card
 viso export solid --force
 ```
+
+```text
+$ viso export html
+Exported html in 3 files
+  export-dir dist-html/  160 KiB
+$ viso export solid
+Exported solid in 11 files
+  export-dir web-solid/  169 KiB
+  next: cd web-solid && npm install && npm run dev
+```
+
+`dist-html/` 里是 `index.html`、`styles.css` 和 `app.js`；`web-solid/` 是一个 Vite 项目，其中的 SolidJS 组件就是这个 view。
 
 见[导出](/zh/guide/export)。
 

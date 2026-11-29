@@ -106,6 +106,41 @@ viso doctor android --fix
 
 Exits `3` when any check is `missing` or `error`; `0` with only warnings.
 
+```text
+$ viso doctor
+Viso Doctor
+
+[ok] Rust toolchain: rustc 1.100.0 (aarch64-apple-darwin)
+[ok] Cargo: cargo 1.100.0 (3acc79c0c 2026-11-05)
+[ok] rustup: rustup 1.29.3 (edbc831ce 2026-11-02)
+[ok] Viso project: `my_app` at /Users/me/my_app
+[ok] Viso framework: viso 0.1.0, as this CLI
+[ok] Host compiler and linker: Apple clang version 21.0.0 (clang-2100.4.1.1)
+[ok] Host GPU backend: Metal on Apple M4 (metal4)
+[ok] WebAssembly target: `wasm32-unknown-unknown` installed
+[ok] wasm-bindgen: wasm-bindgen 0.2.130, under the Viso home
+[ok] wasm-opt: wasm-opt version 133
+[ok] Build output: writable: /Users/me/my_app/target, ~/.viso
+[ok] Git: git version 2.54.0 (Apple Git-157)
+[warn] Language server: ~/.cargo/bin/viso-lsp is viso-lsp 0.0.0, this CLI is 0.1.0: an editor would check `.vs` by another compiler than `viso check`
+[ok] Android SDK: SDK at ~/.viso/android/sdk, installed by `viso android use`
+[ok] iOS Simulator runtime: iOS 27.0 (24A434), the newest; `viso ios use` chooses another
+
+Suggested actions:
+  cargo install viso-lsp --version 0.1.0
+```
+
+Each line is `ok`, `warn`, `missing` or `error`, with what to do about it; *Suggested actions* lists the commands that fix the rest. `viso doctor` never installs an SDK, and `--fix` only adds a missing Rust target. Where Viso keeps what it does install:
+
+```text
+~/.viso/android/sdk/          the Android SDK `viso android use` installs
+~/.viso/android/, ~/.viso/ios/  emulator and simulator profiles, your default profile
+~/.viso/tools/                tools a build installs for you, such as wasm-bindgen
+<project>/.viso/local.toml    this project's default simulator or emulator, on this machine
+```
+
+Set `VISO_HOME` to move `~/.viso`.
+
 ## viso config
 
 Show where each configuration value comes from, or validate the configuration. `viso config` only reads — edit `Viso.toml` to change a value.
@@ -141,6 +176,18 @@ Manage the Android SDK and the emulator profiles `viso run android` runs on. See
 
 The supported API levels, what each installs, and which is the default.
 
+```text
+$ viso android list
+API   ANDROID   STATUS      SYSTEM IMAGE              DEFAULT
+36    16        installed   google_apis/arm64-v8a     *
+35    15        partial     google_apis/arm64-v8a
+34    14        partial     google_apis/arm64-v8a
+
+SDK /Users/me/.viso/android/sdk (installed by `viso android use`)
+```
+
+`STATUS` is `available` (nothing installed), `partial` or `installed`; `DEFAULT` marks the level new emulator profiles use.
+
 ### viso android use
 
 ```text
@@ -154,6 +201,8 @@ viso android use 36
 viso android use 35 --accept-licenses
 ```
 
+It downloads the platform, a Google APIs system image for this machine's architecture, and the platform-tools, build-tools, NDK and emulator — several gigabytes the first time — verifies each archive and unpacks it into `~/.viso/android/sdk/`. When `ANDROID_HOME` or `ANDROID_SDK_ROOT` names an SDK, Viso uses that one instead; unset it to use Viso's.
+
 ### viso android doctor
 
 ```text
@@ -161,6 +210,19 @@ viso android doctor [--fix]
 ```
 
 Check the SDK, its components, the emulator, hardware acceleration, the JDK, the Rust targets and the profiles.
+
+```text
+$ viso android doctor
+[ok] Android SDK: SDK at ~/.viso/android/sdk, installed by `viso android use`
+[ok] Viso Android component set: API 36 (Android 16), every component installed
+[ok] Android emulator and adb: emulator and adb installed
+[ok] Emulator hardware acceleration: Hypervisor.Framework OS X Version 27.2
+[ok] Java compiler: javac 25.0.5.1
+[ok] Rust Android target: `aarch64-linux-android` installed
+[ok] Android emulator profiles: 1: pixel
+```
+
+Building the Android shell needs a JDK 17 or newer (`javac`). `--fix` adds a missing Rust target.
 
 ### viso android adb
 
@@ -175,6 +237,39 @@ viso android adb devices
 viso android adb --device pixel logcat
 viso android adb -- shell settings list global
 ```
+
+#### Install an APK on an emulator or a phone {#install-an-apk}
+
+On an emulator, start its profile and install the APK `viso build android` or [`viso package android`](#package-android) wrote:
+
+```text
+$ viso android emulator start pixel
+[viso] android pixel: booting
+[viso] android pixel: ready
+$ viso android adb --device pixel install -r dist/android/my_app-1.0.0.apk
+Performing Streamed Install
+Success
+```
+
+The app appears in the launcher; `viso android adb --device pixel uninstall com.example.myapp` removes it.
+
+On a phone:
+
+1. Open *Settings → About phone* and tap *Build number* seven times to unlock *Developer options*.
+2. In *Developer options*, turn on *USB debugging*.
+3. Connect it by USB and accept the *Allow USB debugging?* prompt.
+4. Install:
+
+   ```bash
+   viso android adb devices
+   viso android adb install -r dist/android/my_app-1.0.0.apk
+   ```
+
+With several devices attached, pass the serial `adb devices` lists: `viso android adb -- -s <serial> install -r …`. Read a device's log with `viso android adb --device pixel logcat` (an emulator) or `viso android adb -- -s <serial> logcat` (a phone); `logcat -d` dumps it and exits.
+
+::: warning Not yet verified
+Installing on a physical phone is not yet verified; `viso run android` targets emulators only.
+:::
 
 ### viso android emulator
 
@@ -193,6 +288,14 @@ viso android emulator create tab --preset tablet --api 35
 viso android emulator start pixel --no-window
 ```
 
+```text
+$ viso android emulator list
+NAME            PROFILE   STATUS      SYSTEM
+pixel           phone     stopped     36
+```
+
+You don't have to start a profile before `viso run android`: it boots the one it runs on.
+
 ## viso ios
 
 Manage the iOS Simulator runtimes and the profiles `viso run ios` runs on. macOS only. See [Mobile](/guide/mobile#ios).
@@ -201,6 +304,17 @@ Manage the iOS Simulator runtimes and the profiles `viso run ios` runs on. macOS
 
 The Simulator runtimes installed and available, and the default.
 
+```text
+$ viso ios list
+RUNTIME       STATUS       DEFAULT
+iOS 27.2      available
+iOS 27.0      installed    *
+iOS 26.3.1    installed
+iOS 18.6      installed
+```
+
+`available` is the runtime Xcode can install; `DEFAULT` is the one new simulator profiles use.
+
 ### viso ios use
 
 ```text
@@ -208,6 +322,12 @@ viso ios use <RUNTIME> [--download]
 ```
 
 Make a runtime (`26.3`, `27`, `iOS 27.0`) the default. `--download` has Xcode download it first when it is not installed.
+ Runtimes are downloaded only by Xcode (`xcodebuild -downloadPlatform iOS`), only with `--download` or a yes at a terminal; Xcode itself is never changed.
+
+```bash
+viso ios use 26.3
+viso ios use 27.2 --download
+```
 
 ### viso ios doctor
 
@@ -216,6 +336,18 @@ viso ios doctor [--fix]
 ```
 
 Check Xcode, its license, the Simulator runtime, disk space, the Rust targets and the profiles.
+
+```text
+$ viso ios doctor
+[ok] Xcode: Xcode 27.2 at /Applications/Xcode.app/Contents/Developer
+[ok] Xcode license: accepted
+[ok] iOS Simulator runtime: iOS 27.0 (24A434), the newest; `viso ios use` chooses another
+[ok] Space for a Simulator runtime: 224 GiB free
+[ok] Rust iOS Simulator target: `aarch64-apple-ios-sim` installed
+[ok] iOS Simulator profiles: 1: iphone
+```
+
+An unaccepted license is fixed with `sudo xcodebuild -license accept`.
 
 ### viso ios simulator
 
@@ -226,6 +358,13 @@ Check Xcode, its license, the Simulator runtime, disk space, the Rust targets an
 | `start <ID>` | boot it |
 | `stop <ID>` | shut it down |
 | `delete <ID>` | delete the profile and its simulator |
+
+```text
+$ viso ios simulator create iphone
+$ viso ios simulator list
+NAME            PROFILE   STATUS      SYSTEM
+iphone          phone     stopped     com.apple.CoreSimulator.SimRuntime.iOS-27-0
+```
 
 ## viso run
 
@@ -264,6 +403,37 @@ viso run --keep-state -- --open demo.vs
 
 The first Ctrl-C stops a build in progress and asks the app to quit; a second ends it at once. Simulators and emulators stay booted. See [Hot reload](/guide/hot-reload).
 
+### What a session prints {#run-output}
+
+Once the app is up, `viso run` reports its connection, then one line per edit you save; a rejected edit prints its diagnostic and the app keeps the last version that compiled:
+
+```text
+$ viso run
+[viso] dev runtime connected at r1 (desktop)
+✓ src/app.vs patch r1 -> r2   16 ms   1 node measure-dirty, 1 node layout-dirty, 1 node paint-dirty, 2 nodes semantics-dirty
+error[E3101]: `Column` has no property `gapp`
+  --> src/app.vs:12:13
+   |
+12 |             gapp: 48dp
+   |             ^^^^
+   = note: did you mean `gap`?
+   = help: replace with `gap`
+
+✗ src/app.vs candidate       kept r2   E3101,E3711
+```
+
+On a simulator or emulator, the profile is booted first, and the app is installed and launched there:
+
+```text
+$ viso run ios --device iphone
+[viso] ios iphone: booting
+[viso] ios iphone: ready
+[viso] ios iphone: launched
+[viso] dev runtime connected at r1 (ios-simulator)
+```
+
+Without `--device`, the profile comes from `.viso/local.toml`, then your default, then the only one there is; with several and no default a terminal asks, and off a terminal the run fails with `DEVICE_AMBIGUOUS` or `DEVICE_MISSING`. See [Mobile](/guide/mobile#run-on-a-profile). With a web target it serves the page as [`viso serve`](#viso-serve) does and opens a browser.
+
 ## viso build
 
 Build the app for a target and write it to `dist/`, without running it.
@@ -295,6 +465,29 @@ viso build panel              # a device target from Viso.toml
 
 Each directory gets an `artifact.json`. See [Packaging](/guide/packaging#viso-build).
 
+```text
+$ viso build
+Built host (dev) in 3.3 s
+  binary     dist/macos/my_app         24.4 MiB
+  manifest   dist/macos/artifact.json  342 B
+$ viso build android
+Built android (dev) in 92.2 s
+  apk        dist/android/my_app.apk     40.2 MiB
+  manifest   dist/android/artifact.json  355 B
+$ viso build ios
+Built ios (dev) in 65.8 s
+  app-bundle dist/ios/my_app.app/    24.5 MiB
+  manifest   dist/ios/artifact.json  350 B
+$ viso build web-gpu
+Built web-gpu (dev) in 89.2 s
+  html       dist/web/index.html                       448 B
+  js         dist/web/my_app.5be320ea74e0eb4a.js       88.4 KiB
+  wasm       dist/web/my_app_bg.81f60ad4b674b98b.wasm  281 MiB
+  manifest   dist/web/artifact.json                    637 B
+```
+
+A `dev` build keeps its debug information — hence the size of that web module. Build `--profile shipping` (or [`viso package`](#viso-package)) for what you publish.
+
 ## viso serve
 
 Build a dev artifact for a browser and serve it, hot reloading it — without opening a browser session of its own.
@@ -320,6 +513,38 @@ viso serve web-gpu web-dom       # /web-gpu/ and /web-dom/ on one port
 ```
 
 See [Web](/guide/web#viso-serve).
+
+### Open the page {#open-the-page}
+
+The first build compiles the framework for WebAssembly and takes a minute or two. Then it prints the address to open, and serves and hot reloads until Ctrl-C:
+
+```text
+$ viso serve web-gpu
+[viso] serving at http://127.0.0.1:8000/
+```
+
+`viso run web-gpu` is the same session plus a browser (`--browser chrome|safari|firefox|none`). A web build needs the `wasm32-unknown-unknown` target (`viso doctor web-gpu --fix` adds it) and installs the `wasm-bindgen` your `Cargo.lock` pins under `~/.viso/tools/` the first time, unless the one on your `PATH` is that version.
+
+| Target | Browser |
+|---|---|
+| `web-gpu` | WebGPU on a secure context — `http://127.0.0.1` and `localhost` count, a plain-HTTP LAN address does not. Without WebGPU the page draws the same pixels with the CPU raster into a 2D canvas |
+| `web-dom` | any current browser |
+| `web-hybrid` | any current browser; WebGPU for the island |
+
+Verified in Chromium; Safari and Firefox are not yet verified. In the open page, a `.vs` edit patches `web-gpu` in place keeping its state, and rewrites and reloads a `web-dom` page; a Rust edit rebuilds and reloads. The page's console output appears in the terminal.
+
+### On a phone {#serve-on-a-phone}
+
+```text
+$ viso serve web-dom --lan
+[viso] serving at http://127.0.0.1:8000/ and http://192.168.1.20:8000/
+```
+
+Open the second address on a device on the same network; hot reload reaches it too. `--host <IP> --lan` picks the interface (`0.0.0.0` for all of them).
+
+::: warning `--lan` exposes the dev session
+Anyone on the network can load the page and drive the session while it runs. A phone's browser offers WebGPU only on a secure context, which a LAN address is not, so a `web-gpu` page falls back to the CPU raster there; `web-dom` pages are unaffected.
+:::
 
 ## viso fmt
 
@@ -639,6 +864,177 @@ viso package ios --dry-run
 
 See [Packaging](/guide/packaging#viso-package).
 
+A package needs `version`, and on macOS, iOS and Android `bundle_id`, in `[package]`; an icon is optional but warned about:
+
+```toml [Viso.toml]
+[package]
+name = "my_app"
+language = "1.0"
+display_name = "My App"
+bundle_id = "com.example.myapp"
+version = "1.0.0"
+build = 1                        # CFBundleVersion / versionCode: raise it for every store upload
+
+[package.icons]
+source = "assets/icon.png"       # a square PNG of at least 1024 px
+```
+
+`--dry-run` validates all of it, signing included, before a long build:
+
+```text
+$ viso package --dry-run
+warning[PACKAGE_UNSIGNED]: the app is signed ad hoc: it runs on the Mac that built it, and Gatekeeper refuses it elsewhere
+ = note: sign it with a Developer ID Application identity: name it in `[package.macos] identity`, or add its certificate to the keychain
+
+Package macos (shipping)
+  id           com.example.myapp
+  name         My App
+  version      1.0.0 (1)
+  signing      signed ad hoc
+  steps        1. compile
+               2. bundle My App.app
+               3. sign it ad hoc
+               4. make the disk image my_app-1.0.0-aarch64.dmg
+  output       dist/macos/My App.app
+               dist/macos/my_app-1.0.0-aarch64.dmg
+```
+
+Each desktop OS packages its own apps: macOS on a Mac, Windows on Windows, Linux on Linux. Every key is in [`[package]`](/reference/viso-toml#package); permissions and links are in [Packaging](/guide/packaging#describe-the-app).
+
+### macOS {#package-macos}
+
+```text
+$ viso package
+Packaged macos (shipping) in 103.4 s, signed ad hoc
+  app-bundle dist/macos/My App.app/               6.98 MiB
+  dmg        dist/macos/my_app-1.0.0-aarch64.dmg  3.57 MiB
+  manifest   dist/macos/artifact.json             527 B
+```
+
+An ad hoc signature runs only on the Mac that made it. To distribute outside the App Store:
+
+1. Get a **Developer ID Application** certificate into the keychain (Xcode → Settings → Accounts, or the Apple Developer site); `security find-identity -v -p codesigning` lists it.
+2. Save notarization credentials once: `xcrun notarytool store-credentials example-notary --apple-id you@example.com --team-id ABCDE12345`.
+3. Name both, then package with `--signing required`:
+
+   ```toml [Viso.toml]
+   [package.macos]
+   identity = "Developer ID Application: Example (ABCDE12345)"
+   notary_profile = "example-notary"
+   ```
+
+The app is signed with the hardened runtime and a timestamp, notarized, and the ticket stapled to the app and the disk image. In CI, notarization can take an App Store Connect API key from `VISO_NOTARY_KEY`, `VISO_NOTARY_KEY_ID` and `VISO_NOTARY_ISSUER`. Without an identity, `--signing required` stops before building:
+
+```text
+error[PACKAGE_SIGNING]: no Developer ID Application identity to sign the app with
+```
+
+::: warning Not yet verified
+Signing with a real Developer ID and notarizing are not yet verified with real credentials.
+:::
+
+### Windows and Linux {#package-windows-linux}
+
+On Windows, `viso package` writes `dist\windows\my_app-1.0.0-x86_64.zip` and, with an icon, an `.msix`; sign it with `[package.windows] identity`, `timestamp_url` and `publisher` (the certificate's exact subject). An unsigned MSIX installs on a development machine with `Add-AppxPackage -AllowUnsigned .\my_app-1.0.0-x86_64.msix`.
+
+On Linux it writes `dist/linux/my_app-1.0.0-<arch>.tar.gz`: the executable, a `.desktop` entry and a 512 px icon. The entry runs the app by name (`Exec=my_app`): put the executable on your `PATH` and copy the entry to `~/.local/share/applications/` to add it to the desktop's menu.
+
+::: warning Not yet verified
+Windows and Linux packages are built and compile-checked but have not been run from these steps; Windows signing with `signtool` is not yet verified.
+:::
+
+### Android {#package-android}
+
+```text
+$ viso package android
+warning[PACKAGE_UNSIGNED]: the package is signed with the debug keystore: a store refuses it
+ = note: name the release keystore in `[package.android] keystore` and `key_alias`
+Packaged android (shipping) in 91.9 s, signed with the debug keystore
+  apk        dist/android/my_app-1.0.0.apk  7.72 MiB
+  aab        dist/android/my_app-1.0.0.aab  7.71 MiB
+  manifest   dist/android/artifact.json     528 B
+```
+
+The `.apk` installs directly ([on an emulator or a phone](#install-an-apk)); the `.aab` is what Google Play takes. It carries `arm64-v8a` unless `[package.android] abis` lists more. For release, create an upload keystore once and name it — the passwords come only from the environment:
+
+```bash
+keytool -genkeypair -v -keystore signing/release.jks -alias upload \
+  -keyalg RSA -keysize 4096 -validity 10000
+```
+
+```toml [Viso.toml]
+[package.android]
+keystore = "signing/release.jks"
+key_alias = "upload"
+```
+
+```bash
+export VISO_ANDROID_KEYSTORE_PASSWORD=…     # and VISO_ANDROID_KEY_PASSWORD when the key's differs
+viso package android --signing required
+```
+
+Upload the `.aab` in the Google Play Console; Play App Signing re-signs it, and your keystore stays the upload key. Raise `build` for every upload.
+
+::: warning Not yet verified
+Uploading to Google Play is not yet verified.
+:::
+
+### iOS {#package-ios}
+
+An `.ipa` runs on devices, which install only a signed one. You need an Apple Developer account, an *Apple Distribution* (or *Apple Development*) certificate in the keychain, and a provisioning profile for the bundle ID — *Ad Hoc* for registered devices, *App Store* for TestFlight and the App Store:
+
+```toml [Viso.toml]
+[package.ios]
+team_id = "ABCDE12345"
+provisioning_profile = "signing/my_app.mobileprovision"
+# identity = "Apple Distribution: Example (ABCDE12345)"   # found in the keychain when omitted
+```
+
+Without them `--signing auto` writes an unsigned `.ipa` and warns; `--signing required` stops and exits `6`:
+
+```text
+$ viso package ios
+warning[PACKAGE_UNSIGNED]: the `.ipa` is not signed: no device installs it until it is
+ = note: name the provisioning profile in `[package.ios] provisioning_profile`
+ = note: add an Apple Distribution certificate to the keychain, or name an identity in `[package.ios] identity`
+Packaged ios (shipping) in 120.1 s, unsigned
+  ipa        dist/ios/my_app-1.0.0.ipa  3.44 MiB
+  manifest   dist/ios/artifact.json     377 B
+```
+
+It builds for `aarch64-apple-ios` (`rustup target add aarch64-apple-ios`). The CLI stops at the `.ipa`: install a signed one on your own devices from Xcode's *Devices and Simulators* window or Apple Configurator, and upload one for TestFlight with Apple's Transporter app, raising `build` each time.
+
+::: warning Not yet verified
+`.ipa` packages are not yet signed with real credentials, installed on a device or uploaded to TestFlight.
+:::
+
+### Web {#package-web}
+
+```text
+$ viso package web-gpu
+Packaged web-gpu (shipping) in 118.1 s, unsigned
+  site       dist/web/site/                     11.9 MiB
+  archive    dist/web/my_app-1.0.0-web-gpu.zip  7.87 MiB
+  manifest   dist/web/artifact.json             520 B
+```
+
+```text
+dist/web/site/
+├── index.html                          (+ .br, .gz)
+├── my_app.516b025752942401.js          (+ .br, .gz)  the glue
+├── my_app_bg.5ac07681bf7c0b32.wasm     (+ .br, .gz)  what startup needs: 3.1 MB, 0.95 MB as Brotli
+├── my_app_lazy.13b4614ec30ca5bb.wasm   (+ .br, .gz)  everything else, loaded lazily
+└── snippets/
+```
+
+`site/` is plain static files for any static host — a web server, an object store behind a CDN, GitHub Pages, Netlify, Cloudflare Pages. Serve `.wasm` as `application/wasm`; revalidate `index.html` (and `sw.js`) and cache the hashed files for good; send the `.br` / `.gz` copies to browsers that accept them; use HTTPS, which `web-gpu` needs for WebGPU anywhere but `localhost`. To try it locally:
+
+```bash
+cd dist/web/site && python3 -m http.server 8080    # serves .wasm as application/wasm
+```
+
+A shipping build needs `wasm-opt` (Binaryen). See [Web](/guide/web#build-a-site) for the profile settings.
+
 ## viso export
 
 Generate source a web project owns from the app's view.
@@ -660,6 +1056,18 @@ viso export html
 viso export html ui::Card --static --out card
 viso export solid --force
 ```
+
+```text
+$ viso export html
+Exported html in 3 files
+  export-dir dist-html/  160 KiB
+$ viso export solid
+Exported solid in 11 files
+  export-dir web-solid/  169 KiB
+  next: cd web-solid && npm install && npm run dev
+```
+
+`dist-html/` holds `index.html`, `styles.css` and `app.js`; `web-solid/` is a Vite project whose SolidJS component is the view.
 
 See [Export](/guide/export).
 
