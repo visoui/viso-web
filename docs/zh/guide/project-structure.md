@@ -168,6 +168,7 @@ Cargo 的构建输出，以及 Viso 自己放在 `target/viso/` 下的东西：�
 | `game` | 一个 fixed-tick 游戏 system，带 `@probe` state、它的 HUD、一条游戏 tape 和一个 UI scenario；依赖游戏运行时 | `viso run`、`viso test game` |
 | `web` | `app` 模板加上 `[web] default_target = "web-dom"` | `viso serve`、`viso test` |
 | `library` | 供其他应用挂载的组件：`src/lib.rs` 和 `src/counter.vs`，没有可执行文件，也没有 UI 测试 | `viso check`、`viso test` |
+| `workspace` | 位于 Cargo workspace 根部的应用，下面是 `crates/core` 这个领域 crate，任务清单 view 会 import 它提供的 native library；带一个 UI scenario 和该 crate 的单元测试。见[拆成多个 crate](#workspace) | `viso run`、`viso test`、`cargo test --workspace` |
 
 ::: code-group
 
@@ -212,7 +213,7 @@ pub fn counter(cx: &mut BuildCx<'_>) {
 
 | 选项 | 含义 |
 |---|---|
-| `--template <NAME>` | `app`、`game`、`web` 或 `library`；默认 `app` |
+| `--template <NAME>` | `app`、`game`、`web`、`library` 或 `workspace`；默认 `app` |
 | `--name <NAME>` | package 名；默认取目录名 |
 | `--edition <YEAR>` | Rust edition，`2021` 或 `2024`（默认 `2024`） |
 | `--no-git` | 不运行 `git init` |
@@ -227,3 +228,52 @@ viso new . --template app        # in the current directory, named after it
 ```
 
 名字必须是合法的 Cargo package 名：ASCII 字母、数字、`-` 和 `_`，以字母或 `_` 开头，最多 64 个字符，且不是 Rust 关键字。目录名不合法时，`viso new` 会建议一个 `--name`。
+
+## 拆成多个 crate {#workspace}
+
+应用的逻辑在 `src/` 里放不下时，就让应用留在根 package，把其余部分挪到旁边的 crate 里。`viso new my_app --template workspace` 一开始就是这样：
+
+```text
+my_app/
+├── Cargo.toml           the app's package, and the workspace: members = ["crates/*"]
+├── Viso.toml
+├── src/
+│   ├── main.rs
+│   ├── app.rs
+│   └── app.vs           a task list: import tasks::{clean_title}
+├── i18n/en.toml
+├── tests/ui/tasks.tape
+└── crates/
+    └── core/            my_app-core: the app's domain in plain Rust
+        ├── Cargo.toml   with [package.metadata.viso.natives]
+        ├── natives.json
+        └── src/
+            ├── lib.rs   NATIVES: the `tasks` native library
+            └── tasks.rs clean_title and its unit tests
+```
+
+根目录的 `Cargo.toml` 既是应用也是 workspace，并为所有 crate 统一声明一次 `viso`：
+
+```toml [Cargo.toml]
+[dependencies]
+viso = { workspace = true }
+my_app-core = { path = "crates/core" }
+
+[workspace]
+members = ["crates/*"]
+
+[workspace.dependencies]
+viso = { version = "0.1.0", default-features = false }
+```
+
+`crates/core` 是一个 native package：其中的规则是普通 Rust，用 `cargo test --workspace` 测试；`NATIVES` 这个 library 把它们交给 view，所以 `app.vs` 像调用普通函数一样调用 `clean_title(draft)`。在 `viso run` 下，`.vs` 的改动照常 hot reload；改 `crates/` 里的 Rust 会重新构建并 [warm restart](/zh/guide/hot-reload#rust-changes-warm-restart)，状态保留。
+
+添加一个 crate：
+
+1. `cargo new --lib crates/<name>`；要用 Viso 的话加上 `viso = { workspace = true }`。
+2. 在根 package 里依赖它：`<name> = { path = "crates/<name>" }`。
+3. 如果 view 要调用它，给它一个 native library 和 `[package.metadata.viso.natives]` 表——见 [Native library](/zh/guide/rust-integration#native-library)。
+
+::: warning 注意：crate 能和 view 共享什么
+`.vs` 文件不能 import 另一个 crate 里 `.vs` 文件的组件。其他 crate 只能以 native package 的形式接入 view——在 `[package.metadata.viso.natives]` 下列出的 Rust 函数、record 和 Rust widget——或者提供挂载 view 的 Rust 函数，就像 `library` 模板里的 `counter(cx)`。
+:::

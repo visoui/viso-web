@@ -168,6 +168,7 @@ Keep `.viso/` out of version control. `VISO_HOME` moves `~/.viso`.
 | `game` | A fixed-tick game system with a `@probe` state, its HUD, a game tape and a UI scenario; depends on the game runtime | `viso run`, `viso test game` |
 | `web` | The `app` template with `[web] default_target = "web-dom"` | `viso serve`, `viso test` |
 | `library` | Components for other apps to mount: `src/lib.rs` and `src/counter.vs`, no binary, no UI tests | `viso check`, `viso test` |
+| `workspace` | An app at the root of a Cargo workspace, over a domain crate in `crates/core` whose native library its task-list view imports; a UI scenario and the crate's unit tests. See [Growing into several crates](#workspace) | `viso run`, `viso test`, `cargo test --workspace` |
 
 ::: code-group
 
@@ -212,7 +213,7 @@ The `game` template also adds `[simulation] tick_rate = 60` to `Viso.toml`; see 
 
 | Option | Meaning |
 |---|---|
-| `--template <NAME>` | `app`, `game`, `web` or `library`; `app` by default |
+| `--template <NAME>` | `app`, `game`, `web`, `library` or `workspace`; `app` by default |
 | `--name <NAME>` | the package name; the directory's name otherwise |
 | `--edition <YEAR>` | the Rust edition, `2021` or `2024` (default `2024`) |
 | `--no-git` | do not run `git init` |
@@ -227,3 +228,52 @@ viso new . --template app        # in the current directory, named after it
 ```
 
 A name must be a valid Cargo package name: ASCII letters, digits, `-` and `_`, starting with a letter or `_`, at most 64 characters, and not a Rust keyword. When the directory's name is not one, `viso new` suggests a `--name`.
+
+## Growing into several crates {#workspace}
+
+When an app's logic outgrows `src/`, keep the app as the root package and move the rest into crates beside it. `viso new my_app --template workspace` starts that way:
+
+```text
+my_app/
+├── Cargo.toml           the app's package, and the workspace: members = ["crates/*"]
+├── Viso.toml
+├── src/
+│   ├── main.rs
+│   ├── app.rs
+│   └── app.vs           a task list: import tasks::{clean_title}
+├── i18n/en.toml
+├── tests/ui/tasks.tape
+└── crates/
+    └── core/            my_app-core: the app's domain in plain Rust
+        ├── Cargo.toml   with [package.metadata.viso.natives]
+        ├── natives.json
+        └── src/
+            ├── lib.rs   NATIVES: the `tasks` native library
+            └── tasks.rs clean_title and its unit tests
+```
+
+The root `Cargo.toml` is both the app and the workspace, and declares `viso` once for every crate:
+
+```toml [Cargo.toml]
+[dependencies]
+viso = { workspace = true }
+my_app-core = { path = "crates/core" }
+
+[workspace]
+members = ["crates/*"]
+
+[workspace.dependencies]
+viso = { version = "0.1.0", default-features = false }
+```
+
+`crates/core` is a native package: its rules are ordinary Rust that `cargo test --workspace` tests, and a `NATIVES` library hands them to the views, so `app.vs` calls `clean_title(draft)` like any function. Under `viso run`, `.vs` edits hot reload as usual, and editing Rust in `crates/` rebuilds and [warm restarts](/guide/hot-reload#rust-changes-warm-restart) the app with its state kept.
+
+To add a crate:
+
+1. `cargo new --lib crates/<name>`; with `viso = { workspace = true }` if it uses Viso.
+2. Depend on it from the root package: `<name> = { path = "crates/<name>" }`.
+3. If views should call it, give it a native library and a `[package.metadata.viso.natives]` table — see [Native libraries](/guide/rust-integration#native-libraries).
+
+::: warning What crates share with views
+A `.vs` file cannot import components from another crate's `.vs` files. Other crates reach the views as native packages — Rust functions, records and Rust widgets listed under `[package.metadata.viso.natives]` — or as Rust functions that mount a view, as the `library` template's `counter(cx)` does.
+:::

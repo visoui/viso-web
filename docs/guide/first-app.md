@@ -12,7 +12,7 @@ cd my_app
 `viso new` writes a small app that runs as it is, makes the directory a Git repository, and prints what to run next. The project depends on the published `viso` crate at the CLI's version. To work against a Viso checkout instead, add `--framework path/to/viso`.
 
 ::: tip Pick a template
-`viso new` starts from the `app` template. There are also `game`, `web` and `library` — see [Project structure](/guide/project-structure#templates).
+`viso new` starts from the `app` template. There are also `game`, `web`, `library` and `workspace` — see [Project structure](/guide/project-structure#templates).
 :::
 
 ## Run it

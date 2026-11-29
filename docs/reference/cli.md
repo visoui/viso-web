@@ -68,7 +68,7 @@ viso new <PATH> [--template <NAME>] [--name <NAME>] [--edition <YEAR>]
 | Argument / option | Meaning |
 |---|---|
 | `<PATH>` | the directory to create, with its parents; `.` for the current one |
-| `--template <NAME>` | `app` (default), `game`, `web` or `library` |
+| `--template <NAME>` | `app` (default), `game`, `web`, `library` or `workspace` (an app at the root of a Cargo workspace, with a domain crate under `crates/`) |
 | `--name <NAME>` | the package name; the directory's name otherwise |
 | `--edition <YEAR>` | the Rust edition: `2021` or `2024` (default) |
 | `--no-git` | do not make the directory a Git repository |
@@ -80,6 +80,7 @@ viso new my_app
 viso new my_app --framework ../viso
 viso new . --template game
 viso new widgets --template library --no-git
+viso new my_app --template workspace
 ```
 
 Templates are built into the CLI and need no network. See [Project structure](/guide/project-structure#templates).

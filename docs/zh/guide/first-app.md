@@ -12,7 +12,7 @@ cd my_app
 `viso new` 会写出一个开箱即可运行的小应用，把目录初始化成 Git 仓库，并提示下一步该运行什么。项目依赖 crates.io 上与 CLI 同版本的 `viso` crate。想改为基于 Viso checkout 开发，加上 `--framework path/to/viso` 即可。
 
 ::: tip 提示
-`viso new` 默认用 `app` 模板，另外还有 `game`、`web` 和 `library`——见[项目结构](/zh/guide/project-structure#templates)。
+`viso new` 默认用 `app` 模板，另外还有 `game`、`web`、`library` 和 `workspace`——见[项目结构](/zh/guide/project-structure#templates)。
 :::
 
 ## 运行 {#run-it}

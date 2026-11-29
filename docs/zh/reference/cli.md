@@ -68,7 +68,7 @@ viso new <PATH> [--template <NAME>] [--name <NAME>] [--edition <YEAR>]
 | 参数 / 选项 | 含义 |
 |---|---|
 | `<PATH>` | 要创建的目录，连同父目录一起；`.` 表示当前目录 |
-| `--template <NAME>` | `app`（默认）、`game`、`web` 或 `library` |
+| `--template <NAME>` | `app`（默认）、`game`、`web`、`library` 或 `workspace`（位于 Cargo workspace 根部的应用，`crates/` 下带一个领域 crate） |
 | `--name <NAME>` | package 名；默认取目录名 |
 | `--edition <YEAR>` | Rust edition：`2021` 或 `2024`（默认） |
 | `--no-git` | 不把目录初始化成 Git 仓库 |
@@ -80,6 +80,7 @@ viso new my_app
 viso new my_app --framework ../viso
 viso new . --template game
 viso new widgets --template library --no-git
+viso new my_app --template workspace
 ```
 
 模板内置在 CLI 里，不需要网络。见[项目结构](/zh/guide/project-structure#templates)。
