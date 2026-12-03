@@ -77,9 +77,17 @@ A capability your code needs but the package is not granted is a compile error â
 |---|---|---|---|
 | `source` | string | â€” | a square PNG of at least 1024 px, relative to the project root; every icon size is rendered from it. Without it, packages show the system's default icon (a warning) |
 
+`[package.icons.<platform>]` gives one platform an icon of its own, with the same `source` key. The platforms are `macos`, `windows`, `linux`, `ios` and `android`; a platform without its own table uses `[package.icons] source`.
+
 ```toml
 [package.icons]
-source = "assets/icon.png"
+source = "assets/icon.png"           # every platform not named below
+
+[package.icons.android]
+source = "assets/icon_android.png"
+
+[package.icons.ios]
+source = "assets/icon_ios.png"       # opaque: iOS shows no transparency
 ```
 
 ### `[package.permissions]`

@@ -94,7 +94,7 @@ orientation = "portrait"        # any, portrait or landscape
 source = "assets/icon.png"      # a square PNG of at least 1024 px
 ```
 
-Every icon size is rendered from the one source; [Menus, Tray & Icons](/guide/desktop#the-app-icon) says what each platform gets, and how macOS treats an icon that isn't a rounded square. It is all checked before anything is built, each problem at its line:
+Every icon size is rendered from the one source, or from a platform's own under `[package.icons.ios]`, `[package.icons.android]` and the like; [Menus, Tray & Icons](/guide/desktop#the-app-icon) says what each platform gets, and how macOS treats an icon that isn't a rounded square. It is all checked before anything is built, each problem at its line:
 
 ```text
 error[C0006]: `package.version` is required to package

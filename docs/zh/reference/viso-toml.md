@@ -77,9 +77,17 @@ capabilities = ["storage.persist"]
 |---|---|---|---|
 | `source` | string | — | 至少 1024 px 的正方形 PNG，相对项目根目录；所有尺寸的图标都由它渲染。没有时，包显示系统默认图标（警告） |
 
+`[package.icons.<platform>]` 给某个平台单独指定图标，key 同样是 `source`。平台有 `macos`、`windows`、`linux`、`ios`、`android`；没有单独设置的平台用 `[package.icons] source`。
+
 ```toml
 [package.icons]
-source = "assets/icon.png"
+source = "assets/icon.png"           # 下面没列出的平台都用这张
+
+[package.icons.android]
+source = "assets/icon_android.png"
+
+[package.icons.ios]
+source = "assets/icon_ios.png"       # 不透明：iOS 不显示透明
 ```
 
 ### `[package.permissions]`

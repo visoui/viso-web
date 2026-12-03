@@ -26,6 +26,21 @@ source = "assets/icon.png"
 
 各平台需要的所有尺寸都从这一张图渲染：macOS `.app` 里的 `.icns`，iOS `.ipa` 里的 asset catalog，Windows 可执行文件的图标和 MSIX 图标，Linux `.desktop` 旁的 512 px 图标，以及 Android APK 里的启动器图标。没有源图时，包显示系统默认图标，`viso package` 会给出警告。
 
+想给某个平台换一张图（比如 iOS 用铺满的方图，其他平台用透明 logo），就为它加一个表。没有单独设置的平台用 `[package.icons] source`：
+
+```toml [Viso.toml]
+[package.icons]
+source = "assets/icon.png"
+
+[package.icons.ios]
+source = "assets/icon_ios.png"
+
+[package.icons.android]
+source = "assets/icon_android.png"
+```
+
+平台有 `macos`、`windows`、`linux`、`ios`、`android`。每张图只在打包对应平台时检查。
+
 `viso run` 和 `viso build` 不生成 bundle，所以 Dock 里显示的是通用图标。要看到你的图标，先打包再打开：
 
 ```bash

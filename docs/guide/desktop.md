@@ -26,6 +26,21 @@ source = "assets/icon.png"
 
 Every size each platform wants is rendered from it: an `.icns` in the macOS `.app`, an asset catalog in the iOS `.ipa`, the executable's icon and the MSIX logos on Windows, a 512 px icon beside the Linux `.desktop` entry, and the launcher icons in the Android APK. Without a source, the package shows the system's default icon and `viso package` warns about it.
 
+To give one platform a different picture — a full-bleed square for iOS, say, and the transparent logo everywhere else — add a table for it. A platform without one uses `[package.icons] source`:
+
+```toml [Viso.toml]
+[package.icons]
+source = "assets/icon.png"
+
+[package.icons.ios]
+source = "assets/icon_ios.png"
+
+[package.icons.android]
+source = "assets/icon_android.png"
+```
+
+The platforms are `macos`, `windows`, `linux`, `ios` and `android`. Each source is checked only when its platform is packaged.
+
 `viso run` and `viso build` don't make a bundle, so the Dock shows a generic icon for them. To see your icon, package the app and open it:
 
 ```bash
