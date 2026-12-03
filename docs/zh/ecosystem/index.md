@@ -124,7 +124,11 @@ viso = { version = "0.1.0", default-features = false }
 viso-charts = "0.1"
 ```
 
-平台插件来自 `viso-ext` 的 checkout，放在应用旁边：
+平台插件来自 `viso-ext` 的 checkout，克隆到应用旁边：
+
+```bash
+git clone https://github.com/visoui/viso-ext
+```
 
 ```text
 code/

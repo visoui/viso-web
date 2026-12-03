@@ -124,7 +124,11 @@ viso = { version = "0.1.0", default-features = false }
 viso-charts = "0.1"
 ```
 
-Platform plugins come from a `viso-ext` checkout. Keep it next to your app:
+Platform plugins come from a `viso-ext` checkout. Clone it next to your app:
+
+```bash
+git clone https://github.com/visoui/viso-ext
+```
 
 ```text
 code/

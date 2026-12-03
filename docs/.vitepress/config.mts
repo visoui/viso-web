@@ -238,7 +238,7 @@ export default defineConfig({
           text: "Edit this page on GitHub",
         },
         footer: {
-          message: "Released under the MIT or Apache-2.0 License.",
+          message: "The rendering core is released under MPL-2.0; everything else under MIT or Apache-2.0.",
           copyright: "Copyright © 2026 The Viso Authors",
         },
       },
@@ -258,7 +258,7 @@ export default defineConfig({
           text: "在 GitHub 上编辑此页",
         },
         footer: {
-          message: "基于 MIT 或 Apache-2.0 许可发布",
+          message: "渲染核心基于 MPL-2.0 发布，其余基于 MIT 或 Apache-2.0 发布",
           copyright: "版权所有 © 2026 Viso 作者",
         },
         outline: { label: "本页目录", level: [2, 3] },
