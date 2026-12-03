@@ -16,7 +16,7 @@ There is no signing, provisioning or physical device in the dev loop, and you ne
 ```bash
 viso android list         # every API level you can install, read from the Android repository
 viso android use 36       # install API 36's tested set and make it the default
-viso android remove 35    # uninstall a level, keeping what the others share
+viso android rm 35    # uninstall a level, keeping what the others share
 viso android doctor       # check the SDK, emulator, acceleration and profiles
 ```
 
@@ -30,7 +30,7 @@ API    ANDROID  STATUS      DOWNLOAD   SYSTEM IMAGE                  EOL        
 …
 ```
 
-`viso android list` reads the official Android repository, so it shows every stable level you can install, newest first. In mainland China it reads Tencent Cloud's mirror of it, and it switches to whichever of the two answers ([which repository](/reference/cli#android-repository)). The ones Viso is tested with (36, 35, 34) are marked `tested`, and the others install and run all the same; see [`viso android list`](/reference/cli#viso-android-list) for the columns and offline use. `viso android use` downloads that level's components — platform tools, build tools, the NDK, the emulator, the platform and a system image for your machine's architecture — each checked against its published size and hash. It asks you to accept the Android SDK licenses first; in scripts, pass `--accept-licenses`. With `--offline` it only switches to a level that is already installed. `viso android remove <API>` uninstalls a level again, keeping what the other levels share.
+`viso android list` reads the official Android repository, so it shows every stable level you can install, newest first. In mainland China it reads Tencent Cloud's mirror of it, and it switches to whichever of the two answers ([which repository](/reference/cli#android-repository)). The ones Viso is tested with (36, 35, 34) are marked `tested`, and the others install and run all the same; see [`viso android list`](/reference/cli#viso-android-list) for the columns and offline use. `viso android use` downloads that level's components — platform tools, build tools, the NDK, the emulator, the platform and a system image for your machine's architecture — each checked against its published size and hash. It asks you to accept the Android SDK licenses first; in scripts, pass `--accept-licenses`. With `--offline` it only switches to a level that is already installed. `viso android rm <API>` uninstalls a level again, keeping what the other levels share.
 
 Building the Android shell also needs a JDK (`javac`); `viso android doctor` checks for it.
 
@@ -48,7 +48,7 @@ viso android emulator create tab --preset tablet --api 35
 viso android emulator list
 viso android emulator start pixel --no-window            # boot it without a window
 viso android emulator stop pixel
-viso android emulator delete tab
+viso android emulator rm tab
 ```
 
 Profile IDs are lowercase letters, digits and `-`. The ABI and system image follow from your machine and the API level.
@@ -95,7 +95,7 @@ viso ios simulator create ipad --preset tablet
 viso ios simulator list
 viso ios simulator start iphone
 viso ios simulator stop iphone
-viso ios simulator delete ipad
+viso ios simulator rm ipad
 ```
 
 ## Run on a profile

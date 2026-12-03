@@ -16,7 +16,7 @@ viso run android
 ```bash
 viso android list         # every API level you can install, read from the Android repository
 viso android use 36       # install API 36's tested set and make it the default
-viso android remove 35    # uninstall a level, keeping what the others share
+viso android rm 35    # uninstall a level, keeping what the others share
 viso android doctor       # check the SDK, emulator, acceleration and profiles
 ```
 
@@ -30,7 +30,7 @@ API    ANDROID  STATUS      DOWNLOAD   SYSTEM IMAGE                  EOL        
 …
 ```
 
-`viso android list` 读取 Android 官方仓库，所以会从新到旧列出你能安装的每个稳定 level。在中国大陆会改读腾讯云的镜像，哪个能连上就用哪个（[读哪个仓库](/zh/reference/cli#android-repository)）。Viso 测试过的（36、35、34）标 `tested`，其他的照样能装能跑；各列含义和离线用法见 [`viso android list`](/zh/reference/cli#viso-android-list)。`viso android use` 会下载该 level 的组件——platform tools、build tools、NDK、模拟器、platform 以及适合你机器架构的系统镜像——每个都按公布的大小和哈希校验。它会先请你接受 Android SDK 许可；在脚本里传 `--accept-licenses`。加 `--offline` 时只会切换到已安装的 level。`viso android remove <API>` 可以再卸载某个 level，其他 level 共用的组件会保留。
+`viso android list` 读取 Android 官方仓库，所以会从新到旧列出你能安装的每个稳定 level。在中国大陆会改读腾讯云的镜像，哪个能连上就用哪个（[读哪个仓库](/zh/reference/cli#android-repository)）。Viso 测试过的（36、35、34）标 `tested`，其他的照样能装能跑；各列含义和离线用法见 [`viso android list`](/zh/reference/cli#viso-android-list)。`viso android use` 会下载该 level 的组件——platform tools、build tools、NDK、模拟器、platform 以及适合你机器架构的系统镜像——每个都按公布的大小和哈希校验。它会先请你接受 Android SDK 许可；在脚本里传 `--accept-licenses`。加 `--offline` 时只会切换到已安装的 level。`viso android rm <API>` 可以再卸载某个 level，其他 level 共用的组件会保留。
 
 构建 Android 外壳还需要 JDK（`javac`），`viso android doctor` 会检查它。
 
@@ -48,7 +48,7 @@ viso android emulator create tab --preset tablet --api 35
 viso android emulator list
 viso android emulator start pixel --no-window            # boot it without a window
 viso android emulator stop pixel
-viso android emulator delete tab
+viso android emulator rm tab
 ```
 
 profile ID 由小写字母、数字和 `-` 组成。ABI 和系统镜像由你的机器和 API level 决定。
@@ -95,7 +95,7 @@ viso ios simulator create ipad --preset tablet
 viso ios simulator list
 viso ios simulator start iphone
 viso ios simulator stop iphone
-viso ios simulator delete ipad
+viso ios simulator rm ipad
 ```
 
 ## 在 profile 上运行 {#run-on-a-profile}

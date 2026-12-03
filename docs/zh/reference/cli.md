@@ -289,22 +289,22 @@ note: Viso is not tested with this level; the levels it is tested with are marke
 
 `ANDROID_HOME` 或 `ANDROID_SDK_ROOT` 指向某个 SDK 时，Viso 会改用它；取消这个变量才会用 Viso 自己的。
 
-### viso android remove
+### viso android rm
 
 ```text
-viso android remove <API> [--force]
+viso android rm <API> [--force]
 ```
 
 卸载一个 level：从 Viso 的 SDK（`~/.viso/android/sdk/`）里删除它的 SDK platform 和系统镜像。level 按 [`viso android list`](#viso-android-list) 里的写法给，`37` 就是 `37.0`。各 level 共用的组件（platform-tools、build-tools、NDK、模拟器）会保留，所以其他 level 照常可用。这个命令不需要联网。
 
 ```text
-$ viso android remove 37
+$ viso android rm 37
 error[ANDROID_API_IN_USE]: emulator profile pixel37 runs API 37.0
  = note: pass `--force` to remove it anyway; those profiles will not start
- = help: run `viso android emulator delete pixel37`
+ = help: run `viso android emulator rm pixel37`
 
-$ viso android emulator delete pixel37
-$ viso android remove 37
+$ viso android emulator rm pixel37
+$ viso android rm 37
 removed API 37.0: platforms;android-37.0, system-images;android-37.0;google_apis;arm64-v8a (2.02 GiB freed)
 the default is API 36 now
 ```
@@ -315,7 +315,7 @@ the default is API 36 now
 
 `--json` 给出 `api`、`removed`（删掉的包路径）、`freed_bytes`、新的 `default`，以及在用它的 `profiles`。
 
-想把 Viso 的整个 Android SDK 连同共用组件一起删掉：先用 `viso android emulator delete` 删掉模拟器 profile，再删目录 `rm -rf ~/.viso/android/sdk`。之后 `viso android use` 会重新装好。
+想把 Viso 的整个 Android SDK 连同共用组件一起删掉：先用 `viso android emulator rm` 删掉模拟器 profile，再删目录 `rm -rf ~/.viso/android/sdk`。之后 `viso android use` 会重新装好。
 
 ### viso android doctor
 
@@ -393,7 +393,7 @@ Success
 | `create <ID> [--preset phone\|tablet] [--api <LEVEL>]` | 创建 profile 及其虚拟设备；省略 `--api` 时用默认 API level |
 | `start <ID> [--no-window]` | 启动 profile 的设备 |
 | `stop <ID>` | 关闭它 |
-| `delete <ID>` | 删除 profile 及其虚拟设备 |
+| `rm <ID>` | 删除 profile 及其虚拟设备 |
 
 profile ID 由小写字母、数字和 `-` 组成。
 
@@ -471,7 +471,7 @@ $ viso ios doctor
 | `create <ID> [--preset phone\|tablet]` | 创建 profile 及其模拟器 |
 | `start <ID>` | 启动它 |
 | `stop <ID>` | 关闭它 |
-| `delete <ID>` | 删除 profile 及其模拟器 |
+| `rm <ID>` | 删除 profile 及其模拟器 |
 
 ```text
 $ viso ios simulator create iphone

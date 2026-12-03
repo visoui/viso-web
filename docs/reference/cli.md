@@ -289,22 +289,22 @@ note: Viso is not tested with this level; the levels it is tested with are marke
 
 When `ANDROID_HOME` or `ANDROID_SDK_ROOT` names an SDK, Viso uses that one instead; unset it to use Viso's.
 
-### viso android remove
+### viso android rm
 
 ```text
-viso android remove <API> [--force]
+viso android rm <API> [--force]
 ```
 
 Uninstall a level: delete its SDK platform and its system images from Viso's SDK (`~/.viso/android/sdk/`). Name it as [`viso android list`](#viso-android-list) does; `37` is `37.0`. The components every level shares (platform-tools, build-tools, NDK, emulator) stay, so the other levels keep working. It needs no network.
 
 ```text
-$ viso android remove 37
+$ viso android rm 37
 error[ANDROID_API_IN_USE]: emulator profile pixel37 runs API 37.0
  = note: pass `--force` to remove it anyway; those profiles will not start
- = help: run `viso android emulator delete pixel37`
+ = help: run `viso android emulator rm pixel37`
 
-$ viso android emulator delete pixel37
-$ viso android remove 37
+$ viso android emulator rm pixel37
+$ viso android rm 37
 removed API 37.0: platforms;android-37.0, system-images;android-37.0;google_apis;arm64-v8a (2.02 GiB freed)
 the default is API 36 now
 ```
@@ -315,7 +315,7 @@ the default is API 36 now
 
 `--json` gives `api`, `removed` (the package paths), `freed_bytes`, the new `default` and the `profiles` that ran it.
 
-To remove Viso's whole Android SDK, shared components included, delete the emulator profiles with `viso android emulator delete`, then the directory: `rm -rf ~/.viso/android/sdk`. `viso android use` sets it up again.
+To remove Viso's whole Android SDK, shared components included, delete the emulator profiles with `viso android emulator rm`, then the directory: `rm -rf ~/.viso/android/sdk`. `viso android use` sets it up again.
 
 ### viso android doctor
 
@@ -393,7 +393,7 @@ Installing on a physical phone is not yet verified; `viso run android` targets e
 | `create <ID> [--preset phone\|tablet] [--api <LEVEL>]` | create a profile and its virtual device; the default API level when `--api` is omitted |
 | `start <ID> [--no-window]` | boot a profile's device |
 | `stop <ID>` | shut it down |
-| `delete <ID>` | delete the profile and its virtual device |
+| `rm <ID>` | delete the profile and its virtual device |
 
 Profile IDs are lowercase letters, digits and `-`.
 
@@ -471,7 +471,7 @@ An unaccepted license is fixed with `sudo xcodebuild -license accept`.
 | `create <ID> [--preset phone\|tablet]` | create a profile and its simulator |
 | `start <ID>` | boot it |
 | `stop <ID>` | shut it down |
-| `delete <ID>` | delete the profile and its simulator |
+| `rm <ID>` | delete the profile and its simulator |
 
 ```text
 $ viso ios simulator create iphone

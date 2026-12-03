@@ -159,7 +159,7 @@ backend 在编译应用时就根据 Rust target 确定，绘制路径上没有�
 | `headless` | 桌面所需之外不再需要别的 | — |
 | device target | 其 `triple` 对应的 Rust target；`viso run` 需要能 SSH 到板卡 | — |
 
-`viso doctor <target>` 会告诉你某个 target 还缺什么，`--fix` 会补上缺失的 Rust target。`viso android use` 会下载 `viso android list` 列出的任一 level 的 Android 组件（36、35、34 用测试过的那套）并逐一校验，`viso android remove` 可以再卸载；如果你已经有 SDK，并用 `ANDROID_HOME` 或 `ANDROID_SDK_ROOT` 指向它，就会改用你的。参见[安装](/zh/guide/installation)。
+`viso doctor <target>` 会告诉你某个 target 还缺什么，`--fix` 会补上缺失的 Rust target。`viso android use` 会下载 `viso android list` 列出的任一 level 的 Android 组件（36、35、34 用测试过的那套）并逐一校验，`viso android rm` 可以再卸载；如果你已经有 SDK，并用 `ANDROID_HOME` 或 `ANDROID_SDK_ROOT` 指向它，就会改用你的。参见[安装](/zh/guide/installation)。
 
 ```bash
 viso doctor
