@@ -657,6 +657,7 @@ InteractiveViewer {
 | `line_height` | `Option<MixedLength>` | 字体度量 | |
 | `color` | `Color` | `theme.colors.foreground` | |
 | `text_shadow` | `List<TextShadow>` | `[]` | `TextShadow { x, y: 1dp, blur: 2dp, color, inset }` |
+| `text_outline` | `Option<TextOutline>` | `Option::None` | `TextOutline { width: 1dp, color }`，画在字形下面 |
 | `soft_wrap` | `Bool` | `false` | 按盒子宽度换行 |
 | `max_lines` | `Option<U32>` | `Option::None` | |
 | `overflow` | `TextOverflow` | `TextOverflow::clip` | `ellipsis` 需要设了 `max_lines` 或不换行 |

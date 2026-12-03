@@ -655,6 +655,7 @@ InteractiveViewer {
 | `line_height` | `Option<MixedLength>` | from the font | |
 | `color` | `Color` | `theme.colors.foreground` | |
 | `text_shadow` | `List<TextShadow>` | `[]` | `TextShadow { x, y: 1dp, blur: 2dp, color, inset }` |
+| `text_outline` | `Option<TextOutline>` | `Option::None` | `TextOutline { width: 1dp, color }`, drawn under the glyphs |
 | `soft_wrap` | `Bool` | `false` | wraps at the box's width |
 | `max_lines` | `Option<U32>` | `Option::None` | |
 | `overflow` | `TextOverflow` | `TextOverflow::clip` | `ellipsis` needs `max_lines` or no wrapping |

@@ -28,6 +28,7 @@ Text(tr("inbox.title")) { font_size: 22sp; font_weight: FontWeight::bold }
 | `align` | `TextAlign` | `start` |
 | `selectable` | `Bool` | `false` |
 | `text_shadow` | `TextShadow` 或其列表 | 无 |
+| `text_outline` | `TextOutline` | 无 |
 | `spans` | `List<Span>` | 无 |
 
 `Button` 接受同样的文本样式；`TextInput` 接受其中与字体相关的属性。
@@ -161,6 +162,17 @@ Text {
 Text("Lifted") { font_size: 30sp; text_shadow: TextShadow { y: 3dp, blur: 6dp, color: #00000059 } }
 Text("Engraved") { font_size: 30sp; color: #9aa1ac; text_shadow: TextShadow { x: 1dp, y: 1dp, blur: 1dp, color: #00000080, inset: true } }
 ```
+
+### 文字描边
+
+`text_outline` 在字形下面、沿字形轮廓画一圈线：一圈光晕，让文字压在地图、照片或正在播放的视频上也看得清。`width` 是它超出字形边缘多远（默认 `1dp`）。描边外沿做了抗锯齿，emoji 沿自身轮廓描边。
+
+```vs
+Text("Shibuya") { font_size: 13sp; color: #2b2b2b; text_outline: TextOutline { width: 1.5dp, color: #ffffffd0 } }
+Text("Nice shot 🎉") { font_size: 20sp; color: #ffffff; text_outline: TextOutline { color: #000000 } }
+```
+
+描边只是文字下面多一个 glyph run，它的字形和文字本身的字形一样会被缓存，所以开销远小于用一圈阴影去模拟描边；文字旋转或缩放时它也保持清晰。半透明的描边作为一个整体绘制，相邻字母的描边重叠处不会变深。给带描边的文字加 text shadow，阴影由描边投出。导出 Web 时它变成 `-webkit-text-stroke`（宽度取两倍）加 `paint-order: stroke fill`。
 
 ## 字体 {#fonts}
 

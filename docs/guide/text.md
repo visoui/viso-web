@@ -33,6 +33,7 @@ selection, so never reverse strings or insert direction marks yourself.
 | `align` | `TextAlign` | `start` |
 | `selectable` | `Bool` | `false` |
 | `text_shadow` | `TextShadow` or a list | none |
+| `text_outline` | `TextOutline` | none |
 | `spans` | `List<Span>` | none |
 
 `Button` takes the same text styles; `TextInput` takes the font ones.
@@ -177,6 +178,23 @@ editable text, use `TextInput`.
 Text("Lifted") { font_size: 30sp; text_shadow: TextShadow { y: 3dp, blur: 6dp, color: #00000059 } }
 Text("Engraved") { font_size: 30sp; color: #9aa1ac; text_shadow: TextShadow { x: 1dp, y: 1dp, blur: 1dp, color: #00000080, inset: true } }
 ```
+
+### Text outlines
+
+`text_outline` draws a line round the glyphs, under them: a halo that keeps text legible over
+a map, a photo or a playing video. `width` is how far it reaches past the glyphs' edge
+(`1dp` by default). Its rim is antialiased, and emoji are outlined round their silhouette.
+
+```vs
+Text("Shibuya") { font_size: 13sp; color: #2b2b2b; text_outline: TextOutline { width: 1.5dp, color: #ffffffd0 } }
+Text("Nice shot 🎉") { font_size: 20sp; color: #ffffff; text_outline: TextOutline { color: #000000 } }
+```
+
+An outline is one more glyph run under the text, its glyphs cached like the text's own, so
+it costs far less than a ring of shadows faking one, and it stays sharp when the text turns
+or scales. A translucent outline is drawn as one piece, so neighbouring letters don't darken
+where their outlines overlap. A text shadow on outlined text is cast by the outline. In the
+web export it becomes `-webkit-text-stroke`, twice the width, with `paint-order: stroke fill`.
 
 ## Fonts {#fonts}
 
