@@ -94,7 +94,7 @@ orientation = "portrait"        # any, portrait or landscape
 source = "assets/icon.png"      # a square PNG of at least 1024 px
 ```
 
-所有尺寸的图标都从这一张源图渲染。这些在构建开始之前就全部检查完，每个问题都指向对应行：
+所有尺寸的图标都从这一张源图渲染；各平台拿到什么，以及 macOS 怎样处理不是圆角方块的图标，见 [菜单、托盘与图标](/zh/guide/desktop#the-app-icon)。这些在构建开始之前就全部检查完，每个问题都指向对应行：
 
 ```text
 error[C0006]: `package.version` is required to package

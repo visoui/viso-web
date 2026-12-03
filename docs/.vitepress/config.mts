@@ -70,6 +70,7 @@ function sidebar(lang: Lang): DefaultTheme.Sidebar {
       group(lang, "Ship It", "发布", [
         ["guide/web", "Web", "Web"],
         ["guide/mobile", "iOS & Android", "iOS 与 Android"],
+        ["guide/desktop", "Menus, Tray & Icons", "菜单、托盘与图标"],
         ["guide/packaging", "Building & Packaging", "构建与打包"],
         ["guide/export", "Exporting to Web Projects", "导出到 Web 项目"],
         ["guide/troubleshooting", "Troubleshooting", "疑难排查"],

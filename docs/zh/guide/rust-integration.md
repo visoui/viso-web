@@ -50,8 +50,8 @@ impl Application for App {
 | `window_config(&self) -> WindowConfig` | 启动窗口的标题、尺寸等 |
 | `on_open_url(&mut self, cx: &mut EventCx, url: &str)` | 每个打开应用的链接（见 [导航](/zh/guide/navigation)） |
 | `on_lifecycle(&mut self, cx: &mut EventCx, event: Lifecycle)` | `Suspended`、`Resumed` 与 `LowMemory` |
-| `menu(&self)`、`on_menu_command(..)` | 应用菜单栏 |
-| `on_tray(..)` | 托盘图标事件 |
+| `menu(&self)`、`on_menu_command(&mut self, cx: &mut EventCx, command)` | 应用菜单栏（见 [菜单、托盘与图标](/zh/guide/desktop)） |
+| `on_tray(&mut self, cx: &mut EventCx, event: TrayEvent)` | 托盘图标被点击 |
 | `memory_budget()`、`image_loader()` | 调整内存与图片加载 |
 
 ```rust
