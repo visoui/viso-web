@@ -5,13 +5,13 @@
 ## 总览 {#overview}
 
 ```text
-PROJECT                 new, doctor, config
+PROJECT                 new, doctor, config, upgrade
 MOBILE DEV ENVIRONMENT  android, ios
 DEVELOP                 run, build, serve
 LANGUAGE                fmt, check, schema, explain, dump, lsp
 TEST / DEBUG            test, snapshot, preview, inspect, profile, game
 DELIVERY                package, export
-MAINTENANCE             clean, completion
+MAINTENANCE             update, clean, completion
 ```
 
 ### Target {#targets}
@@ -167,6 +167,31 @@ package.version                   (unset)      default
 ```
 
 每个 key 独立解析，取第一个设置了它的层：命令行 flag、`VISO_*` 环境变量（`VISO_PROFILE`、`VISO_OPT_LEVEL`、`VISO_SOURCE_MAPS`、`VISO_STRIP`）、`Viso.toml` 的 `[profile.<name>]`、`Viso.toml` 的其余部分、Viso 的默认值。见 [Viso.toml 参考](/zh/reference/viso-toml)。
+
+## viso upgrade
+
+把项目的框架 crate 升到这个 CLI 的版本。
+
+```text
+viso upgrade [--dry-run]
+```
+
+```bash
+viso upgrade --dry-run   # 只显示会写入的版本
+viso upgrade
+```
+
+```text
+Cargo.toml: viso "0.1.0" → "0.2.0"
+upgraded to viso 0.2.0, Cargo.lock updated
+```
+
+workspace 里各 `Cargo.toml` 按版本给出的 `viso` 和 `viso-*` 依赖——`[dependencies]`、`[dev-dependencies]`、`[build-dependencies]`、`[target.*]` 和 `[workspace.dependencies]`，改过名的也算——都改成 CLI 的版本，保留 `=`、`^`、`~` 和周围的格式，然后用 `cargo update --workspace` 更新 `Cargo.lock`。
+
+- path、Git、`workspace = true` 依赖和版本范围保持不动。
+- registry 上没有该版本的 crate 保留原样并列出；如果这个 crate 是 `viso` 本身，以 `RELEASE_UNPUBLISHED` 失败。
+- 项目已经比 CLI 新时以 `UPGRADE_AHEAD` 失败：先运行 [`viso update`](#viso-update)。
+- Cargo 解析不了新版本时，所有 manifest 恢复原样，以 `UPGRADE_LOCK` 失败。
 
 ## viso android
 
@@ -1223,6 +1248,31 @@ Exported solid in 11 files
 `dist-html/` 里是 `index.html`、`styles.css` 和 `app.js`；`web-solid/` 是一个 Vite 项目，其中的 SolidJS 组件就是这个 view。
 
 见[导出](/zh/guide/export)。
+
+## viso update
+
+把这个 `viso` 以及旁边的 `viso-lsp` 更新到最新发布版。
+
+```text
+viso update [--check]
+```
+
+```bash
+viso update --check   # 只看有没有新版本
+viso update
+```
+
+版本从 Cargo 读的 sparse index 获取：Cargo 配置里替换 crates.io 的镜像（`[source.crates-io] replace-with`），否则是 crates.io 的。`VISO_REGISTRY_INDEX` 可以指定另一个——`https://` 的 index 根，或按同样布局的目录。
+
+Cargo 从 registry 安装的 `viso` 用 `cargo install viso-cli --version =<最新版> --locked` 重装，从 registry 安装的 `viso-lsp` 跟着装同一版本。从 checkout 或 Git 安装的不会被替换：以 `UPDATE_SOURCE` 失败并给出该运行的 `cargo install`。最新版需要比本机更新的 Rust 时，`viso update` 安装本机 Rust 能编译的最新版并以 `UPDATE_RUST` 警告。Windows 上先把运行中的 `viso.exe` 改名为 `viso.old.exe`，之后的运行会删掉它。
+
+每两小时，在终端里运行的命令会在后台查一次新版本（从不等待网络），有新版本时提示一次：
+
+```text
+[viso] viso 0.2.0 is out, this is 0.1.0: run `viso update`
+```
+
+`--json`、`--quiet`、`--offline`、CI（设置了 `CI`）和 `VISO_NO_UPDATE_CHECK=1` 下不检查也不提示。结果保存在 `~/.viso/update-check.json`。
 
 ## viso clean
 

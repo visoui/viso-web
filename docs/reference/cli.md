@@ -5,13 +5,13 @@ Every `viso` command, its arguments and options, with examples. For a guided int
 ## Overview
 
 ```text
-PROJECT                 new, doctor, config
+PROJECT                 new, doctor, config, upgrade
 MOBILE DEV ENVIRONMENT  android, ios
 DEVELOP                 run, build, serve
 LANGUAGE                fmt, check, schema, explain, dump, lsp
 TEST / DEBUG            test, snapshot, preview, inspect, profile, game
 DELIVERY                package, export
-MAINTENANCE             clean, completion
+MAINTENANCE             update, clean, completion
 ```
 
 ### Targets
@@ -167,6 +167,31 @@ package.version                   (unset)      default
 ```
 
 Each key is resolved on its own, from the first layer that sets it: command-line flag, `VISO_*` environment variable (`VISO_PROFILE`, `VISO_OPT_LEVEL`, `VISO_SOURCE_MAPS`, `VISO_STRIP`), `[profile.<name>]` in `Viso.toml`, the rest of `Viso.toml`, Viso's default. See the [Viso.toml reference](/reference/viso-toml).
+
+## viso upgrade
+
+Move the project's framework crates to this CLI's release.
+
+```text
+viso upgrade [--dry-run]
+```
+
+```bash
+viso upgrade --dry-run   # the versions it would write
+viso upgrade
+```
+
+```text
+Cargo.toml: viso "0.1.0" → "0.2.0"
+upgraded to viso 0.2.0, Cargo.lock updated
+```
+
+Every `viso` and `viso-*` dependency the workspace's `Cargo.toml` files give by version — `[dependencies]`, `[dev-dependencies]`, `[build-dependencies]`, `[target.*]` and `[workspace.dependencies]`, renamed ones too — moves to the CLI's version, keeping its `=`, `^` or `~` and the formatting around it. Then `cargo update --workspace` updates `Cargo.lock`.
+
+- Path, Git and `workspace = true` dependencies, and version ranges, stay as they are.
+- A crate the registry has no release of at that version is kept and listed; the run fails with `RELEASE_UNPUBLISHED` when that crate is `viso` itself.
+- A project already past the CLI fails with `UPGRADE_AHEAD`: run [`viso update`](#viso-update) first.
+- If Cargo cannot resolve the new versions, every manifest is put back and the run fails with `UPGRADE_LOCK`.
 
 ## viso android
 
@@ -1223,6 +1248,31 @@ Exported solid in 11 files
 `dist-html/` holds `index.html`, `styles.css` and `app.js`; `web-solid/` is a Vite project whose SolidJS component is the view.
 
 See [Export](/guide/export).
+
+## viso update
+
+Update this `viso`, and the `viso-lsp` beside it, to the newest release.
+
+```text
+viso update [--check]
+```
+
+```bash
+viso update --check   # only tell whether a newer release is out
+viso update
+```
+
+The releases come from the sparse index Cargo reads: the mirror your Cargo configuration replaces crates.io with (`[source.crates-io] replace-with`), else crates.io's. `VISO_REGISTRY_INDEX` names another — an `https://` index root, or a directory laid out as one.
+
+A `viso` Cargo installed from the registry is installed again with `cargo install viso-cli --version =<newest> --locked`, and a registry-installed `viso-lsp` follows at the same version. One installed from a checkout or from Git is not replaced: the run fails with `UPDATE_SOURCE` and names the `cargo install` to run. When the newest release needs a newer Rust than yours, `viso update` installs the newest one your Rust builds and warns with `UPDATE_RUST`. On Windows the running `viso.exe` is moved aside as `viso.old.exe` first and removed on a later run.
+
+Every two hours a command run at a terminal looks for a release in the background, never waiting on the network, and says once when one is out:
+
+```text
+[viso] viso 0.2.0 is out, this is 0.1.0: run `viso update`
+```
+
+It stays quiet under `--json`, `--quiet` and `--offline`, in CI (`CI` set) and with `VISO_NO_UPDATE_CHECK=1`. What it found is kept in `~/.viso/update-check.json`.
 
 ## viso clean
 

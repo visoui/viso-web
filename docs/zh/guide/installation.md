@@ -47,6 +47,17 @@ cargo install viso-lsp
 
 基于 checkout 时改用 `cargo install --path viso/crates/lsp`。`viso lsp --stdio` 会在 `viso` 旁边或 `PATH` 上找到它；缺失或版本不一致时 `viso doctor` 会给出警告。VSCode 和 Zed 的配置见[编辑器配置](/zh/guide/editor-setup)。
 
+## 更新 {#update}
+
+把 CLI 和语言服务器更新到最新发布版，再在项目目录里把项目升到同一版本：
+
+```bash
+viso update            # 用 cargo install 安装最新的 viso 和 viso-lsp
+viso upgrade           # 在项目里：把项目的 viso crate 升到 CLI 的版本
+```
+
+`viso update --check` 只看有没有新版本；在终端里运行的命令每两小时也会自己提示一次（`VISO_NO_UPDATE_CHECK=1` 关闭）。从 checkout 安装的 CLI 要从 checkout 更新。见 [`viso update`](/zh/reference/cli#viso-update) 和 [`viso upgrade`](/zh/reference/cli#viso-upgrade)。
+
 ## Shell 补全 {#shell-completion}
 
 `viso completion` 为你的 shell 生成补全脚本，覆盖命令、选项、target、配置 key、模拟器 profile 和测试 scenario。

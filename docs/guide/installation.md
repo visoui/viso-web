@@ -47,6 +47,17 @@ cargo install viso-lsp
 
 From a checkout, use `cargo install --path viso/crates/lsp` instead. `viso lsp --stdio` finds it next to `viso` or on your `PATH`, and `viso doctor` warns when it is missing or a different version. To set up VSCode or Zed, see [Editor setup](/guide/editor-setup).
 
+## Update
+
+Update the CLI and the language server to the newest release, then move a project to it from the project's directory:
+
+```bash
+viso update            # cargo install the newest viso and viso-lsp
+viso upgrade           # in a project: its viso crates to the CLI's version
+```
+
+`viso update --check` only tells whether a release is out, and a command run at a terminal says so on its own once every two hours (`VISO_NO_UPDATE_CHECK=1` turns that off). A CLI installed from a checkout is updated from the checkout instead. See [`viso update`](/reference/cli#viso-update) and [`viso upgrade`](/reference/cli#viso-upgrade).
+
 ## Shell completion
 
 `viso completion` writes a completion script for your shell. Completions cover commands, options, targets, configuration keys, simulator and emulator profiles, and test scenarios.
