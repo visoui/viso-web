@@ -460,6 +460,7 @@ The CLI's own codes are named by what failed. Each maps to exactly one exit code
 | Code | Exit | Meaning |
 |---|---|---|
 | BUILD_FAILED | 4 | `cargo build` failed. |
+| BUILD_WEB_NO_FONTS | 4 | A web build packages no font, so its text does not draw. |
 | BUILD_PACKAGE | 4 | The built app cannot be packaged for its target. |
 | PACKAGE_SIGNING | 6 | The package cannot be signed as `--signing` asks. |
 | PACKAGE_UNSIGNED | 6 | The package is signed short of what its platform needs to install elsewhere. |
@@ -518,6 +519,9 @@ The CLI's own codes are named by what failed. Each maps to exactly one exit code
 | ANDROID_ADB_FAILED | 3 | `adb` reported a failure. |
 | IOS_RUNTIME_INVALID | 2 | The iOS runtime given is not a version. |
 | IOS_RUNTIME_MISSING | 2 | The iOS runtime is not installed, and installing it was not asked for. |
+| IOS_RUNTIME_NOT_INSTALLED | 2 | No installed iOS Simulator runtime has the version given. |
+| IOS_RUNTIME_IN_USE | 2 | A simulator profile runs the iOS runtime being removed. |
+| IOS_RUNTIME_BUNDLED | 2 | The iOS runtime is not a disk image `simctl` can delete. |
 
 ### Dev tools
 

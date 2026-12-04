@@ -443,6 +443,32 @@ viso ios use 26.3
 viso ios use 27.2 --download
 ```
 
+### viso ios rm
+
+```text
+viso ios rm <RUNTIME> [--force]
+```
+
+Uninstall a runtime: delete its disk image with `simctl runtime delete`, which shuts down any simulator booted on it first. Name it as [`viso ios list`](#viso-ios-list) does; `26` is the newest 26.x installed. An `unusable` runtime is removed like any other. It needs no network.
+
+```text
+$ viso ios rm 18.6
+error[IOS_RUNTIME_IN_USE]: simulator profile iphone18 runs iOS 18.6
+ = note: pass `--force` to remove it anyway; those profiles will not boot
+ = help: run `viso ios simulator rm iphone18`
+
+$ viso ios simulator rm iphone18
+$ viso ios rm 18.6
+removed iOS 18.6 (22G86): 8.23 GiB freed
+```
+
+- **A profile runs it.** The runtime is kept, because a simulator whose runtime is gone does not boot. Delete those profiles first, or pass `--force` to remove the runtime anyway. The profiles then stay, and boot again once `viso ios use <version> --download` reinstalls it.
+- **It was the default.** The newest usable runtime left becomes the default. With none left, there is no default until the next `viso ios use`.
+- **It is not installed.** The command fails with `IOS_RUNTIME_NOT_INSTALLED`.
+- **It is bundled with Xcode.** A runtime that ships inside Xcode has no disk image to delete; the command fails with `IOS_RUNTIME_BUNDLED`, and the runtime goes only with that Xcode.
+
+`--json` gives `version`, `build`, `identifier`, `image` (the disk image's UUID), `freed_bytes`, the new `default` and the `profiles` that ran it.
+
 ### viso ios doctor
 
 ```text

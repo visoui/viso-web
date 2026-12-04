@@ -82,6 +82,7 @@ To build with only one, set `[target.android] gpu = "vulkan"` or `"gles"` in [`V
 viso ios list               # the Simulator runtimes, installed and available
 viso ios use 26.3           # make an installed runtime the default
 viso ios use 27 --download  # have Xcode download it first
+viso ios rm 18.6            # uninstall a runtime, deleting its disk image
 viso ios doctor             # check Xcode, its license, the runtime and the profiles
 ```
 

@@ -460,6 +460,7 @@ CLI 自己的错误码按失败的对象命名，每个错误码对应唯一的�
 | 错误码 | 退出码 | 含义 |
 |---|---|---|
 | BUILD_FAILED | 4 | `cargo build` 失败。 |
+| BUILD_WEB_NO_FONTS | 4 | web 构建没有打包任何字体，文字画不出来。 |
 | BUILD_PACKAGE | 4 | 构建好的 app 无法按其 target 打包。 |
 | PACKAGE_SIGNING | 6 | 无法按 `--signing` 的要求签名。 |
 | PACKAGE_UNSIGNED | 6 | 包的签名不足以在其他设备上安装。 |
@@ -518,6 +519,9 @@ CLI 自己的错误码按失败的对象命名，每个错误码对应唯一的�
 | ANDROID_ADB_FAILED | 3 | `adb` 报告失败。 |
 | IOS_RUNTIME_INVALID | 2 | 给出的 iOS runtime 不是版本号。 |
 | IOS_RUNTIME_MISSING | 2 | iOS runtime 未安装，且没有要求安装。 |
+| IOS_RUNTIME_NOT_INSTALLED | 2 | 已安装的 iOS 模拟器 runtime 里没有给出的版本。 |
+| IOS_RUNTIME_IN_USE | 2 | 有模拟器 profile 在用要删除的 iOS runtime。 |
+| IOS_RUNTIME_BUNDLED | 2 | 该 iOS runtime 不是 `simctl` 能删除的磁盘镜像。 |
 
 ### 开发工具
 

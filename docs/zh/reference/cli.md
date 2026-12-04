@@ -443,6 +443,32 @@ viso ios use 26.3
 viso ios use 27.2 --download
 ```
 
+### viso ios rm
+
+```text
+viso ios rm <RUNTIME> [--force]
+```
+
+卸载一个 runtime：用 `simctl runtime delete` 删除它的磁盘镜像，删除前会先关掉在它上面启动着的模拟器。runtime 按 [`viso ios list`](#viso-ios-list) 里的写法给，`26` 指已安装的最新 26.x。标为 `unusable` 的 runtime 也一样能删。这个命令不需要联网。
+
+```text
+$ viso ios rm 18.6
+error[IOS_RUNTIME_IN_USE]: simulator profile iphone18 runs iOS 18.6
+ = note: pass `--force` to remove it anyway; those profiles will not boot
+ = help: run `viso ios simulator rm iphone18`
+
+$ viso ios simulator rm iphone18
+$ viso ios rm 18.6
+removed iOS 18.6 (22G86): 8.23 GiB freed
+```
+
+- **有 profile 在用它。** 默认不删，因为 runtime 没了，模拟器就启动不了。先删掉这些 profile，或者加 `--force` 强制删除。强制删除后 profile 仍然保留，等 `viso ios use <version> --download` 重新装上后就能再启动。
+- **它是默认 runtime。** 删除后，剩下可用的最新 runtime 成为默认值。一个都不剩时就没有默认值，直到下一次 `viso ios use`。
+- **它没装。** 报错 `IOS_RUNTIME_NOT_INSTALLED`。
+- **它是 Xcode 自带的。** 打包在 Xcode 里的 runtime 没有可删的磁盘镜像，报错 `IOS_RUNTIME_BUNDLED`；它只会随那个 Xcode 一起删掉。
+
+`--json` 给出 `version`、`build`、`identifier`、`image`（磁盘镜像的 UUID）、`freed_bytes`、新的 `default`，以及在用它的 `profiles`。
+
 ### viso ios doctor
 
 ```text
