@@ -427,7 +427,7 @@ SafeArea {
 | --- | --- |
 | `size_class` | 选择外壳或布局 |
 | `constraints` | 组件收到的精确宽度 |
-| `safe_area`、`keyboard_inset` | 自行处理边距 |
+| `safe_area`、`keyboard_inset` | 自行处理边距；在 macOS 上应用自己画标题栏时，`safe_area.top` 也包括红绿灯下面那条栏 |
 | `input.touch_available`、`input.hover_available` | 更大的点按区域、悬停提示 |
 | `orientation` | 仅当方向本身有意义时 |
 | `layout_direction` | 很少需要：`start`/`end` 已经会翻转 |

@@ -1433,6 +1433,28 @@ Toast {
 }
 ```
 
+## Title bar
+
+The pieces of a title bar an app draws itself, in a window with `caption: false` (see [A title bar of your own](/guide/desktop#a-title-bar-of-your-own)).
+
+### SystemButtonsRoom
+
+The room the system's window buttons take: on macOS, the traffic lights, which float over a window that draws its own title bar. It is as wide as they are. If its height is fixed or fits its content, it is as tall as the bar that centres them; `height: fill` makes it as tall as its row instead. It takes no room where no buttons sit over the content: on Windows and Linux, in a full-screen window, on a phone and in a browser. It follows the window as it goes full screen and back. **Events:** none. **Children:** none.
+
+### WindowDragArea
+
+A band that drags the window, as a title bar does: a press on it moves the window, and a double click zooms or minimizes it, as the system's settings say. It is a box that fills its parent unless sized, and it draws nothing. A press anywhere in its box drags the window, even on a control laid over it, so put it where the bar is empty. In a browser it is a plain box. **Events:** none. **Children:** none.
+
+```vs
+Row {
+    width: fill
+    height: 40dp
+    SystemButtonsRoom { height: fill }
+    WindowDragArea { width: fill; height: fill }
+    Button("Share")
+}
+```
+
 ## Focus and keyboard
 
 ### FocusScope

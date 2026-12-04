@@ -70,6 +70,7 @@ fn window_config(&self) -> WindowConfig {
 | `size` | `(800.0, 600.0)` | 初始尺寸，单位为点 |
 | `chrome` | `WindowChrome::SelfDrawn` | `SelfDrawn`：内容铺满窗口直到顶边，窗口按钮由框架绘制（macOS 上是浮在上面的系统按钮）；`Native`：系统标题栏 |
 | `caption` | `true` | 自绘 chrome 时，绘制一条标题居中的标题栏；应用自己画标题栏时设为 `false` |
+| `edge_to_edge` | `false` | 在手机或浏览器标签页里，`true` 让内容铺满整个屏幕，延伸到状态栏、刘海和 Home 指示条下面；需要避开的部分由你按 `env.safe_area` 和 `env.keyboard_inset` 留出。`false` 让所有内容都避开它们。桌面上不起作用 |
 | `persist` | `Some("main")` | 跨启动保存窗口尺寸、位置和最大化状态时使用的名字；`None` 表示不保存 |
 | `material` | `WindowMaterial::None` | 应用未绘制的地方，系统在窗口背后显示什么；之后可以从 view 切换（见 [样式](/zh/guide/styling#窗口背后)） |
 

@@ -1,6 +1,6 @@
 # 菜单、托盘与图标
 
-桌面应用在窗口之外也有存在感：Dock、开始菜单或启动器里的图标，菜单栏，系统托盘里的图标，Dock 图标上的数字。本页逐一讲解。
+桌面应用在窗口之外也有存在感：Dock、开始菜单或启动器里的图标，菜单栏，系统托盘里的图标，Dock 图标上的数字。本页逐一讲解，最后讲应用自己画的标题栏。
 
 | 内容 | 在哪里设置 | 平台 |
 |---|---|---|
@@ -8,6 +8,7 @@
 | 菜单栏 | `Application::menu` | macOS、Windows、Linux |
 | 托盘图标及其菜单 | `viso::shell::set_tray` | macOS、Windows、Linux |
 | 应用图标上的角标 | `viso::shell::set_badge` | macOS、Windows、Linux、iOS、已安装的 Web 应用 |
+| 应用自己的标题栏 | `caption: false`、`SystemButtonsRoom`、`WindowDragArea` | macOS |
 
 ## 应用图标 {#the-app-icon}
 
@@ -182,6 +183,55 @@ shell::set_badge(None);
 `shell::badge_supported()` 告诉你属于哪种情况。
 
 源码：[examples/shell](https://github.com/visoui/viso/tree/main/examples/shell)（托盘、托盘菜单、角标），[examples/gallery](https://github.com/visoui/viso/tree/main/examples/gallery)（带 Go 菜单的菜单栏），[examples/hello_world](https://github.com/visoui/viso/tree/main/examples/hello_world)（应用图标）。
+
+## 自己画标题栏 {#a-title-bar-of-your-own}
+
+自绘 chrome 且 `caption: false` 的窗口不画标题栏：应用内容一直延伸到窗口顶边，由应用在那里画自己的标题栏，就像带标签页的浏览器或地图应用那样。两个 widget 组成这条栏：[`SystemButtonsRoom`](/zh/reference/widgets#systembuttonsroom) 给系统窗口按钮留出位置，[`WindowDragArea`](/zh/reference/widgets#windowdragarea) 是拖动窗口的区域。
+
+```rust
+fn window_config(&self) -> WindowConfig {
+    WindowConfig {
+        title: "Atlas".to_owned(),
+        // 在 Mac 上内容延伸到顶部，红绿灯浮在上面；
+        // 其他平台保留框架的标题栏和它的按钮。
+        caption: !cfg!(target_os = "macos"),
+        ..WindowConfig::default()
+    }
+}
+```
+
+在 macOS 上，红绿灯下面那条栏不在内容的安全区内：`env.safe_area.top` 等于让按钮居中的那条栏的高度，避开它的内容就会落在按钮下方。全屏时系统把按钮放进自己的栏里，这时安全区和 `SystemButtonsRoom` 都不占位置。在 Windows 和 Linux 上只有框架的标题栏会画窗口按钮，所以那里请保留它。手机和浏览器没有标题栏；想让手机上的内容铺满全屏，用 `edge_to_edge: true`。
+
+地图的标题栏只在指针停在上面时出现，以磨砂玻璃盖在地图上：
+
+```vs
+state over_bar = false
+
+Stack {
+    width: fill
+    height: fill
+    MapView { width: fill; height: fill }
+    Row {
+        stack.align: Option::Some(Alignment2D::top)
+        width: fill
+        backdrop: if over_bar {
+            Option::Some(Backdrop { blur: 20dp, tint: #f7f7f9b8 })
+        } else {
+            Option::None
+        }
+        on hover_enter { over_bar = true }
+        on hover_leave { over_bar = false }
+        SystemButtonsRoom {}
+        WindowDragArea { width: fill; height: fill }
+    }
+    Search {
+        stack.align: Option::Some(Alignment2D::top_start)
+        margin: EdgeInsets { top: env.safe_area.top + 16dp, start: 16dp }
+    }
+}
+```
+
+这条栏和按钮的位置一样高，所以地图上没有系统按钮时它不占位置：手机上、浏览器里、全屏时都是如此。它的玻璃随指针出现和消失。
 
 ## 下一步 {#next}
 

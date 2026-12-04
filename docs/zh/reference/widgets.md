@@ -1438,6 +1438,28 @@ Toast {
 }
 ```
 
+## 标题栏 {#title-bar}
+
+应用在 `caption: false` 的窗口里自己画标题栏时用到的部件（见[自己画标题栏](/zh/guide/desktop#a-title-bar-of-your-own)）。
+
+### SystemButtonsRoom
+
+给系统窗口按钮留出的位置：在 macOS 上就是红绿灯，它们浮在自己画标题栏的窗口内容之上。宽度等于按钮的宽度。高度是固定值或随内容时，高度等于让按钮居中的那条栏的高度；写 `height: fill` 则与所在行一样高。内容上没有系统按钮时不占位置：Windows 和 Linux、全屏的窗口、手机和浏览器都是如此。窗口进入和退出全屏时它会跟着变化。**事件：**无。**子节点：**无。
+
+### WindowDragArea
+
+一条拖动窗口的区域，和标题栏一样：按住它拖动会移动窗口，双击按系统设置缩放或最小化窗口。没有指定尺寸时它填满父节点，自己什么也不画。在它范围内按下都会拖动窗口，盖在它上面的控件也一样，所以把它放在栏里的空白处。在浏览器里它只是一个普通的盒子。**事件：**无。**子节点：**无。
+
+```vs
+Row {
+    width: fill
+    height: 40dp
+    SystemButtonsRoom { height: fill }
+    WindowDragArea { width: fill; height: fill }
+    Button("Share")
+}
+```
+
 ## 焦点与键盘
 
 ### FocusScope

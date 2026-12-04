@@ -475,7 +475,7 @@ once the layout has made room, so a form in a `Scroll` needs nothing extra.
 | --- | --- |
 | `size_class` | Choosing a shell or a layout |
 | `constraints` | Exact widths a component receives |
-| `safe_area`, `keyboard_inset` | Custom inset handling |
+| `safe_area`, `keyboard_inset` | Custom inset handling; on macOS, `safe_area.top` is also the title bar under the traffic lights when the app draws its own |
 | `input.touch_available`, `input.hover_available` | Bigger targets, hover hints |
 | `orientation` | Only when the orientation itself matters |
 | `layout_direction` | Rarely needed: `start`/`end` already flip |

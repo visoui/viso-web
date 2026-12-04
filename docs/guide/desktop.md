@@ -1,6 +1,6 @@
 # Menus, Tray & Icons
 
-A desktop app shows up outside its windows too: its icon in the Dock, Start menu or launcher, a menu bar, an icon in the system tray, a count on its Dock tile. This page covers each of them.
+A desktop app shows up outside its windows too: its icon in the Dock, Start menu or launcher, a menu bar, an icon in the system tray, a count on its Dock tile. This page covers each of them, and a title bar the app draws itself.
 
 | What | Where you set it | Platforms |
 |---|---|---|
@@ -8,6 +8,7 @@ A desktop app shows up outside its windows too: its icon in the Dock, Start menu
 | Menu bar | `Application::menu` | macOS, Windows, Linux |
 | Tray icon and its menu | `viso::shell::set_tray` | macOS, Windows, Linux |
 | Badge on the app's icon | `viso::shell::set_badge` | macOS, Windows, Linux, iOS, installed web apps |
+| A title bar of the app's own | `caption: false`, `SystemButtonsRoom`, `WindowDragArea` | macOS |
 
 ## The app icon
 
@@ -182,6 +183,55 @@ shell::set_badge(None);
 `shell::badge_supported()` tells you which case you're in.
 
 Sources: [examples/shell](https://github.com/visoui/viso/tree/main/examples/shell) (tray, tray menu, badge), [examples/gallery](https://github.com/visoui/viso/tree/main/examples/gallery) (a menu bar with a Go menu), [examples/hello_world](https://github.com/visoui/viso/tree/main/examples/hello_world) (an app icon).
+
+## A title bar of your own
+
+A window with self-drawn chrome and `caption: false` draws no caption: the app's content reaches the window's top edge, and the app draws its own title bar there, as a browser with tabs or a map does. Two widgets make the bar: [`SystemButtonsRoom`](/reference/widgets#systembuttonsroom) keeps the room the system's window buttons take, and [`WindowDragArea`](/reference/widgets#windowdragarea) is a band that drags the window.
+
+```rust
+fn window_config(&self) -> WindowConfig {
+    WindowConfig {
+        title: "Atlas".to_owned(),
+        // On a Mac the content reaches the top, the traffic lights over it.
+        // Elsewhere the window keeps the framework's caption and its buttons.
+        caption: !cfg!(target_os = "macos"),
+        ..WindowConfig::default()
+    }
+}
+```
+
+On macOS the band under the traffic lights is outside the content's safe area: `env.safe_area.top` is the height of the bar that centres them, so content that keeps clear of it sits below the buttons. Full screen, the system shows the buttons in a bar of its own, and the safe area and `SystemButtonsRoom` take nothing. On Windows and Linux only the framework's caption draws window buttons, so keep it there. Phones and browsers have no title bar; give a phone's content the whole screen with `edge_to_edge: true`.
+
+A map's title bar shows only while the pointer is on it, frosted over the map:
+
+```vs
+state over_bar = false
+
+Stack {
+    width: fill
+    height: fill
+    MapView { width: fill; height: fill }
+    Row {
+        stack.align: Option::Some(Alignment2D::top)
+        width: fill
+        backdrop: if over_bar {
+            Option::Some(Backdrop { blur: 20dp, tint: #f7f7f9b8 })
+        } else {
+            Option::None
+        }
+        on hover_enter { over_bar = true }
+        on hover_leave { over_bar = false }
+        SystemButtonsRoom {}
+        WindowDragArea { width: fill; height: fill }
+    }
+    Search {
+        stack.align: Option::Some(Alignment2D::top_start)
+        margin: EdgeInsets { top: env.safe_area.top + 16dp, start: 16dp }
+    }
+}
+```
+
+The bar is as tall as the buttons' room, so it takes nothing where no buttons sit over the map: on a phone, in a browser, full screen. Its glass comes and goes as the pointer does.
 
 ## Next
 

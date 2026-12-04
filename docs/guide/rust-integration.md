@@ -70,6 +70,7 @@ fn window_config(&self) -> WindowConfig {
 | `size` | `(800.0, 600.0)` | its first size, in points |
 | `chrome` | `WindowChrome::SelfDrawn` | `SelfDrawn`: the content fills the window to its top edge, with window buttons the framework draws (on macOS, the system's float over it); `Native`: the system's title bar |
 | `caption` | `true` | with self-drawn chrome, a caption band with the title centered on it; `false` when the app draws its own title bar |
+| `edge_to_edge` | `false` | on a phone or in a browser tab, `true` gives the content the whole screen, under the status bar, notch and home indicator; keep what must stay clear inside `env.safe_area` and `env.keyboard_inset`. `false` keeps all the content clear of them. Ignored on desktop |
 | `persist` | `Some("main")` | the name the window's size, position and maximized state are kept under across launches; `None` keeps nothing |
 | `material` | `WindowMaterial::None` | what the system shows behind the window where the app draws nothing; a view can switch it later (see [Styling](/guide/styling#behind-the-window)) |
 
