@@ -151,17 +151,25 @@ kit（`viso::game::kit`）提供 prefab、模型、精灵与瓦片地图、相�
 
 内建的 `arcade` 物理什么都不用配。`viso-game-rigid` 扩展提供刚体：3D 的 `rigid` 与 2D 的 `planar`。添加依赖，在 `Viso.toml` 中指定引擎，并在启动时安装：
 
+```toml [Cargo.toml]
+[dependencies]
+viso-game-rigid = { version = "…" }   # 写在 viso-game-view 旁边，写法相同
+```
+
 ```toml [Viso.toml]
 [simulation]
 tick_rate = 60
 physics = "planar"
 ```
 
-```rust [src/main.rs]
-fn new(cx: &mut AppCx) -> Self {
-    cx.use_packaged_fonts(viso::packaged_fonts!());
-    viso_game_view::install_plugin(|| Box::new(viso_game_rigid::PlanarPhysics));
-    Game
+```rust [src/app.rs]
+impl Application for App {
+    fn new(cx: &mut AppCx) -> Self {
+        cx.use_packaged_fonts(viso::packaged_fonts!());
+        viso_game_view::install_plugin(|| Box::new(viso_game_rigid::PlanarPhysics));
+        App
+    }
+    // ...
 }
 ```
 

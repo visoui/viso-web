@@ -31,7 +31,7 @@ reference/: index, dsl/lexical, dsl/declarations, dsl/views, dsl/expressions,
 dsl/types, widgets, cli, viso-toml, diagnostics, platform-support
 demos/: index
 ecosystem/: index, extensions, charts, code-editor, map, game
-blog/: index, hello-viso
+blog/: index, hello-viso, viso-harmonyos-developer-call
 
 ## Accuracy rules
 

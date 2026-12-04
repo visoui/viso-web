@@ -81,7 +81,12 @@ export component Moonmint {
 | `rigid` | `viso-game-rigid` | 3D 刚体：长方体、球、胶囊、凸包、网格、高度场，以及由模型生成的距离场（`Shape::field(..)`）；关节（铰链、球、距离、焊接、滑块、轮、马达）；连续碰撞；射线与形状投射；运动学角色控制器；射线悬挂载具、布娃娃与体素地形碰撞 |
 | `planar` | `viso-game-rigid` | 同一个 server 约束在 `x`–`y` 平面内、绕 `z` 轴旋转，用于横版 2D 游戏，支持单向平台 |
 
-在 `Viso.toml` 中指定引擎，并在启动时安装插件：
+添加引擎所在的 crate，在 `Viso.toml` 中指定引擎，并在启动时安装插件：
+
+```toml [Cargo.toml]
+[dependencies]
+viso-game-rigid = { version = "…" }   # 写在 viso-game-view 旁边，写法相同
+```
 
 ```toml [Viso.toml]
 [simulation]
@@ -89,11 +94,14 @@ tick_rate = 60
 physics = "planar"
 ```
 
-```rust [src/main.rs]
-fn new(cx: &mut AppCx) -> Self {
-    cx.use_packaged_fonts(viso::packaged_fonts!());
-    viso_game_view::install_plugin(|| Box::new(viso_game_rigid::PlanarPhysics));
-    Game
+```rust [src/app.rs]
+impl Application for App {
+    fn new(cx: &mut AppCx) -> Self {
+        cx.use_packaged_fonts(viso::packaged_fonts!());
+        viso_game_view::install_plugin(|| Box::new(viso_game_rigid::PlanarPhysics));
+        App
+    }
+    // ...
 }
 ```
 

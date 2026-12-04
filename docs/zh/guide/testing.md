@@ -87,6 +87,16 @@ expect snapshot "home"       take a snapshot and compare it to its golden
 
 每一步都会等应用安定下来——没有动画在跑、没有文字等待提交——或者等过了 settle 帧数。你永远不用写 sleep。
 
+运行中的游戏永远不会安定：它的 viewport 每帧都在绘制，所以每一步都要等满 settle 帧数。针对游戏的 scenario 应设置较小的 `settle` 和较小的 `surface`，因为它读的是标签而不是像素：
+
+```text [tests/ui/pause.tape]
+surface 480x270@1
+settle 4
+expect "Score"
+key P
+wait for "Paused"
+```
+
 如果某个东西在应用安定之后才出现——比如 task 的返回、延迟弹出的 toast——用 `wait for <node>` 让帧继续跑，直到它出现；一直没出现就判失败。想测动画进行到一半的样子，先用 `clock pause` 停住时钟，再用 `clock advance <ms>` 一步步推进：
 
 ```text [tests/ui/menu.tape]
@@ -192,7 +202,21 @@ seed 1
 5: expect Player.jumps == 2
 ```
 
-期望读取的是 `@probe` state。每帧运行一个 fixed tick，所以运行是确定性的：同一个构建、同一条 tape 得到同一个快照哈希，结果里会报告它。
+每一行是一个头部（`seed`、`tick_rate`、`ticks`）、`<tick>: <输入>` 或 `<tick>: expect <System.state> == <值>`，`#` 开始注释。tick 从 0 开始数，某个 tick 的输入在它运行之前生效：
+
+```text
+30: press Jump               按住一个动作，带按下边沿
+40: release Jump             松开它
+50: tap Jump                 在这个 tick 内按下并松开
+60..120: axis move = (1, 0)  从 60 起推动移动向量，到 120 回到 (0, 0)
+60..=120: press Left         含 120 的区间：120 运行之后才松开
+```
+
+动作的名字与游戏的 `InputAction` 枚举一致（默认动作集是 `jump`，`@derive(InputAction) enum Act { Jump }` 则是 `Jump`）。tape 记录的是动作和移动向量，而不是按键，所以重新映射输入不会让它失效。
+
+期望读取的是 `@probe` state，用 `==` 与写成 JSON 的值比较：数字、`true` 或 `false`、字符串，或者写成字符串的枚举成员（`"over"`）。每帧运行一个 fixed tick，所以运行是确定性的：同一个构建、同一条 tape 得到同一个快照哈希，结果里会报告它。
+
+tape 在构建指定的物理引擎上步进：内建的 `arcade`，或应用安装的 `viso-game-rigid` crate 提供的 `rigid`、`planar`。构建指定了没有安装的引擎时无法运行（`E9116`）。
 
 ```bash
 viso test game                          # every tape

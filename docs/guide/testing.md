@@ -87,6 +87,16 @@ Keys are letters, digits, `F1`–`F12`, `Enter`, `Escape`, `Tab`, `Space`, `Back
 
 Every step waits until the app has settled — no animation running, no text waiting to commit — or until the settle frames have passed. You never write sleeps.
 
+A running game never settles: its viewport draws every frame, so each step would wait out the whole settle count. Give a scenario over a game a low `settle` and a small `surface`, since it reads labels, not pixels:
+
+```text [tests/ui/pause.tape]
+surface 480x270@1
+settle 4
+expect "Score"
+key P
+wait for "Paused"
+```
+
 When something appears later than the app settles — a reply from a task, a toast after a delay — `wait for <node>` lets frames run until it is shown, and fails if it never is. To test an animation part-way through, hold the clock with `clock pause` and step it with `clock advance <ms>`:
 
 ```text [tests/ui/menu.tape]
@@ -192,7 +202,21 @@ seed 1
 5: expect Player.jumps == 2
 ```
 
-Expectations read `@probe` states. Each frame runs one fixed tick, so a run is deterministic: the same build and tape give the same snapshot hash, which the result reports.
+Each line is a header (`seed`, `tick_rate`, `ticks`), `<tick>: <input>` or `<tick>: expect <System.state> == <value>`, and `#` starts a comment. Ticks count from 0, and a tick's input applies before it runs:
+
+```text
+30: press Jump               hold an action, with a press edge
+40: release Jump             let it go
+50: tap Jump                 press and release within the tick
+60..120: axis move = (1, 0)  push the move vector from 60, back to (0, 0) at 120
+60..=120: press Left         a range through 120: let go after it runs
+```
+
+Actions are named as the game's `InputAction` enum names them (`jump` for the default set, `Jump` for an `@derive(InputAction) enum Act { Jump }`). A tape holds actions and the move vector, never keys, so remapping the input leaves it valid.
+
+Expectations read `@probe` states and compare with `==` against the value written as JSON: a number, `true` or `false`, a string, or an enum's variant as a string (`"over"`). Each frame runs one fixed tick, so a run is deterministic: the same build and tape give the same snapshot hash, which the result reports.
+
+A tape steps on the physics engine the build names: the built-in `arcade`, or `rigid` or `planar` from the `viso-game-rigid` crate the app installs. A build naming an engine it did not install does not run (`E9116`).
 
 ```bash
 viso test game                          # every tape

@@ -151,17 +151,25 @@ The kit (`viso::game::kit`) covers prefabs, models, sprites and tile maps, camer
 
 The built-in `arcade` physics needs nothing. The `viso-game-rigid` extension adds rigid bodies: `rigid` in 3D and `planar` for 2D. Depend on it, name the engine in `Viso.toml` and install it at launch:
 
+```toml [Cargo.toml]
+[dependencies]
+viso-game-rigid = { version = "…" }   # beside viso-game-view, written the same way
+```
+
 ```toml [Viso.toml]
 [simulation]
 tick_rate = 60
 physics = "planar"
 ```
 
-```rust [src/main.rs]
-fn new(cx: &mut AppCx) -> Self {
-    cx.use_packaged_fonts(viso::packaged_fonts!());
-    viso_game_view::install_plugin(|| Box::new(viso_game_rigid::PlanarPhysics));
-    Game
+```rust [src/app.rs]
+impl Application for App {
+    fn new(cx: &mut AppCx) -> Self {
+        cx.use_packaged_fonts(viso::packaged_fonts!());
+        viso_game_view::install_plugin(|| Box::new(viso_game_rigid::PlanarPhysics));
+        App
+    }
+    // ...
 }
 ```
 

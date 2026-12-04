@@ -59,6 +59,7 @@ function sidebar(lang: Lang): DefaultTheme.Sidebar {
         ["guide/native-widgets", "Native Widgets", "原生控件"],
         ["guide/shaders", "Custom Shaders", "自定义着色器"],
         ["guide/game", "Game Profile", "游戏开发"],
+        ["guide/game-3d", "3D Effects", "3D 特效"],
       ]),
       group(lang, "Workflow", "开发流程", [
         ["guide/hot-reload", "Hot Reload", "热重载"],
@@ -81,6 +82,7 @@ function sidebar(lang: Lang): DefaultTheme.Sidebar {
         ["tutorials/", "Overview", "概览"],
         ["tutorials/todo", "Build a Todo App", "做一个待办应用"],
         ["tutorials/game-2d", "Build a 2D Game", "做一个 2D 游戏"],
+        ["tutorials/game-3d", "Build a 3D Game", "做一个 3D 游戏"],
         [
           "tutorials/custom-shader",
           "Write a Custom Shader",
@@ -233,11 +235,6 @@ export default defineConfig({
       themeConfig: {
         nav: nav("en"),
         sidebar: sidebar("en"),
-        editLink: {
-          pattern:
-            "https://github.com/visoui/viso-website/edit/main/docs/:path",
-          text: "Edit this page on GitHub",
-        },
         footer: {
           message: "The rendering core is released under MPL-2.0; everything else under MIT or Apache-2.0.",
           copyright: "Copyright © 2026 The Viso Authors",
@@ -253,11 +250,6 @@ export default defineConfig({
       themeConfig: {
         nav: nav("zh"),
         sidebar: sidebar("zh"),
-        editLink: {
-          pattern:
-            "https://github.com/visoui/viso-website/edit/main/docs/:path",
-          text: "在 GitHub 上编辑此页",
-        },
         footer: {
           message: "渲染核心基于 MPL-2.0 发布，其余基于 MIT 或 Apache-2.0 发布",
           copyright: "版权所有 © 2026 Viso 作者",

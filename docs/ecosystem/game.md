@@ -81,7 +81,12 @@ export component Moonmint {
 | `rigid` | `viso-game-rigid` | 3D rigid bodies: boxes, balls, capsules, convex hulls, meshes, height fields and distance fields made from a model (`Shape::field(..)`), joints (hinge, ball, distance, weld, slider, wheel, motor), continuous collision, ray and shape casts, a kinematic character controller, raycast vehicles, ragdolls and voxel terrain colliders |
 | `planar` | `viso-game-rigid` | The same server held to the `x`–`y` plane, turning about `z`, for side-on 2D games. One-way platforms included |
 
-Name the engine in `Viso.toml` and install its plugin at startup:
+Depend on the engine's crate, name the engine in `Viso.toml` and install its plugin at startup:
+
+```toml [Cargo.toml]
+[dependencies]
+viso-game-rigid = { version = "…" }   # beside viso-game-view, written the same way
+```
 
 ```toml [Viso.toml]
 [simulation]
@@ -89,11 +94,14 @@ tick_rate = 60
 physics = "planar"
 ```
 
-```rust [src/main.rs]
-fn new(cx: &mut AppCx) -> Self {
-    cx.use_packaged_fonts(viso::packaged_fonts!());
-    viso_game_view::install_plugin(|| Box::new(viso_game_rigid::PlanarPhysics));
-    Game
+```rust [src/app.rs]
+impl Application for App {
+    fn new(cx: &mut AppCx) -> Self {
+        cx.use_packaged_fonts(viso::packaged_fonts!());
+        viso_game_view::install_plugin(|| Box::new(viso_game_rigid::PlanarPhysics));
+        App
+    }
+    // ...
 }
 ```
 

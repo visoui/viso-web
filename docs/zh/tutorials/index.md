@@ -4,7 +4,8 @@
 
 <LinkCards :items="[
   { icon: '✅', title: '待办清单', details: 'state、列表、文本输入、组件间事件与持久化：日常应用的基本功。', link: '/zh/tutorials/todo' },
-  { icon: '🎮', title: '2D 游戏', details: '横版平台跳跃：瓦片、精灵图、输入、碰撞、HUD 与最高分。', link: '/zh/tutorials/game-2d' },
+  { icon: '🎮', title: '2D 游戏', details: '横版平台跳跃：瓦片、精灵图、输入、碰撞、HUD、最高分与测试。', link: '/zh/tutorials/game-2d' },
+  { icon: '🏝️', title: '3D 游戏', details: '小岛上的第三人称游戏：地形、跟随相机、灯光与阴影、入夜、刚体与测试。', link: '/zh/tutorials/game-3d' },
   { icon: '🌊', title: '自定义 Shader', details: '用自己的 fragment shader 绘制一个盒子：参数、时间、辅助函数与纹理。', link: '/zh/tutorials/custom-shader' },
 ]" />
 
@@ -13,7 +14,8 @@
 | 教程 | 成品 | 学到的内容 |
 |---|---|---|
 | [待办清单](/zh/tutorials/todo) | 能添加、打勾、清除，并且会记住内容的待办应用 | `record`、`List`、`state` 与 `computed`、`action`、`for … key`、`TextInput`、`CheckBox`、组件的 `input` 与 `event`、`tr`、`@persist`、UI tape |
-| [2D 游戏](/zh/tutorials/game-2d) | *Star Hop*：45 秒内尽可能多地接住薄荷糖 | `system`、`Startup` / `FixedUpdate` / `CollisionListener`、场景与瓦片地图、精灵、正交相机、`@query`、`GameViewport`、游戏中的 `@persist` |
+| [2D 游戏](/zh/tutorials/game-2d) | *Star Hop*：45 秒内尽可能多地接住薄荷糖 | `system`、`Startup` / `FixedUpdate` / `CollisionListener`、场景与瓦片地图、精灵、正交相机、`@query`、`GameViewport`、游戏中的 `@persist`、`InputMap`、游戏与 UI tape |
+| [3D 游戏](/zh/tutorials/game-3d) | *Ember Isle*：在夜幕降临前集齐岛上的八颗火种，躲开苔背兽 | 地形与散布、水面、天空与雾、prefab、`InputMap`、跟随相机、sensor 与标签、点光源和投影的聚光灯、`chase`、阶段与卡片、调色、刚体、音效与震动、游戏 tape 与 UI tape |
 | [自定义 Shader](/zh/tutorials/custom-shader) | 由滑块驱动的动态涟漪，以及透镜下的图片 | `shader`、`instance` 参数、`uv` 与 `time` 等内置量、shader 函数、`texture` 与 `sampler`、`ShaderView` |
 
 几篇教程彼此独立，顺序随意。如果你从没写过 `.vs`，建议从待办清单开始。
