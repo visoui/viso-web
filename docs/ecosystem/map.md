@@ -4,7 +4,7 @@ Viso's map stack has four parts. `viso-map` is the vector map view. `viso-tiles`
 
 ## What you get
 
-The map is a pyramid of square tiles. Each tile is decoded and tessellated once on a worker thread into a retained drawing. Panning, zooming within a level and rotating only move a transform, so a steady drag repaints, uploads and allocates nothing. Line widths are in screen points, and labels collide on a grid while the camera rests, then fade in. They follow the reader's language (`name:xx`, falling back to the local name), render any script including CJK, and line labels stay upright along their roads.
+The map is a pyramid of square tiles. Each tile is decoded and tessellated once on a worker thread into a retained drawing. Panning, zooming within a level and rotating only move a transform, so a steady drag repaints, uploads and allocates nothing. Line widths are in screen points, and labels collide on a grid while the camera rests, then fade in. They follow the reader's language (`name:xx`, falling back to the local name), render any script including CJK, and line labels stay upright along their roads. A label's halo is a native text outline: an opaque halo color costs least, a translucent one takes a layer per label.
 
 Tilt the camera up to 60° and the tiles become 3D models. Buildings stand as lit solids, and with a DEM raster source the ground follows the terrain. Raster and hillshade layers, GeoJSON data, polylines, polygons, metric circles, markers (ordinary components), clusters and a location puck with its accuracy ring all sit on the same camera.
 

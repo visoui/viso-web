@@ -186,14 +186,15 @@ a map, a photo or a playing video. `width` is how far it reaches past the glyphs
 (`1dp` by default). Its rim is antialiased, and emoji are outlined round their silhouette.
 
 ```vs
-Text("Shibuya") { font_size: 13sp; color: #2b2b2b; text_outline: TextOutline { width: 1.5dp, color: #ffffffd0 } }
+Text("Shibuya") { font_size: 13sp; color: #2b2b2b; text_outline: TextOutline { width: 1.5dp, color: #ffffff } }
 Text("Nice shot 🎉") { font_size: 20sp; color: #ffffff; text_outline: TextOutline { color: #000000 } }
 ```
 
 An outline is one more glyph run under the text, its glyphs cached like the text's own, so
 it costs far less than a ring of shadows faking one, and it stays sharp when the text turns
 or scales. A translucent outline is drawn as one piece, so neighbouring letters don't darken
-where their outlines overlap. A text shadow on outlined text is cast by the outline. In the
+where their outlines overlap; that piece is a layer of its own, so where many texts show at
+once — map labels, bullet comments — an opaque color costs less. A text shadow on outlined text is cast by the outline. In the
 web export it becomes `-webkit-text-stroke`, twice the width, with `paint-order: stroke fill`.
 
 ## Fonts {#fonts}
