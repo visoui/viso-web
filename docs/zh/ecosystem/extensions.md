@@ -74,7 +74,7 @@ Web 视图（`viso-webview`）和 PDF 文档（`viso-pdf`）是随框架提供�
 
 ```toml [Cargo.toml]
 [dependencies]
-viso-net = { path = "../viso-ext/viso-net", features = ["json"] }
+viso-net = { version = "0.1", features = ["json"] }
 ```
 
 `asun` 默认开启，`json` 提供基于 serde 的 JSON body。

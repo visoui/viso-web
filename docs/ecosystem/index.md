@@ -110,11 +110,11 @@ cx.load_font(sfnt);
 
 ### Platform plugins
 
-`viso-ext` has more than twenty-five plugins. Each one wraps the platform's own API (URLSession, Camera2, WinRT, D-Bus portals, the browser…) behind a single Rust interface. The [plugin catalog](/ecosystem/extensions) lists them all with platform support and examples.
+`viso-ext` has more than twenty-five plugins. Each one wraps the platform's own API (URLSession, Camera2, WinRT, D-Bus portals, the browser…) behind a single Rust interface. The [plugin catalog](/ecosystem/extensions) lists them all with platform support and examples, and the [plugin tutorial](/tutorials/plugins) builds a small app on three of them, step by step.
 
 ## Add a package
 
-The framework and its extras are on crates.io:
+The framework, its extras and the platform plugins are all on crates.io:
 
 ```toml [Cargo.toml]
 [dependencies]
@@ -122,27 +122,12 @@ The framework and its extras are on crates.io:
 viso = { version = "0.1.0", default-features = false }
 # An extra
 viso-charts = "0.1"
+# Platform plugins
+viso-net = { version = "0.1", features = ["json"] }
+viso-secure-storage = "0.1"
 ```
 
-Platform plugins come from a `viso-ext` checkout. Clone it next to your app:
-
-```bash
-git clone https://github.com/visoui/viso-ext
-```
-
-```text
-code/
-├── viso-ext/    the platform plugins
-└── my_app/      your app
-```
-
-```toml [Cargo.toml]
-[dependencies]
-viso-net = { path = "../viso-ext/viso-net", features = ["json"] }
-viso-secure-storage = { path = "../viso-ext/viso-secure-storage" }
-```
-
-To work against a framework checkout instead, create the app with `viso new my_app --framework ../viso` and point extras at `../viso/extras/…` by path. A game created with `viso new my_game --template game` already depends on `viso-game-view`.
+To work against the plugins' source, clone [`viso-ext`](https://github.com/visoui/viso-ext) next to your app and point at it by path: `viso-net = { path = "../viso-ext/viso-net" }`. To work against a framework checkout instead, create the app with `viso new my_app --framework ../viso` and point extras at `../viso/extras/…` by path. A game created with `viso new my_game --template game` already depends on `viso-game-view`.
 
 ### Permissions
 

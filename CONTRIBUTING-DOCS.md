@@ -26,7 +26,7 @@ guide/: what-is-viso, installation, first-app, project-structure, components, st
 views, layout, styling, text, assets, accessibility, i18n, persistence, navigation,
 async, rust-integration, native-widgets, shaders, game, hot-reload, checking, testing,
 debugging, editor-setup, web, mobile, packaging, export, troubleshooting
-tutorials/: index, todo, game-2d, custom-shader
+tutorials/: index, todo, game-2d, game-3d, custom-shader, plugins
 reference/: index, dsl/lexical, dsl/declarations, dsl/views, dsl/expressions,
 dsl/types, widgets, cli, viso-toml, diagnostics, platform-support
 demos/: index

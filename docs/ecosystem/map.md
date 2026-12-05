@@ -26,11 +26,10 @@ For screen readers, the map is an image whose value reads the coordinates and zo
 ```toml [Cargo.toml]
 [dependencies]
 viso-map = "0.1"
-# From a viso-ext checkout beside your app
-viso-tiles = { path = "../viso-ext/viso-tiles" }
-viso-net = { path = "../viso-ext/viso-net", default-features = false }
+viso-tiles = "0.1"
+viso-net = { version = "0.1", default-features = false }
 # Offline search and routing
-viso-map-nav = { path = "../viso-ext/viso-map-nav" }
+viso-map-nav = "0.1"
 ```
 
 Tiles fetched over HTTP need `network` under `[package.permissions]`. Your `.vs` natives that reach the network also need the `network.http` capability. See [Ecosystem](/ecosystem/#permissions).
@@ -88,9 +87,9 @@ Any closure `Fn(TileId) -> impl Future<Output = ServiceResult<Option<Vec<u8>>>>`
 `viso-map-build` turns an OpenStreetMap extract into three files: vector tiles (zoom 0–14, [Shortbread](https://shortbread-tiles.org) schema), a place-search index and a routing graph.
 
 ```bash
+cargo install viso-map-build
 curl -LO https://download.geofabrik.de/europe/luxembourg-latest.osm.pbf
-cargo run --release --manifest-path ../viso-ext/Cargo.toml -p viso-map-build -- \
-    build luxembourg-latest.osm.pbf -o luxembourg
+viso-map-build build luxembourg-latest.osm.pbf -o luxembourg
 #   luxembourg.pmtiles   vector tiles
 #   luxembourg.search    place search index
 #   luxembourg.graph     routing graph

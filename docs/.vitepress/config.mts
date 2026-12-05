@@ -88,6 +88,7 @@ function sidebar(lang: Lang): DefaultTheme.Sidebar {
           "Write a Custom Shader",
           "编写自定义着色器",
         ],
+        ["tutorials/plugins", "Use Platform Plugins", "使用平台插件"],
       ]),
     ],
     [`${p}/reference/`]: [

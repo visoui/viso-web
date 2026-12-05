@@ -110,11 +110,11 @@ cx.load_font(sfnt);
 
 ### 平台插件 {#platform-plugins}
 
-`viso-ext` 里有二十五个以上的插件，每个都用平台自己的 API（URLSession、Camera2、WinRT、D-Bus portal、浏览器……）实现，对外只有一套 Rust 接口。完整列表、平台支持和示例见[插件目录](/zh/ecosystem/extensions)。
+`viso-ext` 里有二十五个以上的插件，每个都用平台自己的 API（URLSession、Camera2、WinRT、D-Bus portal、浏览器……）实现，对外只有一套 Rust 接口。完整列表、平台支持和示例见[插件目录](/zh/ecosystem/extensions)，[插件教程](/zh/tutorials/plugins)则用其中三个一步步做出一个小应用。
 
 ## 添加包 {#add-a-package}
 
-框架和它的 extras 都已发布到 crates.io：
+框架、extras 和平台插件都已发布到 crates.io：
 
 ```toml [Cargo.toml]
 [dependencies]
@@ -122,27 +122,12 @@ cx.load_font(sfnt);
 viso = { version = "0.1.0", default-features = false }
 # 一个 extra
 viso-charts = "0.1"
+# 平台插件
+viso-net = { version = "0.1", features = ["json"] }
+viso-secure-storage = "0.1"
 ```
 
-平台插件来自 `viso-ext` 的 checkout，克隆到应用旁边：
-
-```bash
-git clone https://github.com/visoui/viso-ext
-```
-
-```text
-code/
-├── viso-ext/    平台插件
-└── my_app/      你的应用
-```
-
-```toml [Cargo.toml]
-[dependencies]
-viso-net = { path = "../viso-ext/viso-net", features = ["json"] }
-viso-secure-storage = { path = "../viso-ext/viso-secure-storage" }
-```
-
-如果想基于框架源码开发，用 `viso new my_app --framework ../viso` 创建应用，extras 用 path 指向 `../viso/extras/…`。用 `viso new my_game --template game` 创建的游戏项目已经依赖了 `viso-game-view`。
+如果想基于插件源码开发，把 [`viso-ext`](https://github.com/visoui/viso-ext) 克隆到应用旁边，用 path 指过去：`viso-net = { path = "../viso-ext/viso-net" }`。如果想基于框架源码开发，用 `viso new my_app --framework ../viso` 创建应用，extras 用 path 指向 `../viso/extras/…`。用 `viso new my_game --template game` 创建的游戏项目已经依赖了 `viso-game-view`。
 
 ### 权限 {#permissions}
 

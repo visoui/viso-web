@@ -74,7 +74,7 @@ One client, configured once, sends requests through URLSession, HttpURLConnectio
 
 ```toml [Cargo.toml]
 [dependencies]
-viso-net = { path = "../viso-ext/viso-net", features = ["json"] }
+viso-net = { version = "0.1", features = ["json"] }
 ```
 
 `asun` is on by default. `json` adds serde JSON bodies.

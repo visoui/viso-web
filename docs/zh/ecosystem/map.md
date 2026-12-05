@@ -26,11 +26,10 @@ Viso 的地图由四部分组成：`viso-map` 是矢量地图视图，`viso-tile
 ```toml [Cargo.toml]
 [dependencies]
 viso-map = "0.1"
-# 来自与应用并排的 viso-ext checkout
-viso-tiles = { path = "../viso-ext/viso-tiles" }
-viso-net = { path = "../viso-ext/viso-net", default-features = false }
-# Offline search and routing
-viso-map-nav = { path = "../viso-ext/viso-map-nav" }
+viso-tiles = "0.1"
+viso-net = { version = "0.1", default-features = false }
+# 离线搜索与路线规划
+viso-map-nav = "0.1"
 ```
 
 通过 HTTP 获取瓦片需要在 `[package.permissions]` 下写 `network`。`.vs` 里用到网络的 native 还需要 `network.http` capability，见[生态概览](/zh/ecosystem/#permissions)。
@@ -88,9 +87,9 @@ fn build_map(cx: &mut BuildCx<'_>) {
 `viso-map-build` 把 OpenStreetMap 区域数据转换成三个文件：矢量瓦片（0–14 级，[Shortbread](https://shortbread-tiles.org) schema）、地点搜索索引和路网。
 
 ```bash
+cargo install viso-map-build
 curl -LO https://download.geofabrik.de/europe/luxembourg-latest.osm.pbf
-cargo run --release --manifest-path ../viso-ext/Cargo.toml -p viso-map-build -- \
-    build luxembourg-latest.osm.pbf -o luxembourg
+viso-map-build build luxembourg-latest.osm.pbf -o luxembourg
 #   luxembourg.pmtiles   vector tiles
 #   luxembourg.search    place search index
 #   luxembourg.graph     routing graph
