@@ -2316,7 +2316,7 @@ UI tape 的每一步都会等应用稳定下来，而运行中的游戏永远不
 
 ## 接下来
 
-- **特效。** [3D 特效](/zh/guide/game-3d)展示舞台还能做什么：草地、薄雾、布料和绳索、材质、更多画面风格、动态模糊和景深、自定义后处理。
+- **特效。** [游戏 kit](/zh/ecosystem/game#the-kit)展示舞台还能做什么：草地、薄雾、布料和绳索、材质、更多画面风格、动态模糊和景深、自定义后处理。
 - **手机和 Web。** `viso run ios` 和 `viso run android` 在模拟器或真机上运行游戏，`viso serve` 在浏览器里运行。见 [iOS 与 Android](/zh/guide/mobile) 和 [Web](/zh/guide/web)。
 - **你自己的美术资源。** 用 `.asset(asset("models/pip.glb"))` 让 bundle 使用你自己的 glTF 模型，用 `assets/` 下的 WAV、Ogg 或 MP3 文件替换合成音效。
 - **更多行为。** `patrol`、`wander` 和 `go_to` 让角色除了追逐之外还有事可做；`Bundle::character(...)` 可以从零构建角色。

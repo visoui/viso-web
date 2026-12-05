@@ -2316,7 +2316,7 @@ You can also record a tape from the running game. With `viso run` open, run `vis
 
 ## Where to go from here
 
-- **The effects.** [3D effects](/guide/game-3d) shows what else the stage can do: grass, mist, cloth and rope, materials, more looks, motion blur and focus, your own passes.
+- **The effects.** [The game kit](/ecosystem/game#the-kit) shows what else the stage can do: grass, mist, cloth and rope, materials, more looks, motion blur and focus, your own passes.
 - **Phones and the web.** `viso run ios` and `viso run android` run the game in a simulator or on a device, and `viso serve` in a browser. See [iOS & Android](/guide/mobile) and [Web](/guide/web).
 - **Your own art.** Draw a bundle with your own glTF model, `.asset(asset("models/pip.glb"))`, and swap the synthesized sounds for WAV, Ogg or MP3 files under `assets/`.
 - **More behaviour.** `patrol`, `wander` and `go_to` give characters something to do besides chase; `Bundle::character(...)` makes them from scratch.
