@@ -543,7 +543,49 @@ export component App {
 }
 ```
 
-View 无法持有 `EntityId`（Query 不能返回它），所以视口自己的 Rig 通常是 `fixed`；跟随角色请用 `kit.camera`。
+视口自己的 Rig 也可以跟随实体。View 从 System 的 `@query` 得到实体，Query 可以返回 `EntityId`：
+
+```vs [src/app.vs]
+import viso::game::{Startup, GameStart, FixedUpdate, FixedFrame, Bundle, EntityId}
+import viso::game::kit::CameraRig
+import viso::math::Vec3F32
+
+system Hero implements Startup + FixedUpdate {
+    state hero: Option<EntityId> = None
+
+    // The hero, for a view to follow.
+    @query fn hero_id() -> Option<EntityId> { hero }
+
+    action startup(cx: GameStart) {
+        cx.spawn(Bundle::block(Vec3F32::new(40.0f32, 1.0f32, 40.0f32)).at(Vec3F32::new(0.0f32, -0.5f32, 0.0f32)))
+        hero = Some(cx.spawn(Bundle::player().at(Vec3F32::new(0.0f32, 0.9f32, 0.0f32))))
+    }
+
+    action fixed_update(frame: FixedFrame) {}
+}
+
+export component App {
+    view {
+        Stack {
+            width: fill
+            height: fill
+            GameViewport { width: fill; height: fill }
+            // A close view of the hero in the corner.
+            GameViewport {
+                stack.align: top_end
+                width: 200dp
+                height: 200dp
+                camera: match game.hero_id() {
+                    Some(id) => CameraRig::follow(id).distance(4.0).pitch(-10.0)
+                    None => CameraRig::fixed(Vec3F32::new(0.0f32, 50.0f32, 30.0f32), Vec3F32::new(0.0f32, 0.0f32, 0.0f32))
+                }
+            }
+        }
+    }
+}
+```
+
+Query 的值变化时绑定会重新求值，所以英雄生成后，角落里的视图就会跟上它。
 
 ## 2D 精灵 {#sprites}
 

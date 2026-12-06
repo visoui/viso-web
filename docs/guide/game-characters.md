@@ -543,7 +543,49 @@ export component App {
 }
 ```
 
-A view can't hold an `EntityId` (queries don't return one), so a viewport's own rig is usually `fixed`; follow characters with `kit.camera`.
+A viewport's rig can follow an entity too. A view learns the entity from a system's `@query`, which may return an `EntityId`:
+
+```vs [src/app.vs]
+import viso::game::{Startup, GameStart, FixedUpdate, FixedFrame, Bundle, EntityId}
+import viso::game::kit::CameraRig
+import viso::math::Vec3F32
+
+system Hero implements Startup + FixedUpdate {
+    state hero: Option<EntityId> = None
+
+    // The hero, for a view to follow.
+    @query fn hero_id() -> Option<EntityId> { hero }
+
+    action startup(cx: GameStart) {
+        cx.spawn(Bundle::block(Vec3F32::new(40.0f32, 1.0f32, 40.0f32)).at(Vec3F32::new(0.0f32, -0.5f32, 0.0f32)))
+        hero = Some(cx.spawn(Bundle::player().at(Vec3F32::new(0.0f32, 0.9f32, 0.0f32))))
+    }
+
+    action fixed_update(frame: FixedFrame) {}
+}
+
+export component App {
+    view {
+        Stack {
+            width: fill
+            height: fill
+            GameViewport { width: fill; height: fill }
+            // A close view of the hero in the corner.
+            GameViewport {
+                stack.align: top_end
+                width: 200dp
+                height: 200dp
+                camera: match game.hero_id() {
+                    Some(id) => CameraRig::follow(id).distance(4.0).pitch(-10.0)
+                    None => CameraRig::fixed(Vec3F32::new(0.0f32, 50.0f32, 30.0f32), Vec3F32::new(0.0f32, 0.0f32, 0.0f32))
+                }
+            }
+        }
+    }
+}
+```
+
+The binding is read again when the query's value changes, so the corner view picks up the hero once it spawns.
 
 ## 2D sprites {#sprites}
 
