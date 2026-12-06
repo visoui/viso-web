@@ -16,6 +16,8 @@
 
 <LinkCards :items="[
   { icon: '🧩', title: 'Widget', details: '所有内建 widget 的属性、默认值、事件和 slot。', link: '/zh/reference/widgets' },
+  { icon: '📚', title: '标准库', details: '文本、数学、颜色、时间、剪贴板、外观、输入、事件与导航。', link: '/zh/reference/stdlib' },
+  { icon: '🎮', title: '游戏 API', details: '游戏可用的每个 hook，以及 world、query、物理、场景与 kit 的全部调用。', link: '/zh/reference/game' },
   { icon: '⌨️', title: 'CLI', details: '每个 viso 命令和参数：new、run、check、test、build、package 等。', link: '/zh/reference/cli' },
   { icon: '⚙️', title: 'Viso.toml', details: '项目清单：package 与 capability、构建 profile、Web 与移动端 target、i18n、图片和导出。', link: '/zh/reference/viso-toml' },
   { icon: '🩺', title: '诊断', details: '诊断信息怎么读、viso explain，以及全部诊断代码。', link: '/zh/reference/diagnostics' },

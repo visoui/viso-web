@@ -294,3 +294,11 @@ Games run in desktop, mobile and web builds. The HTML exporter does not export g
 :::
 
 Sources: [examples/game2d](https://github.com/visoui/viso/tree/main/examples/game2d) (a 2D platformer), [examples/game3d](https://github.com/visoui/viso/tree/main/examples/game3d), [extras/game](https://github.com/visoui/viso/tree/main/extras/game). For a guided build, see the [2D game tutorial](/tutorials/game-2d).
+
+## Next
+
+- [Building Worlds](/guide/game-world): scenes, terrain, tilemaps, prefabs, vehicles and cutscenes
+- [Characters & Animation](/guide/game-characters): controllers, animation graphs, sprites and ragdolls
+- [3D Effects](/guide/game-3d): the sky, lights, water, particles and the grade
+- [Audio & Haptics](/guide/game-audio): sounds, music, the mixer and rumble
+- [Game API](/reference/game): every hook, type and kit call

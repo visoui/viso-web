@@ -24,11 +24,12 @@ Shared conventions for every page of the site (VitePress 1.6).
 
 guide/: what-is-viso, installation, first-app, project-structure, components, state,
 views, layout, styling, text, assets, accessibility, i18n, persistence, navigation,
-async, rust-integration, native-widgets, shaders, game, hot-reload, checking, testing,
-debugging, editor-setup, web, mobile, packaging, export, troubleshooting
+async, rust-integration, native-widgets, shaders, game, game-world, game-characters,
+game-3d, game-audio, hot-reload, checking, testing, debugging, editor-setup, web,
+mobile, desktop, packaging, export, troubleshooting
 tutorials/: index, todo, game-2d, game-3d, custom-shader, plugins
 reference/: index, dsl/lexical, dsl/declarations, dsl/views, dsl/expressions,
-dsl/types, widgets, cli, viso-toml, diagnostics, platform-support
+dsl/types, widgets, stdlib, game, cli, viso-toml, diagnostics, platform-support
 demos/: index
 ecosystem/: index, extensions, charts, code-editor, map, game
 blog/: index, hello-viso, viso-harmonyos-developer-call

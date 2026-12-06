@@ -236,4 +236,6 @@ Clients join with their build and content hashes, and the server turns away a cl
 
 `viso-game` runs without a window, so tools and tests can play a game tick by tick. Input tapes replay a run bit for bit, snapshots restore it mid-game, and scenario tests drive it from the CLI. See [Testing](/guide/testing) and the [Game guide](/guide/game).
 
+Every call the game libraries offer is listed in the [Game API](/reference/game). The guides on [worlds](/guide/game-world), [characters](/guide/game-characters), [3D effects](/guide/game-3d) and [audio](/guide/game-audio) show them in use.
+
 Sources: [extras/game](https://github.com/visoui/viso/tree/main/extras/game), [examples/game2d](https://github.com/visoui/viso/tree/main/examples/game2d), [examples/game3d](https://github.com/visoui/viso/tree/main/examples/game3d), [examples/vale](https://github.com/visoui/viso/tree/main/examples/vale).

@@ -294,3 +294,11 @@ viso game replay app --seconds 5                    # 用当前代码重跑最�
 :::
 
 源码：[examples/game2d](https://github.com/visoui/viso/tree/main/examples/game2d)（一个 2D 平台跳跃游戏）、[examples/game3d](https://github.com/visoui/viso/tree/main/examples/game3d)、[extras/game](https://github.com/visoui/viso/tree/main/extras/game)。想跟着做一遍，请看 [2D 游戏教程](/zh/tutorials/game-2d)。
+
+## 下一步
+
+- [搭建世界](/zh/guide/game-world)：场景、地形、瓦片地图、预制体、载具与过场
+- [角色与动画](/zh/guide/game-characters)：角色控制、动画图、精灵与布娃娃
+- [3D 特效](/zh/guide/game-3d)：天空、光照、水面、粒子与调色
+- [音频与触感](/zh/guide/game-audio)：音效、音乐、混音器与震动
+- [游戏 API](/zh/reference/game)：每个 hook、类型与 kit 调用

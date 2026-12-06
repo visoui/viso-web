@@ -59,6 +59,10 @@ function sidebar(lang: Lang): DefaultTheme.Sidebar {
         ["guide/native-widgets", "Native Widgets", "原生控件"],
         ["guide/shaders", "Custom Shaders", "自定义着色器"],
         ["guide/game", "Game Profile", "游戏开发"],
+        ["guide/game-world", "Building Worlds", "搭建世界"],
+        ["guide/game-characters", "Characters & Animation", "角色与动画"],
+        ["guide/game-3d", "3D Effects", "3D 特效"],
+        ["guide/game-audio", "Audio & Haptics", "音频与触感"],
       ]),
       group(lang, "Workflow", "开发流程", [
         ["guide/hot-reload", "Hot Reload", "热重载"],
@@ -105,6 +109,10 @@ function sidebar(lang: Lang): DefaultTheme.Sidebar {
       ]),
       group(lang, "UI", "UI", [
         ["reference/widgets", "Built-in Widgets", "内置组件"],
+      ]),
+      group(lang, "Libraries", "库", [
+        ["reference/stdlib", "Standard Library", "标准库"],
+        ["reference/game", "Game API", "游戏 API"],
       ]),
       group(lang, "Tooling", "工具", [
         ["reference/cli", "CLI", "命令行 CLI"],

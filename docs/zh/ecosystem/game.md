@@ -236,4 +236,6 @@ loop {
 
 `viso-game` 不需要窗口就能运行，工具和测试可以逐 tick 地玩游戏。输入 tape 能逐位重现一局，快照能在中途恢复，场景测试可以从 CLI 驱动。见[测试](/zh/guide/testing)与[游戏指南](/zh/guide/game)。
 
+游戏库的每个调用都列在[游戏 API](/zh/reference/game) 中；[搭建世界](/zh/guide/game-world)、[角色与动画](/zh/guide/game-characters)、[3D 特效](/zh/guide/game-3d)和[音频与触感](/zh/guide/game-audio)几篇指南演示了它们的用法。
+
 源码：[extras/game](https://github.com/visoui/viso/tree/main/extras/game)、[examples/game2d](https://github.com/visoui/viso/tree/main/examples/game2d)、[examples/game3d](https://github.com/visoui/viso/tree/main/examples/game3d)、[examples/vale](https://github.com/visoui/viso/tree/main/examples/vale)。

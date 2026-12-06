@@ -16,6 +16,8 @@ Precise, scannable descriptions of the Viso DSL, the built-in widgets and the to
 
 <LinkCards :items="[
   { icon: '🧩', title: 'Widgets', details: 'Every built-in widget with its properties, defaults, events and slots.', link: '/reference/widgets' },
+  { icon: '📚', title: 'Standard library', details: 'Text, math, color, time, clipboard, appearance, input, events and navigation.', link: '/reference/stdlib' },
+  { icon: '🎮', title: 'Game API', details: 'Every hook, world, query, physics, scene and kit call a game can make.', link: '/reference/game' },
   { icon: '⌨️', title: 'CLI', details: 'Every viso command and flag: new, run, check, test, build, package and more.', link: '/reference/cli' },
   { icon: '⚙️', title: 'Viso.toml', details: 'The project manifest: package and capabilities, build profiles, web and mobile targets, i18n, images and export.', link: '/reference/viso-toml' },
   { icon: '🩺', title: 'Diagnostics', details: 'How diagnostics read, viso explain, and every diagnostic code.', link: '/reference/diagnostics' },
