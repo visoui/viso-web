@@ -1019,7 +1019,7 @@ A cutscene, built as a constant and played with `kit.sequence`. Times are second
 | `cut(at: F64, eye: Vec3F32, look: Vec3F32) -> Sequence` | A shot the camera jumps to |
 | `shot_on(at: F64, role: String, eye: Vec3F32, look: Vec3F32) -> Sequence` | A shot placed from where `role`'s entity is drawn |
 | `cut_on(at: F64, role: String, eye: Vec3F32, look: Vec3F32) -> Sequence` | A cut placed from `role`'s entity |
-| `fov(degrees: F64) -> Sequence` | The last shot's field of view, 20 to 120; the game camera's otherwise |
+| `fov(degrees: F64) -> Sequence` | The last shot's field of view, 20 to 120, kept by the shots after it; `0`, or none set, is the game camera's |
 | `blend(ease_in: F64, ease_out: F64) -> Sequence` | How long the view takes to ease over from the game camera and back |
 | `fade(at: F64, length: F64, color: Vec3F32, amount: F64) -> Sequence` | Fades toward `color` by `amount` (0–1) over `length` seconds |
 | `bars(at: F64, length: F64, height: F64) -> Sequence` | Letterbox bars to `height` (0–0.5) over `length` seconds |

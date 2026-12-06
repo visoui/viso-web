@@ -490,7 +490,7 @@ export system Intro implements Startup + FixedUpdate {
 | `shot(at, eye, look)` | 一个镜头：相机按时间顺序沿一条平滑路径滑过各镜头 |
 | `cut(at, eye, look)` | 跳切到该镜头，开始一条新路径 |
 | `shot_on(at, role, eye, look)`、`cut_on(..)` | 同上，但 `eye` 与 `look` 是相对于 `role` 角色实体的偏移，相机会跟着它 |
-| `fov(degrees)` | 最后加入的镜头的视野角（20–120） |
+| `fov(degrees)` | 最后加入的镜头的视野角（20–120），之后的镜头沿用它；`0` 表示用游戏相机的 |
 | `blend(ease_in, ease_out)` | 开始时从游戏相机过渡过来、结束时过渡回去的秒数 |
 | `fade(at, length, color, amount)` | 在 `length` 秒内把淡化渐变到 `color`、程度 `amount`（0–1） |
 | `bars(at, length, height)` | 把遮幅黑边渐变到 `height`（屏幕的 0–0.5） |

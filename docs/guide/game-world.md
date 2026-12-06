@@ -490,7 +490,7 @@ Times are seconds from the start of the sequence.
 | `shot(at, eye, look)` | a camera shot: the camera glides through the shots in time order along one smooth path |
 | `cut(at, eye, look)` | jumps to the shot and starts a new path |
 | `shot_on(at, role, eye, look)`, `cut_on(..)` | the same, with `eye` and `look` as offsets from the entity cast in `role`, so the camera follows it |
-| `fov(degrees)` | the field of view of the last shot added (20–120) |
+| `fov(degrees)` | the field of view of the last shot added (20–120), which the shots after it keep; `0` is the game camera's |
 | `blend(ease_in, ease_out)` | seconds to ease over from the game's camera at the start and back to it at the end |
 | `fade(at, length, color, amount)` | ramps a fade to `color` toward `amount` (0–1) over `length` seconds |
 | `bars(at, length, height)` | ramps the letterbox bars to `height` (0–0.5 of the screen) |

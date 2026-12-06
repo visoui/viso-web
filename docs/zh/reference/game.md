@@ -1019,7 +1019,7 @@ export system Show implements Startup + FrameUpdate {
 | `cut(at: F64, eye: Vec3F32, look: Vec3F32) -> Sequence` | 相机直接跳到的镜头 |
 | `shot_on(at: F64, role: String, eye: Vec3F32, look: Vec3F32) -> Sequence` | 相对 `role` 的实体绘制位置摆放的镜头 |
 | `cut_on(at: F64, role: String, eye: Vec3F32, look: Vec3F32) -> Sequence` | 相对 `role` 的实体摆放的切镜 |
-| `fov(degrees: F64) -> Sequence` | 上一个镜头的视野，20 到 120；不设时取游戏相机的 |
+| `fov(degrees: F64) -> Sequence` | 上一个镜头的视野，20 到 120，之后的镜头沿用它；为 `0` 或不设时取游戏相机的 |
 | `blend(ease_in: F64, ease_out: F64) -> Sequence` | 视角从游戏相机缓入与缓回各需多久 |
 | `fade(at: F64, length: F64, color: Vec3F32, amount: F64) -> Sequence` | 在 `length` 秒内向 `color` 淡化到 `amount`（0–1） |
 | `bars(at: F64, length: F64, height: F64) -> Sequence` | 在 `length` 秒内把黑边变到 `height`（0–0.5） |
