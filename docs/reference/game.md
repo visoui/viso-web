@@ -1165,7 +1165,7 @@ A tone's waveform, for `kit.beep`.
 | `square` | Square |
 | `saw` | Sawtooth |
 | `triangle` | Triangle |
-| `noise` | Noise |
+| `noise` | Noise: white at 8000 Hz, darker the lower its pitch |
 
 ### `HapticSpot`
 

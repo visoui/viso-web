@@ -101,13 +101,11 @@ export system Blips implements FixedUpdate {
 | `triangle` | soft, a little brighter |
 | `square` | hollow, retro |
 | `saw` | buzzy, bright |
-| `noise` | white noise, for hiss, wind and splashes |
+| `noise` | noise, for hiss, wind and splashes: white at 8000 Hz, darker the lower its pitch |
 
-A beep is not placed in the world and plays on the `sfx` bus. It plays at full level, louder than the bank's sounds, so keep it short or turn the bus down.
+A beep is not placed in the world and plays on the `sfx` bus, as loud as the bank's sounds.
 
-::: info
-`noise` is white noise, the same at any pitch: `from_hz` and `to_hz` change nothing for it. Its length still sets how long it hisses and fades.
-:::
+A `noise` beep's pitch is how bright it sounds: at 8000 Hz, the top, it is white noise, and below it its highs roll off, so `kit.beep(noise, 900.0, 200.0, 0.35)` falls from a hiss to a rumble like a wave breaking.
 
 ## Sound files
 

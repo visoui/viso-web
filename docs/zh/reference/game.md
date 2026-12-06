@@ -1165,7 +1165,7 @@ export system Show implements Startup + FrameUpdate {
 | `square` | 方波 |
 | `saw` | 锯齿波 |
 | `triangle` | 三角波 |
-| `noise` | 噪声 |
+| `noise` | 噪声：8000 Hz 时为白噪声，音高越低越暗 |
 
 ### `HapticSpot`
 
