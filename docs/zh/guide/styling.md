@@ -21,7 +21,7 @@ Column {
 | 属性 | 类型 | 绘制的内容 |
 | --- | --- | --- |
 | `background` | 颜色、`Fill` 或它们的列表 | 框的填充层，自下而上 |
-| `corner_radius` | 长度 | 圆角（`%` 相对较短的一边） |
+| `corner_radius` | 长度或 `CornerRadius` | 圆角，四角同一半径或各角各自的（`%` 相对较短的一边） |
 | `corner_shape` | `CornerShape` | 角的曲线：`round`、`smooth`、`squircle` 等 |
 | `border` | `Border { width, color }` | 框内侧的描边，不影响布局 |
 | `shadow` | `Shadow` 或其列表 | 投影；`inset: true` 时为内阴影 |
@@ -94,29 +94,46 @@ Stack {
 
 ### 角
 
-`corner_shape` 决定盒子的角取什么曲线。`CornerShape::smooth` 在对角线上与同半径的 `round` 角同处，但沿每条边更早开始转弯，所以边与角相接处曲线不会折。其余还有 `squircle`、`bevel`、`scoop`、`square`、`notch` 和 `superellipse(k)`。填充、边框、阴影、`clip`、命中测试和玻璃都沿同一条曲线。
+`corner_shape` 决定盒子的角取什么曲线。`smooth` 在对角线上与同半径的 `round` 角同处，但沿每条边更早开始转弯，所以边与角相接处曲线不会折，类似 Apple 界面里的连续圆角。`squircle` 是另一条曲线，即 `superellipse(2)`：它画在与 `round` 同样大的方框里，所以同半径下看起来更方。其余还有 `bevel`、`scoop`、`square`、`notch` 和 `superellipse(k)`。填充、边框、阴影、`clip`、命中测试和玻璃都沿同一条曲线。期望类型是 `CornerShape` 的地方只写 variant 即可：`corner_shape: smooth`。
 
-`concentric: true` 让盒子的角与外层最近一个带圆角的盒子保持等距：半径取外层盒子的半径，减去两者最近一角之间的间距。每次布局后都会重算，所以会跟着 padding 和外层半径的变化走。盒子自身的 `corner_radius` 是它取的下限，离各角都很远的盒子就用它。
+`corner_radius` 可以是一个长度（四个角相同），也可以是 `CornerRadius`，每个角各取各的。四个角是 `top_start`、`top_end`、`bottom_end` 和 `bottom_start`，起止随布局方向，从右到左的布局里左右互换；没写的角是直角。`CornerRadius::top(v)`、`bottom(v)`、`start(v)`、`end(v)` 圆一条边上的两个角。四个角取同一个 `corner_shape`，过渡时每个角各自走到自己的半径。
+
+```vs
+Row {
+    gap: 12dp
+    Stack { width: 80dp; height: 80dp; corner_radius: CornerRadius { top_start: 20dp }; corner_shape: smooth; background: #3b6cf0 }
+    Stack { width: 80dp; height: 80dp; corner_radius: CornerRadius::top(16dp); corner_shape: smooth; background: #3b6cf0 }
+    Stack {
+        width: 120dp
+        height: 48dp
+        corner_radius: CornerRadius { top_start: 12dp, top_end: 12dp, bottom_end: 3dp, bottom_start: 12dp }
+        corner_shape: smooth
+        background: #34c759
+    }
+}
+```
+
+`concentric: true` 让盒子的角与外层最近一个带圆角的盒子保持等距：每个角取外层对应角的半径，减去这两个角之间的间距。每次布局后都会重算，所以会跟着 padding 和外层半径的变化走。盒子自身的 `corner_radius` 是每个角取的下限：离外层对应角很远、或外层那个角是直角时，就用它。
 
 ```vs
 Column {
     width: 240dp
     padding: 10dp
     corner_radius: 16dp
-    corner_shape: CornerShape::smooth
+    corner_shape: smooth
     background: #2b2d6e
     Column {
         width: fill
         padding: 10dp
         concentric: true
-        corner_shape: CornerShape::smooth
+        corner_shape: smooth
         background: #6a3f9e
         Stack {
             width: fill
             height: 40dp
             concentric: true
             corner_radius: 4dp
-            corner_shape: CornerShape::smooth
+            corner_shape: smooth
             background: #d6607a
         }
     }
@@ -132,7 +149,7 @@ BlurView {
     height: 48dp
     padding: EdgeInsets { start: 22dp, end: 22dp }
     corner_radius: 50%
-    corner_shape: CornerShape::smooth
+    corner_shape: smooth
     justify: Justify::center
     align: Align::center
     backdrop: Option::Some(Backdrop { interactive: true, ..Backdrop::regular() })

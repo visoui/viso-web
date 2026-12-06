@@ -24,7 +24,7 @@ Column {
 | Property | Type | What it paints |
 | --- | --- | --- |
 | `background` | a color, a `Fill`, or a list of them | The box's fill layers, bottom first |
-| `corner_radius` | length | Rounded corners (a `%` is of the shorter side) |
+| `corner_radius` | length or `CornerRadius` | Rounded corners, one radius or each corner's own (a `%` is of the shorter side) |
 | `corner_shape` | `CornerShape` | The corners' curve: `round`, `smooth`, `squircle`, … |
 | `border` | `Border { width, color }` | A stroke inside the box; doesn't affect layout |
 | `shadow` | a `Shadow` or a list | Drop shadows, or inner ones with `inset: true` |
@@ -98,37 +98,62 @@ Stack {
 
 ### Corners
 
-`corner_shape` picks the curve a box's corners take. `CornerShape::smooth` crosses the
-diagonal where a `round` corner of the same radius does, but starts its turn further
-along each side, so the curve never kinks where a side ends. The others are `squircle`,
-`bevel`, `scoop`, `square`, `notch` and `superellipse(k)`. The fill, border, shadows,
-`clip`, hit testing and glass all follow the curve.
+`corner_shape` picks the curve a box's corners take. `smooth` crosses the diagonal
+where a `round` corner of the same radius does, but starts its turn further along each
+side, so the curve never kinks where a side ends, like the continuous corners of
+Apple's interfaces. `squircle` is a different curve, `superellipse(2)`: it fits in the same
+square as `round`, so it looks squarer at the same radius. The others are `bevel`,
+`scoop`, `square`, `notch` and `superellipse(k)`. The fill, border, shadows, `clip`,
+hit testing and glass all follow the curve. Where a `CornerShape` is expected, the bare
+variant is enough: `corner_shape: smooth`.
+
+`corner_radius` takes one length for all four corners, or a `CornerRadius` for each
+corner its own. Its corners are `top_start`, `top_end`, `bottom_end` and `bottom_start`.
+Start and end follow the layout direction, so a right-to-left layout mirrors them. A
+corner left out is sharp. `CornerRadius::top(v)`, `bottom(v)`, `start(v)` and `end(v)`
+round the two corners of one side. Every corner takes the same `corner_shape`, and a
+transition moves each corner to its own radius.
+
+```vs
+Row {
+    gap: 12dp
+    Stack { width: 80dp; height: 80dp; corner_radius: CornerRadius { top_start: 20dp }; corner_shape: smooth; background: #3b6cf0 }
+    Stack { width: 80dp; height: 80dp; corner_radius: CornerRadius::top(16dp); corner_shape: smooth; background: #3b6cf0 }
+    Stack {
+        width: 120dp
+        height: 48dp
+        corner_radius: CornerRadius { top_start: 12dp, top_end: 12dp, bottom_end: 3dp, bottom_start: 12dp }
+        corner_shape: smooth
+        background: #34c759
+    }
+}
+```
 
 `concentric: true` keeps a box's corners an even distance from the nearest rounded box
-around it: its radius is that box's, less the gap between their nearest corners. It is
-worked out again after each layout, so it follows the padding and the outer radius as
-they change. The box's own `corner_radius` is the least it takes, which a box far from
-every corner keeps.
+around it. Each corner takes the matching corner's radius, less the gap between the two
+corners. It is worked out again after each layout, so it follows the padding and the
+outer radius as they change. The box's own `corner_radius` is the least each corner
+takes. A corner far from the outer box's corner, or beside a sharp one, keeps it.
 
 ```vs
 Column {
     width: 240dp
     padding: 10dp
     corner_radius: 16dp
-    corner_shape: CornerShape::smooth
+    corner_shape: smooth
     background: #2b2d6e
     Column {
         width: fill
         padding: 10dp
         concentric: true
-        corner_shape: CornerShape::smooth
+        corner_shape: smooth
         background: #6a3f9e
         Stack {
             width: fill
             height: 40dp
             concentric: true
             corner_radius: 4dp
-            corner_shape: CornerShape::smooth
+            corner_shape: smooth
             background: #d6607a
         }
     }
@@ -148,7 +173,7 @@ BlurView {
     height: 48dp
     padding: EdgeInsets { start: 22dp, end: 22dp }
     corner_radius: 50%
-    corner_shape: CornerShape::smooth
+    corner_shape: smooth
     justify: Justify::center
     align: Align::center
     backdrop: Option::Some(Backdrop { interactive: true, ..Backdrop::regular() })

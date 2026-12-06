@@ -42,9 +42,9 @@ Every node except `Fragment` takes these. A style may set all of them except `st
 | `max_height` | `Option<MixedLength>` | `Option::None` | |
 | `padding` | `EdgeInsets` | `EdgeInsets::zero()` | containers, `Button` and `TextInput` only. Anywhere else it is a compile error |
 | `margin` | `EdgeInsets` | `EdgeInsets::zero()` | can be negative and never collapses |
-| `corner_radius` | `MixedLength` | `0dp` | `%` is of the box's shorter side |
+| `corner_radius` | `CornerRadius` | `0dp` | each corner's radius: a length is every corner's; `CornerRadius { top_start, top_end, bottom_end, bottom_start }` or `CornerRadius::top`/`bottom`/`start`/`end`, start and end following the layout direction; a `%` is of the box's shorter side |
 | `corner_shape` | `CornerShape` | `CornerShape::round` | the corners' curve: `round`, `smooth`, `squircle`, `bevel`, `scoop`, `square`, `notch` or `superellipse(k)` |
-| `concentric` | `Bool` | `false` | keeps the corners an even distance from the nearest rounded box around it. Its own `corner_radius` is the least it takes |
+| `concentric` | `Bool` | `false` | keeps each corner an even distance from the matching corner of the nearest rounded box around it. Its own `corner_radius` is the least each corner takes |
 | `adaptive_ink` | `Bool` | `false` | draws the node and its subtree in one ink, white over dark and black over light, picked from what lies behind it |
 | `background` | `List<Fill>` | `[]` | layers, painted bottom first |
 | `border` | `Option<Border>` | `Option::None` | drawn inside the box and doesn't take layout space |

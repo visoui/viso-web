@@ -42,9 +42,9 @@ Variant 简写只在期望类型已知时生效。如果同名的 state 或 inpu
 | `max_height` | `Option<MixedLength>` | `Option::None` | |
 | `padding` | `EdgeInsets` | `EdgeInsets::zero()` | 只用于容器、`Button` 和 `TextInput`；写在其他节点上会编译报错 |
 | `margin` | `EdgeInsets` | `EdgeInsets::zero()` | 可以为负，不会折叠 |
-| `corner_radius` | `MixedLength` | `0dp` | `%` 相对盒子的短边 |
+| `corner_radius` | `CornerRadius` | `0dp` | 各角的半径：一个长度即四角相同；`CornerRadius { top_start, top_end, bottom_end, bottom_start }` 或 `CornerRadius::top`/`bottom`/`start`/`end`，起止随布局方向；`%` 相对盒子的短边 |
 | `corner_shape` | `CornerShape` | `CornerShape::round` | 角的曲线：`round`、`smooth`、`squircle`、`bevel`、`scoop`、`square`、`notch` 或 `superellipse(k)` |
-| `concentric` | `Bool` | `false` | 让角与外层最近一个带圆角的盒子保持等距；自身的 `corner_radius` 是下限 |
+| `concentric` | `Bool` | `false` | 让每个角与外层最近一个带圆角的盒子的对应角保持等距；自身的 `corner_radius` 是下限 |
 | `adaptive_ink` | `Bool` | `false` | 节点及其子树用一种墨色绘制：背后暗时为白，亮时为黑，按背后的内容选出 |
 | `background` | `List<Fill>` | `[]` | 多层填充，从下往上画 |
 | `border` | `Option<Border>` | `Option::None` | 画在盒内，不占布局空间 |
