@@ -171,6 +171,8 @@ viso::component! {
 - **纯 Rust 是一等公民。** 可以完全用 Rust builder 写 UI，也可以全部用 Viso 语言，或者混着来。
 - **无障碍和本地化是类型系统的一部分**，不是事后补丁：角色、标签和翻译文本像其他属性一样被检查。
 
+和 Makepad、Rune、NSH 的实测数据与功能对比见[对比](/zh/guide/comparison)。
+
 ## 下一步 {#next-steps}
 
 - [安装 CLI](/zh/guide/installation)

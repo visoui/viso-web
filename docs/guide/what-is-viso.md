@@ -171,6 +171,8 @@ If you have used a declarative UI toolkit before, much will feel familiar: compo
 - **Pure Rust is first-class.** You can build UI entirely from Rust builders, use the Viso language for everything, or mix the two.
 - **Accessibility and localization are part of the type system**, not an afterthought: roles, labels and translated text are checked like any other property.
 
+For measurements and a feature table against Makepad, Rune and NSH, see [Comparison](/guide/comparison).
+
 ## Next steps
 
 - [Install the CLI](/guide/installation)

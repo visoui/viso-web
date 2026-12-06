@@ -32,6 +32,7 @@ function sidebar(lang: Lang): DefaultTheme.Sidebar {
     [`${p}/guide/`]: [
       group(lang, "Getting Started", "开始", [
         ["guide/what-is-viso", "What is Viso?", "Viso 是什么"],
+        ["guide/comparison", "Comparison", "对比"],
         ["guide/installation", "Installation", "安装"],
         ["guide/first-app", "Your First App", "第一个应用"],
         ["guide/project-structure", "Project Structure", "项目结构"],
