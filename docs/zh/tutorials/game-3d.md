@@ -230,7 +230,7 @@ export enum Act {
         }
         // The stick's push, turned to the way the camera looks:
         // forward walks away from it.
-        let along = input.move_axes().relative_to(-yaw / 57.29578)
+        let along = input.move_axes().relative_to(yaw)
         let pace = if input.held(Act::Sprint) { RUN } else { WALK }
         frame.physics.walk(id, along.x * pace, -along.y * pace)
         if input.pressed(Act::Jump) && frame.world.on_floor(id) {
@@ -361,7 +361,7 @@ export system Isle implements Startup + FixedUpdate {
         }
         // The stick's push, turned to the way the camera looks:
         // forward walks away from it.
-        let along = input.move_axes().relative_to(-yaw / 57.29578)
+        let along = input.move_axes().relative_to(yaw)
         let pace = if input.held(Sprint) { RUN } else { WALK }
         frame.physics.walk(id, along.x * pace, -along.y * pace)
         if input.pressed(Jump) && frame.world.on_floor(id) {
@@ -609,7 +609,7 @@ export system Isle implements Startup + FixedUpdate + CollisionListener {
         }
         // The stick's push, turned to the way the camera looks:
         // forward walks away from it.
-        let along = input.move_axes().relative_to(-yaw / 57.29578)
+        let along = input.move_axes().relative_to(yaw)
         let pace = if input.held(Sprint) { RUN } else { WALK }
         frame.physics.walk(id, along.x * pace, -along.y * pace)
         if input.pressed(Jump) && frame.world.on_floor(id) {
@@ -974,7 +974,7 @@ export system Isle implements Startup + FixedUpdate + CollisionListener {
         }
         // The stick's push, turned to the way the camera looks:
         // forward walks away from it.
-        let along = input.move_axes().relative_to(-yaw / 57.29578)
+        let along = input.move_axes().relative_to(yaw)
         let pace = if input.held(Sprint) { RUN } else { WALK }
         frame.physics.walk(id, along.x * pace, -along.y * pace)
         if input.pressed(Jump) && frame.world.on_floor(id) {
@@ -1465,7 +1465,7 @@ export system Isle implements Startup + FixedUpdate + CollisionListener {
         }
         // The stick's push, turned to the way the camera looks:
         // forward walks away from it.
-        let along = input.move_axes().relative_to(-yaw / 57.29578)
+        let along = input.move_axes().relative_to(yaw)
         let pace = if input.held(Sprint) { RUN } else { WALK }
         frame.physics.walk(id, along.x * pace, -along.y * pace)
         if input.pressed(Jump) && frame.world.on_floor(id) {
@@ -2015,7 +2015,7 @@ export system Isle implements Startup + FixedUpdate + CollisionListener {
         }
         // The stick's push, turned to the way the camera looks:
         // forward walks away from it.
-        let along = input.move_axes().relative_to(-yaw / 57.29578)
+        let along = input.move_axes().relative_to(yaw)
         let pace = if input.held(Sprint) { RUN } else { WALK }
         frame.physics.walk(id, along.x * pace, -along.y * pace)
         let here = frame.world.position(id)

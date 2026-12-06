@@ -331,7 +331,7 @@ export system Arena implements Startup + FixedUpdate {
 | `x: F32` | 向右 |
 | `y: F32` | 向前 |
 | `length() -> F32` | 长度，`0` 到 `1` |
-| `relative_to(yaw: F64) -> MoveAxes` | 旋转 `yaw` **弧度**后的向量，用于相对相机的移动（`relative_to(-yaw_degrees / 57.29578)`） |
+| `relative_to(yaw: F64) -> MoveAxes` | 按偏航 `yaw` 度的相机转过后的向量，`yaw` 直接取 `CameraRig` 的偏航：向前即沿相机的视向 |
 
 ### `Cooldown`
 

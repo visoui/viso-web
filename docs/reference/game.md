@@ -331,7 +331,7 @@ A move vector, from `input.move_axes()`.
 | `x: F32` | Right |
 | `y: F32` | Forward |
 | `length() -> F32` | Its length, `0` to `1` |
-| `relative_to(yaw: F64) -> MoveAxes` | The vector rotated by `yaw` **radians**, for camera-relative movement (`relative_to(-yaw_degrees / 57.29578)`) |
+| `relative_to(yaw: F64) -> MoveAxes` | The vector turned to a camera at `yaw` degrees, a `CameraRig`'s yaw as it is: forward walks the way the camera looks |
 
 ### `Cooldown`
 
