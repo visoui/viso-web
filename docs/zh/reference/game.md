@@ -172,7 +172,7 @@ export system Arena implements Startup + FixedUpdate {
 | `channels() -> I64` | 声道数；实时代码里可作循环上限 |
 | `frames() -> I64` | 本块的帧数；可作循环上限 |
 | `sample_rate() -> F64` | 每秒帧数 |
-| `input(channel: I64, frame: I64) -> F32` | 一个输入样本 |
+| `input(channel: I64, frame: I64) -> F32` | 一个输入样本：app 接入的麦克风听到的声音，否则为静音（[游戏音频](/zh/guide/game-audio#microphone)） |
 | `write(channel: I64, frame: I64, sample: F32)` | 写一个输出样本。每块的输出开始时是静音 |
 | `send(event: AudioEvent) -> Bool` | 把 `event` 排给 `AudioListener` hook；队列（256 条）已满时为 `false` |
 

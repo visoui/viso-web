@@ -172,7 +172,7 @@ The context of `AudioProcess.audio_process`: one block of samples, read and writ
 | `channels() -> I64` | The channels; usable as a loop bound in realtime code |
 | `frames() -> I64` | The frames of this block; usable as a loop bound |
 | `sample_rate() -> F64` | Frames a second |
-| `input(channel: I64, frame: I64) -> F32` | An input sample |
+| `input(channel: I64, frame: I64) -> F32` | An input sample: what the microphone the app feeds in hears, else silence ([Game Audio](/guide/game-audio#microphone)) |
 | `write(channel: I64, frame: I64, sample: F32)` | Writes an output sample. The output starts silent each block |
 | `send(event: AudioEvent) -> Bool` | Queues `event` for the `AudioListener` hooks; `false` when the queue (256) is full |
 

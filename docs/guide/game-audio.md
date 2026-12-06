@@ -322,7 +322,7 @@ export system Hum implements AudioProcess {
 | `block.channels()` | the channels, `I64` |
 | `block.frames()` | the frames in this block, `I64` |
 | `block.sample_rate()` | frames a second, `F64` |
-| `block.input(channel, frame)` | the input sample, `F32` (silent when the game plays to an output device) |
+| `block.input(channel, frame)` | the input sample, `F32`: what the microphone hears, silent until the app feeds it ([below](#microphone)) |
 | `block.write(channel, frame, sample)` | sets the output sample, `F32`, nominally -1 to 1 |
 | `block.send(event)` | sends an event back to the game, `Bool` (below) |
 
@@ -434,6 +434,98 @@ export system Band implements FixedUpdate + FrameUpdate + AudioListener {
 A command's payload is copied across threads, so it holds numbers, `Bool`, `Char`, enums without payloads and records or tuples of those, at most 16 values flattened. An event is built on the audio thread and so has no payload at all. Each queue holds 256 messages; one sent to a full queue is dropped.
 
 `send_audio` is a presentation action, so a simulation hook such as `fixed_update` cannot call it. As above, keep what the game decides in a tick state and send it from `frame_update`, retrying while it returns `false`.
+
+### Hearing the microphone {#microphone}
+
+`block.input` is what the app's microphone hears. Capturing belongs to the [`viso-audio`](/ecosystem/extensions) plugin: open a capture stream when the app starts, and write each block it captures into the game's audio input. The package names why it records, which the system shows when it asks the player:
+
+```toml [Cargo.toml]
+[dependencies]
+viso = { version = "0.1.0" }
+viso-game-view = { version = "0.1.0" }
+viso-audio = { version = "0.1.0" }
+```
+
+```toml [Viso.toml]
+[package]
+name = "karaoke"
+
+[package.permissions]
+microphone = "Hears you sing along"
+```
+
+```rust [src/main.rs]
+use viso::prelude::*;
+
+struct Karaoke {
+    // Captures while the app runs; `None` when no microphone opened.
+    _mic: Option<viso_audio::Stream>,
+}
+
+impl Application for Karaoke {
+    fn new(_cx: &mut AppCx) -> Self {
+        let mut input = viso_game_view::audio_input().expect("the one writer");
+        let mic = viso_audio::capture(&viso_audio::Config::default(), move |c| {
+            input.write(c.samples, usize::from(c.channels), f64::from(c.sample_rate));
+        });
+        Karaoke { _mic: mic.ok() }
+    }
+
+    fn build(&mut self, cx: &mut BuildCx<'_>) {
+        viso::view!("app.vs")(cx);
+    }
+}
+
+fn main() {
+    viso::run::<Karaoke>();
+}
+```
+
+An audio hook then reads the input like any other sample. Here `Ear` sends an event for every loud block, and `Meter` counts them:
+
+```vs [src/app.vs]
+import viso::game::{AudioProcess, AudioBlock, AudioListener}
+
+@derive(AudioEvent)
+enum Heard {
+    loud
+}
+
+// Sends `loud` for each block in which the microphone passes half its range.
+export system Ear implements AudioProcess {
+    action audio_process(block: AudioBlock) {
+        let mut peak = 0.0f32
+        for f in 0..block.frames() {
+            let s = block.input(0, f)
+            if s > peak {
+                peak = s
+            }
+            if -s > peak {
+                peak = -s
+            }
+        }
+        if peak > 0.5f32 {
+            block.send(loud)
+        }
+    }
+}
+
+export system Meter implements AudioListener {
+    state loud_blocks = 0
+
+    action audio_event(event: Heard) {
+        loud_blocks += 1
+    }
+}
+
+export component App {
+    view {
+        GameViewport { width: fill; height: fill }
+    }
+}
+```
+
+The input carries the microphone's first two channels (a mono microphone fills both) at the output device's rate, whatever rate the microphone captures at. At most two blocks and one capture block wait in it, so it lags only a few milliseconds behind the voice. Where too little has arrived, and while nothing writes, it reads silence. One writer and one game hold the input at a time: `audio_input()` returns `None` while another writer is alive. A player who refuses the microphone leaves it silent.
 
 ## Haptics
 

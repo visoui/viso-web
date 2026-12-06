@@ -322,7 +322,7 @@ export system Hum implements AudioProcess {
 | `block.channels()` | 声道数，`I64` |
 | `block.frames()` | 本块的帧数，`I64` |
 | `block.sample_rate()` | 每秒帧数，`F64` |
-| `block.input(channel, frame)` | 输入采样，`F32`（游戏输出到播放设备时为静音） |
+| `block.input(channel, frame)` | 输入采样，`F32`：麦克风听到的声音，app 接入之前为静音（[见下文](#microphone)） |
 | `block.write(channel, frame, sample)` | 写入输出采样，`F32`，通常在 -1 到 1 之间 |
 | `block.send(event)` | 把事件发回游戏，`Bool`（见下文） |
 
@@ -434,6 +434,98 @@ export system Band implements FixedUpdate + FrameUpdate + AudioListener {
 命令的 Payload 会按值复制到另一个线程，所以只能包含数值、`Bool`、`Char`、无 Payload 的 Enum，以及由它们组成的 Record 或 Tuple，展平后最多 16 个值。事件在音频线程上构造，因此不能带任何 Payload。每条队列容纳 256 条消息，发往满队列的消息会被丢弃。
 
 `send_audio` 是 presentation action，所以 `fixed_update` 这样的模拟 Hook 不能调用它。像上面那样，把游戏的决定记在 Tick 的 state 里，再在 `frame_update` 中发送，返回 `false` 时下一帧重试。
+
+### 听麦克风 {#microphone}
+
+`block.input` 是 app 的麦克风听到的声音。采集由 [`viso-audio`](/zh/ecosystem/extensions) 插件负责：app 启动时打开一个采集流，把它采到的每一块写进游戏的音频输入。包里要写明录音的用途，系统向玩家请求权限时会显示它：
+
+```toml [Cargo.toml]
+[dependencies]
+viso = { version = "0.1.0" }
+viso-game-view = { version = "0.1.0" }
+viso-audio = { version = "0.1.0" }
+```
+
+```toml [Viso.toml]
+[package]
+name = "karaoke"
+
+[package.permissions]
+microphone = "Hears you sing along"
+```
+
+```rust [src/main.rs]
+use viso::prelude::*;
+
+struct Karaoke {
+    // Captures while the app runs; `None` when no microphone opened.
+    _mic: Option<viso_audio::Stream>,
+}
+
+impl Application for Karaoke {
+    fn new(_cx: &mut AppCx) -> Self {
+        let mut input = viso_game_view::audio_input().expect("the one writer");
+        let mic = viso_audio::capture(&viso_audio::Config::default(), move |c| {
+            input.write(c.samples, usize::from(c.channels), f64::from(c.sample_rate));
+        });
+        Karaoke { _mic: mic.ok() }
+    }
+
+    fn build(&mut self, cx: &mut BuildCx<'_>) {
+        viso::view!("app.vs")(cx);
+    }
+}
+
+fn main() {
+    viso::run::<Karaoke>();
+}
+```
+
+之后音频 hook 读输入就和读其他采样一样。下面的 `Ear` 每遇到一块响声就发一个事件，`Meter` 数这些事件：
+
+```vs [src/app.vs]
+import viso::game::{AudioProcess, AudioBlock, AudioListener}
+
+@derive(AudioEvent)
+enum Heard {
+    loud
+}
+
+// Sends `loud` for each block in which the microphone passes half its range.
+export system Ear implements AudioProcess {
+    action audio_process(block: AudioBlock) {
+        let mut peak = 0.0f32
+        for f in 0..block.frames() {
+            let s = block.input(0, f)
+            if s > peak {
+                peak = s
+            }
+            if -s > peak {
+                peak = -s
+            }
+        }
+        if peak > 0.5f32 {
+            block.send(loud)
+        }
+    }
+}
+
+export system Meter implements AudioListener {
+    state loud_blocks = 0
+
+    action audio_event(event: Heard) {
+        loud_blocks += 1
+    }
+}
+
+export component App {
+    view {
+        GameViewport { width: fill; height: fill }
+    }
+}
+```
+
+输入带麦克风的前两个声道（单声道麦克风两个声道都填上），采样率是输出设备的，与麦克风采集用的采样率无关。输入里最多积压两块外加一次采集的量，所以只比人声晚几毫秒。来的数据不够时，以及没有人写入时，读到的是静音。同一时间只有一个写端、一个游戏持有输入：另一个写端还在时，`audio_input()` 返回 `None`。玩家拒绝麦克风权限时，输入保持静音。
 
 ## 触感
 
