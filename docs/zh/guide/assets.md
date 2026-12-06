@@ -56,7 +56,7 @@ Svg(asset("icons/star.svg"))
 Image(asset("photos/landscape.png")) {
     width: fill
     height: 240dp
-    fit: ImageFit::cover
+    fit: cover
     corner_radius: 16dp
     semantics.label: "A landscape at dusk"
 }
@@ -100,7 +100,7 @@ Image(asset("photos/day.png")) {
 Svg(asset("icons/close.svg")) {
     width: 20dp
     height: 20dp
-    tint: Option::Some(theme.colors.foreground)
+    tint: theme.colors.foreground
 }
 ```
 
@@ -156,12 +156,12 @@ component Tool {
         Stack {
             width: 36dp
             height: 36dp
-            content_align: Alignment2D::center
+            content_align: center
             focusable: true
-            semantics.role: Role::button
+            semantics.role: button
             semantics.label: label
             on click { emit pressed() }
-            Svg(icon) { width: 20dp; height: 20dp; tint: Option::Some(theme.colors.foreground) }
+            Svg(icon) { width: 20dp; height: 20dp; tint: theme.colors.foreground }
         }
     }
 }
@@ -182,8 +182,8 @@ Stack {
     width: 320dp
     height: 160dp
     corner_radius: 12dp
-    background: Fill::image { asset: asset("photos/night.jpg"), fit: ImageFit::cover }
-    content_align: Alignment2D::bottom_start
+    background: image { asset: asset("photos/night.jpg"), fit: cover }
+    content_align: bottom_start
     Text("Tonight") { color: #ffffff; margin: 12dp }
 }
 
@@ -191,8 +191,8 @@ Stack {
     width: fill
     height: 120dp
     background: [
-        Fill::color(#1098ad),
-        Fill::image { asset: asset("photos/checker.png"), fit: ImageFit::tile, opacity: 0.25 },
+        #1098ad,
+        image { asset: asset("photos/checker.png"), fit: tile, opacity: 0.25 },
     ]
 }
 ```

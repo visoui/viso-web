@@ -9,7 +9,7 @@ links, and how to package fonts so text looks the same on every platform.
 ```vs
 Text("Hello")
 Text("{count} unread") { color: theme.colors.muted }
-Text(tr("inbox.title")) { font_size: 22sp; font_weight: FontWeight::bold }
+Text(tr("inbox.title")) { font_size: 22sp; font_weight: bold }
 ```
 
 The primary argument is a `String`. Use interpolation for values, and `tr` for text the
@@ -41,8 +41,8 @@ selection, so never reverse strings or insert direction marks yourself.
 ## Sizes
 
 ```vs
-Text("Display") { font_size: 40sp; font_weight: FontWeight::bold }
-Text("Title") { font_size: 20sp; font_weight: FontWeight::semibold }
+Text("Display") { font_size: 40sp; font_weight: bold }
+Text("Title") { font_size: 20sp; font_weight: semibold }
 Text("Body") { font_size: 15sp }
 Text("Caption") { font_size: theme.typography.caption_size; color: theme.colors.muted }
 ```
@@ -57,10 +57,10 @@ Text("Caption") { font_size: theme.typography.caption_size; color: theme.colors.
 ## Weights, styles and families
 
 ```vs
-Text("Light") { font_weight: FontWeight::light }
-Text("Bold italic") { font_weight: FontWeight::bold; font_style: FontStyle::italic }
-Text("let x = 42;") { font_family: FontFamily::monospace }
-Text("Brand headline") { font_family: FontFamily::named("Inter") }
+Text("Light") { font_weight: light }
+Text("Bold italic") { font_weight: bold; font_style: italic }
+Text("let x = 42;") { font_family: monospace }
+Text("Brand headline") { font_family: named("Inter") }
 ```
 
 | `FontWeight` | `thin` 100 · `light` 300 · `regular` 400 · `medium` 500 · `semibold` 600 · `bold` 700 · `heavy` 900 |
@@ -90,18 +90,18 @@ Limit the lines and end with an ellipsis:
 Text(post.body) {
     width: fill
     soft_wrap: true
-    max_lines: Option::Some(3)
-    overflow: TextOverflow::ellipsis
+    max_lines: 3
+    overflow: ellipsis
 }
 ```
 
 | You want | Write |
 | --- | --- |
 | One line, cut off | (default) |
-| One line, with … | `overflow: TextOverflow::ellipsis` |
+| One line, with … | `overflow: ellipsis` |
 | A paragraph | `width: fill; soft_wrap: true` |
-| At most N lines, with … | add `max_lines: Option::Some(N); overflow: TextOverflow::ellipsis` |
-| Centered lines | `align: TextAlign::center` |
+| At most N lines, with … | add `max_lines: N; overflow: ellipsis` |
+| Centered lines | `align: center` |
 
 `align` takes `start`, `center` or `end`, which flip in right-to-left text.
 
@@ -116,15 +116,15 @@ Text {
     font_size: 16sp
     soft_wrap: true
     spans: [
-        Span { text: "Viso draws " },
-        Span { text: "bold", font_weight: Option::Some(FontWeight::bold) },
-        Span { text: ", " },
-        Span { text: "colored", color: Option::Some(#7048e8) },
-        Span { text: " and " },
-        Span { text: "highlighted", background: Option::Some(#ffe066) },
-        Span { text: " runs; E = mc" },
-        Span { text: "2", font_size: Option::Some(70%), raise: Option::Some(0.5em) },
-        Span { text: "." },
+        { text: "Viso draws " },
+        { text: "bold", font_weight: bold },
+        { text: ", " },
+        { text: "colored", color: #7048e8 },
+        { text: " and " },
+        { text: "highlighted", background: #ffe066 },
+        { text: " runs; E = mc" },
+        { text: "2", font_size: 70%, raise: 0.5em },
+        { text: "." },
     ]
 }
 ```
@@ -142,7 +142,7 @@ Spans are values: build them in a `computed` or with `if` inside the list, and o
 paragraph reshapes when state changes:
 
 ```vs
-Span { text: "{unread} unread", font_weight: Option::Some(FontWeight::bold), color: Option::Some(if urgent { theme.colors.error } else { theme.colors.primary }) }
+Span { text: "{unread} unread", font_weight: bold, color: if urgent { theme.colors.error } else { theme.colors.primary } }
 ```
 
 ### Links
@@ -156,9 +156,9 @@ Text {
     soft_wrap: true
     on link(e) { opened = e.url; e.prevent_default() }
     spans: [
-        Span { text: "Read the " },
-        Span { text: "layout guide", link: Option::Some("myapp://layout"), color: Option::Some(theme.colors.primary), underline: true },
-        Span { text: "." },
+        { text: "Read the " },
+        { text: "layout guide", link: "myapp://layout", color: theme.colors.primary, underline: true },
+        { text: "." },
     ]
 }
 ```
@@ -175,8 +175,8 @@ editable text, use `TextInput`.
 ### Text shadows
 
 ```vs
-Text("Lifted") { font_size: 30sp; text_shadow: TextShadow { y: 3dp, blur: 6dp, color: #00000059 } }
-Text("Engraved") { font_size: 30sp; color: #9aa1ac; text_shadow: TextShadow { x: 1dp, y: 1dp, blur: 1dp, color: #00000080, inset: true } }
+Text("Lifted") { font_size: 30sp; text_shadow: { y: 3dp, blur: 6dp, color: #00000059 } }
+Text("Engraved") { font_size: 30sp; color: #9aa1ac; text_shadow: { x: 1dp, y: 1dp, blur: 1dp, color: #00000080, inset: true } }
 ```
 
 ### Text outlines
@@ -186,8 +186,8 @@ a map, a photo or a playing video. `width` is how far it reaches past the glyphs
 (`1dp` by default). Its rim is antialiased, and emoji are outlined round their silhouette.
 
 ```vs
-Text("Shibuya") { font_size: 13sp; color: #2b2b2b; text_outline: TextOutline { width: 1.5dp, color: #ffffff } }
-Text("Nice shot 🎉") { font_size: 20sp; color: #ffffff; text_outline: TextOutline { color: #000000 } }
+Text("Shibuya") { font_size: 13sp; color: #2b2b2b; text_outline: { width: 1.5dp, color: #ffffff } }
+Text("Nice shot 🎉") { font_size: 20sp; color: #ffffff; text_outline: { color: #000000 } }
 ```
 
 An outline is one more glyph run under the text, its glyphs cached like the text's own, so

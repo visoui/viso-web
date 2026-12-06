@@ -40,7 +40,7 @@ export component Account {
 }
 ```
 
-The tabs are one Tab stop; the arrow keys move between them. For a phone-style bottom bar, any row works: the vcall example builds its own with a `Row` of items marked `semantics.role: Role::tab` inside a `Role::tab_list`, and an enum state for the current section.
+The tabs are one Tab stop; the arrow keys move between them. For a phone-style bottom bar, any row works: the vcall example builds its own with a `Row` of items marked `semantics.role: tab` inside a `Role::tab_list`, and an enum state for the current section.
 
 ## Stacks of pages
 
@@ -58,13 +58,13 @@ export component Mail {
             Column {
                 padding: 16dp
                 gap: 10dp
-                Text("Inbox") { font_size: 18sp; font_weight: FontWeight::bold }
+                Text("Inbox") { font_size: 18sp; font_weight: bold }
                 Button("Open the first") { on click { step = 1 } }
             }
             Column {
                 padding: 16dp
                 gap: 10dp
-                Text("Lunch on Friday?") { font_size: 18sp; font_weight: FontWeight::bold }
+                Text("Lunch on Friday?") { font_size: 18sp; font_weight: bold }
                 Button("Back") { on click { step = 0 } }
             }
         }
@@ -282,9 +282,9 @@ Modal {
         padding: 22dp
         corner_radius: 16dp
         background: theme.colors.surface
-        semantics.role: Role::dialog
+        semantics.role: dialog
         semantics.label: "Delete the album?"
-        Text("Delete the album?") { font_size: 18sp; font_weight: FontWeight::bold }
+        Text("Delete the album?") { font_size: 18sp; font_weight: bold }
         Row {
             gap: 8dp
             Button("Cancel") { on click { confirm = false } }
@@ -302,22 +302,22 @@ Sheet {
         height: fill
         padding: 20dp
         background: theme.colors.surface
-        semantics.role: Role::dialog
+        semantics.role: dialog
         semantics.label: "Share"
-        Text("Share") { font_size: 18sp; font_weight: FontWeight::bold }
+        Text("Share") { font_size: 18sp; font_weight: bold }
         Button("Close") { on click { sheet = false } }
     }
 }
 ```
 
-A `Sheet` slides up to one of its `detents` by default; `edge: SheetEdge::trailing` makes a side panel and `edge: SheetEdge::top` a banner. Write overlays outside any `Scroll`. See [Widgets](/reference/widgets).
+A `Sheet` slides up to one of its `detents` by default; `edge: trailing` makes a side panel and `edge: top` a banner. Write overlays outside any `Scroll`. See [Widgets](/reference/widgets).
 
 ## Adapting to the window
 
 Navigation often changes shape with the window: a list beside its detail on a wide window, a stack on a phone. Read `env.size_class` and choose:
 
 ```vs
-computed wide: Bool = env.size_class == SizeClass::Expanded
+computed wide: Bool = env.size_class == Expanded
 
 view {
     if wide {

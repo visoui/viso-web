@@ -26,7 +26,7 @@
 | `center`、`fill`、`semibold` | 某个 enum | `Align::center`、`Sizing::fill {}`、`FontWeight::semibold` |
 | `fill { weight: 2.0 }`、`superellipse(3.0)` | 某个 enum | `Sizing::fill { weight: 2.0 }`、`CornerShape::superellipse(3.0)` |
 
-Variant 简写只在期望类型已知时生效。如果同名的 state、input 或函数也在作用域里，编译器会报歧义。这些提升不适用于函数实参和 `let`。
+这些提升只用于属性绑定和 record 字段。省略类型名写 variant、record 或函数，在期望类型已知的地方都可以，包括实参和带类型的 `let`（见[表达式](/zh/reference/dsl/expressions#省略类型名)）。如果同名的 state、input 或函数也在作用域里，编译器会报歧义。
 
 ## 公共属性
 
@@ -40,8 +40,8 @@ Variant 简写只在期望类型已知时生效。如果同名的 state、input 
 | `height` | `Sizing` | 依 widget 而定 | |
 | `min_width` | `MixedLength` | `0dp` | |
 | `min_height` | `MixedLength` | `0dp` | |
-| `max_width` | `Option<MixedLength>` | `Option::None` | `None` 表示不设上限 |
-| `max_height` | `Option<MixedLength>` | `Option::None` | |
+| `max_width` | `Option<MixedLength>` | `None` | `None` 表示不设上限 |
+| `max_height` | `Option<MixedLength>` | `None` | |
 | `padding` | `EdgeInsets` | `EdgeInsets::zero()` | 只用于容器、`Button` 和 `TextInput`；写在其他节点上会编译报错 |
 | `margin` | `EdgeInsets` | `EdgeInsets::zero()` | 可以为负，不会折叠 |
 | `corner_radius` | `CornerRadius` | `0dp` | 各角的半径：一个长度即四角相同；`CornerRadius { top_start, top_end, bottom_end, bottom_start }` 或 `CornerRadius::top`/`bottom`/`start`/`end`，起止随布局方向；`%` 相对盒子的短边 |
@@ -49,9 +49,9 @@ Variant 简写只在期望类型已知时生效。如果同名的 state、input 
 | `concentric` | `Bool` | `false` | 让每个角与外层最近一个带圆角的盒子的对应角保持等距；自身的 `corner_radius` 是下限 |
 | `adaptive_ink` | `Bool` | `false` | 节点及其子树用一种墨色绘制：背后暗时为白，亮时为黑，按背后的内容选出 |
 | `background` | `List<Fill>` | `[]` | 多层填充，从下往上画 |
-| `border` | `Option<Border>` | `Option::None` | 画在盒内，不占布局空间 |
+| `border` | `Option<Border>` | `None` | 画在盒内，不占布局空间 |
 | `shadow` | `List<Shadow>` | `[]` | 外阴影或 `inset` 内阴影；`theme.elevation.*` 就是 shadow |
-| `backdrop` | `Option<Backdrop>` | `Option::None` | 把盒子变成玻璃：模糊、提饱和并着色其背后的内容 |
+| `backdrop` | `Option<Backdrop>` | `None` | 把盒子变成玻璃：模糊、提饱和并着色其背后的内容 |
 | `ripple` | `Bool` | 随平台 | 按下时的墨迹；Android 上 `Button`、`Chip` 默认开启 |
 | `glass_merge` | `Dp` | `0dp` | 子节点中相同的玻璃相距小于该值时融成一个表面 |
 | `styles` | `List<StyleRef<T>>` | `[]` | 要应用的 style，如 `styles: [Filled]` |
@@ -94,7 +94,7 @@ export enum Fill {
     color(Color)
     linear { angle: Angle = 180deg; colors: List<Color>; stops: List<F32> = []; inset: EdgeInsets = 0dp }
     radial { x: F32 = 0.5; y: F32 = 0.5; colors: List<Color>; stops: List<F32> = []; inset: EdgeInsets = 0dp }
-    image { asset: ImageAsset; fit: ImageFit = ImageFit::cover; opacity: F32 = 1.0; inset: EdgeInsets = 0dp }
+    image { asset: ImageAsset; fit: ImageFit = cover; opacity: F32 = 1.0; inset: EdgeInsets = 0dp }
 }
 ```
 `EdgeInsets` 另有构造函数 `EdgeInsets::zero()`、`EdgeInsets::all(v)` 和 `EdgeInsets::axes(inline: a, block: b)`。`CornerRadius` 有 `CornerRadius::all(v)`，以及圆一条边上两个角的 `top(v)`、`bottom(v)`、`start(v)` 和 `end(v)`。`Backdrop` 的字段有 `blur`（`30dp`）、`saturation`（`1.8`）、`tint`（`#ffffff40`）、`noise`、`luminosity`、`refraction`、`bevel`（`20dp`）、`dispersion`、`highlight`、`light`（`315deg`）、`adaptive`、`fallback` 和 `interactive`。预设有 `Backdrop::regular()` 和 `Backdrop::clear()`。
@@ -114,7 +114,7 @@ export enum Fill {
 | `clip` | `Bool` | `false` | 把子树的绘制与命中裁到带圆角的盒子内 |
 | `visible` | `Bool` | `true` | `false` 时保留布局空间，但不绘制、不命中，也不进无障碍树；要连空间一起去掉就用 `if` |
 | `sticky` | `Bool` | `false` | 停在最近滚动视口的起始边，直到被父节点推走 |
-| `hero` | `Option<String>` | `Option::None` | 共享元素标签，在 `NavigationStack` 换页时飞过去 |
+| `hero` | `Option<String>` | `None` | 共享元素标签，在 `NavigationStack` 换页时飞过去 |
 | `paint` | `Shader` | — | 先把节点及其子树画到离屏，再经由一个采样这份结果的 brush shader 画出来；值是该 shader 的参数。不可样式化。见 [Shader](/zh/guide/shaders#paint) |
 
 ### 焦点、指针与拖放
@@ -127,8 +127,8 @@ export enum Fill {
 | `access_key` | `String` | 无 | Alt 加该键激活节点；Apple 系统上不生效 |
 | `enabled` | `Bool` | `true` | `false` 时子树不响应任何输入，并开启 `disabled` 选择器 |
 | `cursor` | `Cursor` | 继承 | `pointer`、`text`、`grab`、`not_allowed`、`resize_ew` 等 |
-| `drag_axis` | `Option<Axis>` | `Option::None` | 只沿一个轴拖动，另一个轴照常滚动 |
-| `drag` | `Option<String>` | `Option::None` | 让节点成为拖放源，携带这段文本 |
+| `drag_axis` | `Option<Axis>` | `None` | 只沿一个轴拖动，另一个轴照常滚动 |
+| `drag` | `Option<String>` | `None` | 让节点成为拖放源，携带这段文本 |
 | `drag_kind` | `String` | `"text"` | `"text"`、`"uri"`、`"files"`（每行一个路径），或应用自己命名的种类 |
 | `drop_accepts` | `List<String>` | `[]` | 让节点成为放置目标，接收列出的种类 |
 | `drop_operation` | `DropOperation` | `DropOperation::move` | `move`、`copy` 或 `link` |
@@ -141,11 +141,11 @@ export enum Fill {
 | --- | --- | --- | --- |
 | `semantics.role` | `Role` | widget 的默认角色 | 必须是常量 `Role::…` |
 | `semantics.label` | `Option<String>` | 由内容推导 | 可本地化；即可访问名称 |
-| `semantics.hint` | `Option<String>` | `Option::None` | 可本地化 |
+| `semantics.hint` | `Option<String>` | `None` | 可本地化 |
 | `semantics.value` | `Option<String>` | 由 widget 给出 | 用于自定义控件；标准 widget 会自动报告自己的值 |
 | `semantics.live` | `LiveRegion` | `LiveRegion::off` | `polite` 或 `assertive`；必须是常量 |
 | `semantics.hidden` | `Bool` | `false` | 把子树移出无障碍树，但照常绘制 |
-| `semantics.heading_level` | `Option<U8>` | `Option::None` | 配合 `Role::heading` 使用 |
+| `semantics.heading_level` | `Option<U8>` | `None` | 配合 `Role::heading` 使用 |
 | `semantics.merge` | `Bool` | `false` | 把整个子树读作一项；必须是常量 |
 
 默认角色如下。`Button` 是 `button`。`Toggle` 和 `CheckBox` 是 `check_box`。`Chip` 有 `selected` 时是 `check_box`，否则是 `button`。`Slider` 和 `Knob` 是 `slider`。`TextInput` 是 `text_field`。`NumberField` 和 `Stepper` 是 `spin_button`。`Tabs` 是 `tab_list`，每个页签是 `tab`。`RadioGroup` 和 `SegmentedControl` 的每一项是 `radio`。`Text`、`LinkLabel` 和 `Badge` 是 `label`。`Avatar` 是 `image`。`Modal` 和 `Sheet` 是 `dialog`。`Toast` 是 `status`。三个进度 widget 是 `progress_indicator`。`NavigationStack` 是 `navigation`。`VirtualList` 是 `list`。其他容器是 `group`。`Image`、`Svg`、`Video` 和 `CameraView` 有 `semantics.label` 时读作 `image`；没有时算装饰，读屏不会念。
@@ -169,8 +169,8 @@ Stack {
     height: 120dp
     corner_radius: if lit { 60dp } else { 12dp }
     background: if lit { #f08c00 } else { #3b6cf0 }
-    transition.background: Transition { duration: 400ms }
-    transition.corner_radius: Transition { duration: 400ms, easing: Easing::out_back }
+    transition.background: { duration: 400ms }
+    transition.corner_radius: { duration: 400ms, easing: out_back }
 }
 ```
 
@@ -317,7 +317,7 @@ Wrap {
 
 ### Grid
 
-轨道网格。默认 `fill` × `fill`，想让网格高度随行而定，就写 `height: Sizing::fit`。
+轨道网格。默认 `fill` × `fill`，想让网格高度随行而定，就写 `height: fit`。
 
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
@@ -328,7 +328,7 @@ Wrap {
 | `row_gap` | `MixedLength` | `0dp` | |
 | `align_items` | `GridAlign` | `GridAlign::stretch` | `stretch`、`start`、`center` 或 `end` |
 | `areas` | `List<String>` | `[]` | 每个字符串是一行，名字用空白分隔，`.` 表示空单元格；必须是常量 |
-| `adaptive_columns` | `Option<AdaptiveColumns>` | `Option::None` | 放得下几列就排几列，每列至少 `min` 宽；会覆盖 `columns` |
+| `adaptive_columns` | `Option<AdaptiveColumns>` | `None` | 放得下几列就排几列，每列至少 `min` 宽；会覆盖 `columns` |
 
 **子节点：**任意个。行列号从 0 开始；没有指定位置的子节点按行优先依次填进空位。
 
@@ -336,18 +336,18 @@ Wrap {
 
 | 子节点属性 | 类型 | 默认值 |
 | --- | --- | --- |
-| `grid.column` | `Option<U16>` | `Option::None` |
-| `grid.row` | `Option<U16>` | `Option::None` |
+| `grid.column` | `Option<U16>` | `None` |
+| `grid.row` | `Option<U16>` | `None` |
 | `grid.column_span` | `U16` | `1` |
 | `grid.row_span` | `U16` | `1` |
-| `grid.area` | `Option<String>` | `Option::None`：`areas` 中的一个名字，编译期解析 |
+| `grid.area` | `Option<String>` | `None`：`areas` 中的一个名字，编译期解析 |
 
 ```vs
 Grid {
     width: fill
-    height: Sizing::fit
-    columns: [Track::fixed(120dp), Track::fr(1.0), Track::fr(2.0)]
-    auto_rows: Track::fixed(52dp)
+    height: fit
+    columns: [fixed(120dp), fr(1.0), fr(2.0)]
+    auto_rows: fixed(52dp)
     column_gap: 8dp
     row_gap: 8dp
     Text("120dp")
@@ -369,7 +369,7 @@ Grid {
 
 | 子节点属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `stack.align` | `Option<Alignment2D>` | `Option::None` | 单独覆盖这个子节点的 `content_align` |
+| `stack.align` | `Option<Alignment2D>` | `None` | 单独覆盖这个子节点的 `content_align` |
 | `stack.layer` | `I32` | `0` | 绘制顺序，从低到高；阅读顺序和焦点顺序仍按源码 |
 
 `Island`、`DragPreview`、`ReorderHandle`、`NavigationStack`、`Modal`、`Sheet` 和 `Toast` 的子节点同样可以写 `stack.*`。
@@ -377,7 +377,7 @@ Grid {
 ```vs
 Stack {
     Avatar { name: "Alan Turing"; width: 56dp; height: 56dp }
-    Badge { count: Option::Some(7); stack.align: Option::Some(Alignment2D::top_end) }
+    Badge { count: 7; stack.align: top_end }
 }
 ```
 
@@ -389,8 +389,8 @@ Stack {
 
 | 子节点属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `absolute.top`、`absolute.bottom` | `Option<MixedLength>` | `Option::None` | `%` 相对内容盒高度 |
-| `absolute.start`、`absolute.end` | `Option<MixedLength>` | `Option::None` | `%` 相对内容盒宽度；两边随布局方向变化 |
+| `absolute.top`、`absolute.bottom` | `Option<MixedLength>` | `None` | `%` 相对内容盒高度 |
+| `absolute.start`、`absolute.end` | `Option<MixedLength>` | `None` | `%` 相对内容盒宽度；两边随布局方向变化 |
 
 `fit` 的子节点如果在某个轴上两端都给了距离，就在两端之间拉伸；两端都没给的，贴着顶部起点放。每帧都在动的东西用 `translate`，别逐帧改这些距离。
 
@@ -398,8 +398,8 @@ Stack {
 Absolute {
     width: fill
     height: 180dp
-    Text("top start") { absolute.top: Option::Some(12dp); absolute.start: Option::Some(12dp) }
-    Text("bottom, 30% in") { absolute.bottom: Option::Some(12dp); absolute.start: Option::Some(30%) }
+    Text("top start") { absolute.top: 12dp; absolute.start: 12dp }
+    Text("bottom, 30% in") { absolute.bottom: 12dp; absolute.start: 30% }
 }
 ```
 
@@ -409,8 +409,8 @@ Absolute {
 
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `basis` | `Option<MixedLength>` | `Option::None` | 按这个常量 `dp` 宽度分类，而不是按传进来的宽度 |
-| `layout_direction` | `Option<LayoutDirection>` | `Option::None` | 为子树设 `ltr` 或 `rtl`；`None` 沿用父级方向 |
+| `basis` | `Option<MixedLength>` | `None` | 按这个常量 `dp` 宽度分类，而不是按传进来的宽度 |
+| `layout_direction` | `Option<LayoutDirection>` | `None` | 为子树设 `ltr` 或 `rtl`；`None` 沿用父级方向 |
 
 **子节点：**任意个。宽度变了但 size class 没变时，子树不会重建。
 
@@ -418,7 +418,7 @@ Absolute {
 AdaptiveScope {
     width: fill
     gap: 10dp
-    layout_direction: if rtl { Option::Some(LayoutDirection::rtl) } else { Option::None }
+    layout_direction: if rtl { Some(LayoutDirection::rtl) } else { None }
     Row { width: fill; Text("Start"); Text("End") }
 }
 ```
@@ -452,8 +452,8 @@ BlurView {
     width: 220dp
     padding: 16dp
     corner_radius: 22dp
-    backdrop: Backdrop { blur: 24dp, tint: #ffffff50 }
-    Text("Frosted") { font_weight: FontWeight::bold; color: #ffffff }
+    backdrop: { blur: 24dp, tint: #ffffff50 }
+    Text("Frosted") { font_weight: bold; color: #ffffff }
 }
 ```
 
@@ -464,7 +464,7 @@ BlurView {
 ```vs
 view {
     Fragment {
-        Text(tr(day_key(day))) { font_weight: FontWeight::medium }
+        Text(tr(day_key(day))) { font_weight: medium }
         for c in planned_courses() key c {
             MealCell { course: c }
         }
@@ -569,7 +569,7 @@ node list: VirtualList {
     for i in all key i {
         Row {
             width: fill
-            padding: EdgeInsets { start: 16dp, end: 16dp, top: 8dp, bottom: 8dp }
+            padding: { start: 16dp, end: 16dp, top: 8dp, bottom: 8dp }
             Text(row_name(i))
         }
     }
@@ -587,9 +587,9 @@ node list: VirtualList {
 ```vs
 Row {
     focusable: true
-    semantics.role: Role::button
+    semantics.role: button
     semantics.label: name
-    drag: Option::Some(name)
+    drag: name
     drag_kind: "fruit"
     Text(name)
     DragPreview {
@@ -624,7 +624,7 @@ SwipeRow {
     on full_swiped { mails.retain(|m| m != mail) }
     Row { width: fill; padding: 12dp; Text(mail.subject) }
     SwipeActions {
-        edge: SwipeEdge::trailing
+        edge: trailing
         Button("Archive") { width: 86dp; height: fill; background: #3b6cf0; color: #ffffff }
     }
 }
@@ -639,7 +639,7 @@ SwipeRow {
 | `min_scale` | `F32` | `1.0` | |
 | `max_scale` | `F32` | `4.0` | |
 | `pan_margin` | `MixedLength` | `0dp` | 允许内容越过边界的距离 |
-| `double_tap` | `Option<F32>` | `2.5` | 双击时缩放到的倍数；`Option::None` 关闭双击 |
+| `double_tap` | `Option<F32>` | `2.5` | 双击时缩放到的倍数；`None` 关闭双击 |
 
 **事件：**`zoom_changed(ZoomChanged { scale, pan })`。**子节点：**至多一个。具名的查看器可以调用 `zoom_to(scale, smooth)` 和 `zoom_by(factor, smooth)`。
 
@@ -668,9 +668,9 @@ InteractiveViewer {
 | `line_height` | `Option<MixedLength>` | 字体度量 | |
 | `color` | `Color` | `theme.colors.foreground` | |
 | `text_shadow` | `List<TextShadow>` | `[]` | `TextShadow { x, y: 1dp, blur: 2dp, color, inset }` |
-| `text_outline` | `Option<TextOutline>` | `Option::None` | `TextOutline { width: 1dp, color }`，画在字形下面 |
+| `text_outline` | `Option<TextOutline>` | `None` | `TextOutline { width: 1dp, color }`，画在字形下面 |
 | `soft_wrap` | `Bool` | `false` | 按盒子宽度换行 |
-| `max_lines` | `Option<U32>` | `Option::None` | |
+| `max_lines` | `Option<U32>` | `None` | |
 | `overflow` | `TextOverflow` | `TextOverflow::clip` | `ellipsis` 需要设了 `max_lines` 或不换行 |
 | `align` | `TextAlign` | `TextAlign::start` | `start`、`center` 或 `end` |
 | `selectable` | `Bool` | `false` | 让 `Text` 可以被选中和复制 |
@@ -696,9 +696,9 @@ Text {
     soft_wrap: true
     on link(e) { opened = e.url; e.prevent_default() }
     spans: [
-        Span { text: "Read the " },
-        Span { text: "layout guide", link: Option::Some("app://layout"), underline: true },
-        Span { text: ".", font_weight: Option::Some(FontWeight::bold) },
+        { text: "Read the " },
+        { text: "layout guide", link: "app://layout", underline: true },
+        { text: ".", font_weight: bold },
     ]
 }
 ```
@@ -750,7 +750,7 @@ Button("Save") {
 | `secure` | `Bool` | `false` | 密码输入：显示圆点，不能复制，没有撤销历史 |
 | `multiline` | `Bool` | `false` | 文字会换行，Enter 插入换行符 |
 | `input` | `InputKind` | `InputKind::text` | `text`、`digits`、`integer`、`decimal`、`phone`、`email`、`url`、`search`；决定软键盘，并过滤输入的内容 |
-| `max_length` | `Option<U32>` | `Option::None` | 按字符计数 |
+| `max_length` | `Option<U32>` | `None` | 按字符计数 |
 | `invalid` | `Bool` | `false` | 在无障碍层面标为无效，并开启 `when invalid` |
 
 **事件：**`changed(TextChanged { value })`；`submitted` 在按 Enter 时触发，`multiline` 时是加速键加 Enter。**子节点：**无。
@@ -774,17 +774,17 @@ TextInput {
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `value` | `F64` | `0.0` | **双向** |
-| `min`、`max` | `Option<F64>` | `Option::None` | |
+| `min`、`max` | `Option<F64>` | `None` | |
 | `step` | `F64` | `1.0` | |
-| `precision` | `Option<U8>` | `Option::None` | 显示的小数位数；没给时取 `step` 的小数位数 |
+| `precision` | `Option<U8>` | `None` | 显示的小数位数；没给时取 `step` 的小数位数 |
 
 **事件：**`changed(NumberChanged { value })`。**子节点：**无。
 
 ```vs
 NumberField {
     width: 140dp
-    min: Option::Some(0.0)
-    max: Option::Some(10.0)
+    min: 0.0
+    max: 10.0
     step: 0.1
     semantics.label: "Width"
     bind value <=> width
@@ -850,7 +850,7 @@ Chip {
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `value` | `F64` | `0.0` | **双向** |
-| `min`、`max` | `Option<F64>` | `Option::None` | |
+| `min`、`max` | `Option<F64>` | `None` | |
 | `step` | `F64` | `1.0` | |
 | `wrap` | `Bool` | `false` | 越过一端时绕到另一端；需要两端都有界 |
 | `tint` | `Option<Color>` | 文字色 | 可样式化 |
@@ -860,8 +860,8 @@ Chip {
 
 ```vs
 Stepper {
-    min: Option::Some(1.0)
-    max: Option::Some(8.0)
+    min: 1.0
+    max: 8.0
     label: "Guests"
     bind value <=> guests
 }
@@ -875,11 +875,11 @@ Stepper {
 | --- | --- | --- | --- |
 | `value` | `F32` | `0.0` | **双向** |
 | `min`、`max` | `F32` | `0.0`、`1.0` | |
-| `step` | `Option<F32>` | `Option::None` | 把值吸附到网格上 |
-| `origin` | `Option<F32>` | `Option::None` | 填充的起点；双击回到这里 |
+| `step` | `Option<F32>` | `None` | 把值吸附到网格上 |
+| `origin` | `Option<F32>` | `None` | 填充的起点；双击回到这里 |
 | `marks` | `Bool` | `false` | 每一步画一个刻度 |
 | `axis` | `Axis` | `Axis::row` | `column` 时竖立，向上增长 |
-| `tint` | `Option<Color>` | `Option::None` | 可样式化；填充色 |
+| `tint` | `Option<Color>` | `None` | 可样式化；填充色 |
 
 **事件：**`changed(SliderChanged { value })`。**子节点：**无。
 
@@ -888,7 +888,7 @@ Slider {
     width: fill
     min: 1.0
     max: 5.0
-    step: Option::Some(1.0)
+    step: 1.0
     marks: true
     semantics.label: "Rating"
     bind value <=> rating
@@ -1028,7 +1028,7 @@ SegmentedControl {
 | `source` | `ImageAsset` | —（不绘制） | **主属性** |
 | `url` | `String` | `""` | 非空时代替 `source`，由应用的图片加载器取回 |
 | `fit` | `ImageFit` | `ImageFit::contain` | 可样式化 |
-| `tint` | `Option<Color>` | `Option::None` | 可样式化 |
+| `tint` | `Option<Color>` | `None` | 可样式化 |
 | `animate` | `Bool` | `true` | `false` 时停在第一帧 |
 
 **事件：**图片画出来后投递 `loaded(SizeDp)`；读不到或无法解码时触发 `failed`。**子节点：**无。
@@ -1038,7 +1038,7 @@ Image(asset("photos/landscape.png")) {
     width: fill
     height: 240dp
     corner_radius: 16dp
-    fit: ImageFit::cover
+    fit: cover
     semantics.label: "A landscape at dusk"
 }
 ```
@@ -1051,7 +1051,7 @@ Image(asset("photos/landscape.png")) {
 | --- | --- | --- | --- |
 | `source` | `SvgAsset` | — | **主属性** |
 | `fit` | `ImageFit` | `ImageFit::contain` | 可样式化 |
-| `tint` | `Option<Color>` | `Option::None` | 可样式化；给单色图标重新着色 |
+| `tint` | `Option<Color>` | `None` | 可样式化；给单色图标重新着色 |
 
 **事件：**`loaded(SizeDp)`、`failed`。**子节点：**无。
 
@@ -1059,7 +1059,7 @@ Image(asset("photos/landscape.png")) {
 Svg(asset("icons/bell.svg")) {
     width: 22dp
     height: 22dp
-    tint: Option::Some(theme.colors.foreground)
+    tint: theme.colors.foreground
     semantics.label: "Notifications"
 }
 ```
@@ -1079,7 +1079,7 @@ Svg(asset("icons/bell.svg")) {
 **子节点：**无。
 
 ```vs
-QrCode(link) { width: 160dp; height: 160dp; ecc: QrEcc::high; label: "Invite link" }
+QrCode(link) { width: 160dp; height: 160dp; ecc: high; label: "Invite link" }
 ```
 
 ### Video
@@ -1088,10 +1088,10 @@ QrCode(link) { width: 160dp; height: 160dp; ecc: QrEcc::high; label: "Invite lin
 
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `source` | `Option<VideoAsset>` | `Option::None` | **主属性** |
+| `source` | `Option<VideoAsset>` | `None` | **主属性** |
 | `url` | `String` | `""` | 非空时改为播放它 |
 | `fit` | `ImageFit` | `ImageFit::contain` | 可样式化 |
-| `tint` | `Option<Color>` | `Option::None` | 可样式化 |
+| `tint` | `Option<Color>` | `None` | 可样式化 |
 | `playing` | `Bool` | `false` | **双向**；播放到末尾时写回 |
 | `looping` | `Bool` | `false` | |
 | `muted` | `Bool` | `false` | |
@@ -1128,12 +1128,12 @@ Video(asset("clip.mp4")) {
 
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `facing` | `Option<CameraFacing>` | `Option::None`（平台默认的摄像头） | `front`、`back` 或 `external` |
+| `facing` | `Option<CameraFacing>` | `None`（平台默认的摄像头） | `front`、`back` 或 `external` |
 | `device` | `String` | `""` | 平台给的摄像头 ID，优先于 `facing` |
 | `fit` | `ImageFit` | `ImageFit::cover` | 可样式化 |
-| `tint` | `Option<Color>` | `Option::None` | 可样式化 |
+| `tint` | `Option<Color>` | `None` | 可样式化 |
 | `playing` | `Bool` | `true` | **双向**；暂停时释放摄像头 |
-| `mirror` | `Option<Bool>` | `Option::None`（朝向用户的摄像头会镜像显示） | |
+| `mirror` | `Option<Bool>` | `None`（朝向用户的摄像头会镜像显示） | |
 
 **事件：**
 
@@ -1145,7 +1145,7 @@ Video(asset("clip.mp4")) {
 
 ```vs
 CameraView {
-    facing: CameraFacing::back
+    facing: back
     width: fill
     height: 240dp
     bind playing <=> on
@@ -1182,7 +1182,7 @@ ShaderView {
 
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `value` | `Option<F32>` | `Option::None` | `None` 表示时长未知 |
+| `value` | `Option<F32>` | `None` | `None` 表示时长未知 |
 | `min`、`max` | `F32` | `0.0`、`1.0` | |
 | `tint` | `Option<Color>` | 强调蓝 | 可样式化 |
 | `label` | `String` | `""` | 可本地化；即可访问名称 |
@@ -1190,7 +1190,7 @@ ShaderView {
 **子节点：**无。
 
 ```vs
-ProgressBar { width: fill; value: Option::Some(done); label: "Upload" }
+ProgressBar { width: fill; value: done; label: "Upload" }
 ```
 
 ### ProgressRing
@@ -1198,7 +1198,7 @@ ProgressBar { width: fill; value: Option::Some(done); label: "Upload" }
 32 dp 的圆环，从顶部顺时针填充。属性同 `ProgressBar`。
 
 ```vs
-ProgressRing { value: Option::Some(done); tint: Option::Some(#0ca678); label: "Sync" }
+ProgressRing { value: done; tint: #0ca678; label: "Sync" }
 ```
 
 ### Spinner
@@ -1220,7 +1220,7 @@ Spinner { label: "Loading" }
 
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `count` | `Option<I32>` | `Option::None`（8 dp 圆点） | |
+| `count` | `Option<I32>` | `None`（8 dp 圆点） | |
 | `max` | `I32` | `99` | 超过时显示 `99+` |
 | `tint` | `Option<Color>` | `#b3261e` | 可样式化 |
 | `label` | `String` | `""` | 可本地化；可访问名称，代替计数朗读 |
@@ -1228,7 +1228,7 @@ Spinner { label: "Loading" }
 **子节点：**无。
 
 ```vs
-Badge { count: Option::Some(count as I32); max: 9; tint: Option::Some(#3b6cf0) }
+Badge { count: count as I32; max: 9; tint: #3b6cf0 }
 ```
 
 ### Avatar
@@ -1238,13 +1238,13 @@ Badge { count: Option::Some(count as I32); max: 9; tint: Option::Some(#3b6cf0) }
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `name` | `String` | — | 可本地化；首字母从这里取，也是可访问名称 |
-| `image` | `Option<ImageAsset>` | `Option::None` | 照片，铺满整个圆 |
+| `image` | `Option<ImageAsset>` | `None` | 照片，铺满整个圆 |
 | `tint` | `Option<Color>` | 由 `name` 决定 | 可样式化 |
 
 **子节点：**无。
 
 ```vs
-Avatar { name: "Ada Lovelace"; image: Option::Some(asset("photos/portrait.png")) }
+Avatar { name: "Ada Lovelace"; image: asset("photos/portrait.png") }
 ```
 
 ### LevelMeter
@@ -1263,7 +1263,7 @@ Avatar { name: "Ada Lovelace"; image: Option::Some(asset("photos/portrait.png"))
 **子节点：**无。
 
 ```vs
-LevelMeter { value: level; axis: Axis::column; segments: 0; label: "Input" }
+LevelMeter { value: level; axis: column; segments: 0; label: "Input" }
 ```
 
 ### NeedleMeter
@@ -1364,7 +1364,7 @@ Disclosure {
     width: fill
     gap: 6dp
     bind expanded <=> shipping
-    Text("Shipping") { font_weight: FontWeight::semibold }
+    Text("Shipping") { font_weight: semibold }
     Text("Orders ship within two working days.") { width: fill; soft_wrap: true }
 }
 ```
@@ -1389,9 +1389,9 @@ Modal {
         padding: 22dp
         corner_radius: 16dp
         background: theme.colors.surface
-        semantics.role: Role::dialog
+        semantics.role: dialog
         semantics.label: "Delete the album?"
-        Text("Delete the album?") { font_weight: FontWeight::bold }
+        Text("Delete the album?") { font_weight: bold }
         Button("Delete") { on click { confirm = false } }
     }
 }
@@ -1421,7 +1421,7 @@ Sheet {
         height: fill
         padding: 20dp
         background: theme.colors.surface
-        Text("Share") { font_weight: FontWeight::bold }
+        Text("Share") { font_weight: bold }
     }
 }
 ```
@@ -1440,7 +1440,7 @@ Sheet {
 Toast {
     open: showing
     Row {
-        margin: EdgeInsets { bottom: 28dp }
+        margin: { bottom: 28dp }
         padding: 12dp
         corner_radius: 12dp
         background: #1f2328
@@ -1508,8 +1508,8 @@ FocusScope {
 
 ```vs
 KeyShortcut {
-    chord: KeyChord { key: Key::char('k'), primary: true }
-    scope: ShortcutScope::window
+    chord: { key: char('k'), primary: true }
+    scope: window
     on triggered { search.focus() }
 }
 ```

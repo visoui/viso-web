@@ -41,9 +41,9 @@ record Todo {
 
 fn starter() -> List<Todo> {
     [
-        Todo { id: 1, title: "Read the Viso guide" },
-        Todo { id: 2, title: "Build a todo app" },
-        Todo { id: 3, title: "Ship it", done: true },
+        { id: 1, title: "Read the Viso guide" },
+        { id: 2, title: "Build a todo app" },
+        { id: 3, title: "Ship it", done: true },
     ]
 }
 
@@ -55,7 +55,7 @@ export component App {
             width: fill
             padding: 24dp
             gap: 8dp
-            Text("Todos") { font_size: 28sp; font_weight: FontWeight::bold }
+            Text("Todos") { font_size: 28sp; font_weight: bold }
             for todo in todos key todo.id {
                 Text(todo.title)
             }
@@ -92,7 +92,7 @@ export component App {
 
     action add() {
         if !can_add { return }
-        todos.push(Todo { id: next_id, title: draft.trim() })
+        todos.push({ id: next_id, title: draft.trim() })
         next_id += 1
         draft = ""
         field.focus()
@@ -103,11 +103,11 @@ export component App {
             width: fill
             padding: 24dp
             gap: 8dp
-            Text("Todos") { font_size: 28sp; font_weight: FontWeight::bold }
+            Text("Todos") { font_size: 28sp; font_weight: bold }
             Row {
                 width: fill
                 gap: 8dp
-                align: Align::center
+                align: center
                 node field: TextInput {
                     width: fill
                     placeholder: "What needs doing?"
@@ -156,7 +156,7 @@ export component App {
 
     action add() {
         if !can_add { return }
-        todos.push(Todo { id: next_id, title: draft.trim() })
+        todos.push({ id: next_id, title: draft.trim() })
         next_id += 1
         draft = ""
         field.focus()
@@ -166,7 +166,7 @@ export component App {
     action set_done(id: I64, done: Bool) {
         let mut out: List<Todo> = []
         for todo in todos {
-            if todo.id == id { out.push(Todo { done: done, ..todo }) } else { out.push(todo) }
+            if todo.id == id { out.push({ done: done, ..todo }) } else { out.push(todo) }
         }
         todos = out
     }
@@ -176,11 +176,11 @@ export component App {
             width: fill
             padding: 24dp
             gap: 8dp
-            Text("Todos") { font_size: 28sp; font_weight: FontWeight::bold }
+            Text("Todos") { font_size: 28sp; font_weight: bold }
             Row {
                 width: fill
                 gap: 8dp
-                align: Align::center
+                align: center
                 node field: TextInput {
                     width: fill
                     placeholder: "What needs doing?"
@@ -197,7 +197,7 @@ export component App {
                 Row {
                     width: fill
                     gap: 10dp
-                    align: Align::center
+                    align: center
                     CheckBox {
                         checked: todo.done
                         semantics.label: todo.title
@@ -262,7 +262,7 @@ component TodoRow {
         Row {
             width: fill
             gap: 10dp
-            align: Align::center
+            align: center
             CheckBox {
                 checked: todo.done
                 semantics.label: todo.title
@@ -290,7 +290,7 @@ export component App {
 
     action add() {
         if !can_add { return }
-        todos.push(Todo { id: next_id, title: draft.trim() })
+        todos.push({ id: next_id, title: draft.trim() })
         next_id += 1
         draft = ""
         field.focus()
@@ -299,7 +299,7 @@ export component App {
     action set_done(id: I64, done: Bool) {
         let mut out: List<Todo> = []
         for todo in todos {
-            if todo.id == id { out.push(Todo { done: done, ..todo }) } else { out.push(todo) }
+            if todo.id == id { out.push({ done: done, ..todo }) } else { out.push(todo) }
         }
         todos = out
     }
@@ -313,11 +313,11 @@ export component App {
             width: fill
             padding: 24dp
             gap: 8dp
-            Text("Todos") { font_size: 28sp; font_weight: FontWeight::bold }
+            Text("Todos") { font_size: 28sp; font_weight: bold }
             Row {
                 width: fill
                 gap: 8dp
-                align: Align::center
+                align: center
                 node field: TextInput {
                     width: fill
                     placeholder: "What needs doing?"
@@ -341,7 +341,7 @@ export component App {
                 Row {
                     width: fill
                     gap: 8dp
-                    align: Align::center
+                    align: center
                     Text(tr("todos.left", count: remaining)) { width: fill; color: theme.colors.muted }
                     Button("Clear done") {
                         enabled: remaining < todos.len()
@@ -420,7 +420,7 @@ component TodoRow {
         Row {
             width: fill
             gap: 10dp
-            align: Align::center
+            align: center
             CheckBox {
                 checked: todo.done
                 semantics.label: todo.title
@@ -450,7 +450,7 @@ export component App {
 
     action add() {
         if !can_add { return }
-        todos.push(Todo { id: next_id, title: draft.trim() })
+        todos.push({ id: next_id, title: draft.trim() })
         next_id += 1
         draft = ""
         field.focus()
@@ -459,7 +459,7 @@ export component App {
     action set_done(id: I64, done: Bool) {
         let mut out: List<Todo> = []
         for todo in todos {
-            if todo.id == id { out.push(Todo { done: done, ..todo }) } else { out.push(todo) }
+            if todo.id == id { out.push({ done: done, ..todo }) } else { out.push(todo) }
         }
         todos = out
     }
@@ -473,11 +473,11 @@ export component App {
             width: fill
             padding: 24dp
             gap: 8dp
-            Text("Todos") { font_size: 28sp; font_weight: FontWeight::bold }
+            Text("Todos") { font_size: 28sp; font_weight: bold }
             Row {
                 width: fill
                 gap: 8dp
-                align: Align::center
+                align: center
                 node field: TextInput {
                     width: fill
                     placeholder: "What needs doing?"
@@ -501,7 +501,7 @@ export component App {
                 Row {
                     width: fill
                     gap: 8dp
-                    align: Align::center
+                    align: center
                     Text(tr("todos.left", count: remaining)) { width: fill; color: theme.colors.muted }
                     Button("Clear done") {
                         enabled: remaining < todos.len()

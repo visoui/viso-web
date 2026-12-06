@@ -141,8 +141,8 @@ export system Hop implements Startup {
         cx.spawn_scene(HOLLOW)
         // Pip: the hero prefab's body, drawn as cell 0 of the sheet, 2 m
         // square, and no 3D model.
-        let hero = Bundle::prefab(Prefab::hero).at(start())
-        cx.spawn(hero.sprite(SHEET.frame(0).size(2.0, 2.0)).model(Model::hidden))
+        let hero = Bundle::prefab(hero).at(start())
+        cx.spawn(hero.sprite(SHEET.frame(0).size(2.0, 2.0)).model(hidden))
         // Side on and flat: the camera looks along -z at the middle of the
         // hollow and shows 17 m of it from bottom to top.
         let eye = Vec3F32::new(0.0f32, 7.0f32, 40.0f32)
@@ -184,8 +184,8 @@ Add `FixedUpdate`. Each tick, `fixed_update` reads the frozen input of that tick
     // Runs 60 times a second, on the frozen input of the tick.
     action fixed_update(frame: FixedFrame) {
         let id = match pip {
-            Option::Some(id) => id
-            Option::None => { return }
+            Some(id) => id
+            None => { return }
         }
         let input = frame.input
         let phys = frame.physics
@@ -254,16 +254,16 @@ fn start() -> Vec3F32 {
 }
 
 export system Hop implements Startup + FixedUpdate {
-    state pip: Option<EntityId> = Option::None
+    state pip: Option<EntityId> = None
     state face_left = false
     // `@probe` states can be read by game tests and `viso game peek`.
     @probe state jumps = 0
 
     action startup(cx: GameStart) {
         cx.spawn_scene(HOLLOW)
-        let hero = Bundle::prefab(Prefab::hero).at(start())
-        let id = cx.spawn(hero.sprite(SHEET.frame(0).size(2.0, 2.0)).model(Model::hidden))
-        pip = Option::Some(id)
+        let hero = Bundle::prefab(hero).at(start())
+        let id = cx.spawn(hero.sprite(SHEET.frame(0).size(2.0, 2.0)).model(hidden))
+        pip = Some(id)
         let eye = Vec3F32::new(0.0f32, 7.0f32, 40.0f32)
         cx.kit.camera(CameraRig::fixed(eye, at(0.0, 7.0)).ortho(17.0).flat())
     }
@@ -271,8 +271,8 @@ export system Hop implements Startup + FixedUpdate {
     // Runs 60 times a second, on the frozen input of the tick.
     action fixed_update(frame: FixedFrame) {
         let id = match pip {
-            Option::Some(id) => id
-            Option::None => { return }
+            Some(id) => id
+            None => { return }
         }
         let input = frame.input
         let phys = frame.physics
@@ -280,7 +280,7 @@ export system Hop implements Startup + FixedUpdate {
         phys.walk(id, (run * RUN) as F32, 0.0f32)
 
         let grounded = frame.world.on_floor(id)
-        if grounded && input.pressed(InputAction::jump) {
+        if grounded && input.pressed(jump) {
             phys.jump(id, JUMP as F32)
             jumps += 1
         }
@@ -338,12 +338,12 @@ When two bodies begin to touch, `collision` runs (the system now implements `Col
 ```vs
     action collision(event: CollisionEvent) {
         let id = match pip {
-            Option::Some(id) => id
-            Option::None => { return }
+            Some(id) => id
+            None => { return }
         }
         let other = match event.other_of(id) {
-            Option::Some(other) => other
-            Option::None => { return }
+            Some(other) => other
+            None => { return }
         }
         let w = event.world
         if w.has_tag(other, Tag::mint) {
@@ -403,11 +403,11 @@ record Ledge {
 
 fn ledges() -> List<Ledge> {
     [
-        Ledge { x: 0.0, top: 0.0, half: 10.0 },
-        Ledge { x: -5.5, top: 4.0, half: 2.5 },
-        Ledge { x: 5.5, top: 4.0, half: 2.5 },
-        Ledge { x: 0.0, top: 8.0, half: 3.0 },
-        Ledge { x: 0.0, top: 12.0, half: 2.0 },
+        { x: 0.0, top: 0.0, half: 10.0 },
+        { x: -5.5, top: 4.0, half: 2.5 },
+        { x: 5.5, top: 4.0, half: 2.5 },
+        { x: 0.0, top: 8.0, half: 3.0 },
+        { x: 0.0, top: 12.0, half: 2.0 },
     ]
 }
 
@@ -450,7 +450,7 @@ fn start() -> Vec3F32 {
 }
 
 export system Hop implements Startup + FixedUpdate + CollisionListener {
-    state pip: Option<EntityId> = Option::None
+    state pip: Option<EntityId> = None
     state face_left = false
     state mints: List<EntityId> = []
     state next_mint = 30
@@ -462,9 +462,9 @@ export system Hop implements Startup + FixedUpdate + CollisionListener {
 
     action startup(cx: GameStart) {
         cx.spawn_scene(HOLLOW)
-        let hero = Bundle::prefab(Prefab::hero).at(start()).tag(Tag::pip)
-        let id = cx.spawn(hero.sprite(SHEET.frame(0).size(2.0, 2.0)).model(Model::hidden))
-        pip = Option::Some(id)
+        let hero = Bundle::prefab(hero).at(start()).tag(Tag::pip)
+        let id = cx.spawn(hero.sprite(SHEET.frame(0).size(2.0, 2.0)).model(hidden))
+        pip = Some(id)
         let eye = Vec3F32::new(0.0f32, 7.0f32, 40.0f32)
         cx.kit.camera(CameraRig::fixed(eye, at(0.0, 7.0)).ortho(17.0).flat())
     }
@@ -483,8 +483,8 @@ export system Hop implements Startup + FixedUpdate + CollisionListener {
     // Runs 60 times a second, on the frozen input of the tick.
     action steer(frame: FixedFrame) {
         let id = match pip {
-            Option::Some(id) => id
-            Option::None => { return }
+            Some(id) => id
+            None => { return }
         }
         let input = frame.input
         let phys = frame.physics
@@ -492,7 +492,7 @@ export system Hop implements Startup + FixedUpdate + CollisionListener {
         phys.walk(id, (run * RUN) as F32, 0.0f32)
 
         let grounded = frame.world.on_floor(id)
-        if grounded && input.pressed(InputAction::jump) {
+        if grounded && input.pressed(jump) {
             phys.jump(id, JUMP as F32)
             jumps += 1
         }
@@ -526,15 +526,15 @@ export system Hop implements Startup + FixedUpdate + CollisionListener {
     // Two bodies began to touch. A sensor stops nothing; it only reports.
     action collision(event: CollisionEvent) {
         let id = match pip {
-            Option::Some(id) => id
-            Option::None => { return }
+            Some(id) => id
+            None => { return }
         }
         let other = match event.other_of(id) {
-            Option::Some(other) => other
-            Option::None => { return }
+            Some(other) => other
+            None => { return }
         }
         let w = event.world
-        if w.has_tag(other, Tag::mint) {
+        if w.has_tag(other, mint) {
             w.despawn(other)
             mints.retain(|m| m != other)
             points += 10
@@ -556,21 +556,21 @@ export component App {
 
             // The score, on a dark pill in the top left corner.
             Row {
-                stack.align: Alignment2D::top_start
+                stack.align: top_start
                 margin: 14dp
-                align: Align::center
+                align: center
                 gap: 8dp
-                padding: EdgeInsets { start: 12dp, end: 12dp, top: 6dp, bottom: 6dp }
+                padding: { start: 12dp, end: 12dp, top: 6dp, bottom: 6dp }
                 corner_radius: 12dp
                 background: PANEL
                 Text(tr("hud.score")) {
                     font_size: 12sp
-                    font_weight: FontWeight::semibold
+                    font_weight: semibold
                     color: DIM
                 }
                 Text("{game.score()}") {
                     font_size: 18sp
-                    font_weight: FontWeight::bold
+                    font_weight: bold
                     color: INK
                 }
             }
@@ -670,11 +670,11 @@ record Ledge {
 
 fn ledges() -> List<Ledge> {
     [
-        Ledge { x: 0.0, top: 0.0, half: 10.0 },
-        Ledge { x: -5.5, top: 4.0, half: 2.5 },
-        Ledge { x: 5.5, top: 4.0, half: 2.5 },
-        Ledge { x: 0.0, top: 8.0, half: 3.0 },
-        Ledge { x: 0.0, top: 12.0, half: 2.0 },
+        { x: 0.0, top: 0.0, half: 10.0 },
+        { x: -5.5, top: 4.0, half: 2.5 },
+        { x: 5.5, top: 4.0, half: 2.5 },
+        { x: 0.0, top: 8.0, half: 3.0 },
+        { x: 0.0, top: 12.0, half: 2.0 },
     ]
 }
 
@@ -717,8 +717,8 @@ fn start() -> Vec3F32 {
 }
 
 export system Hop implements Startup + FixedUpdate + CollisionListener {
-    @probe state phase: Phase = Phase::playing
-    state pip: Option<EntityId> = Option::None
+    @probe state phase: Phase = playing
+    state pip: Option<EntityId> = None
     state face_left = false
     state mints: List<EntityId> = []
     state next_mint = 30
@@ -739,9 +739,9 @@ export system Hop implements Startup + FixedUpdate + CollisionListener {
 
     action startup(cx: GameStart) {
         cx.spawn_scene(HOLLOW)
-        let hero = Bundle::prefab(Prefab::hero).at(start()).tag(Tag::pip)
-        let id = cx.spawn(hero.sprite(SHEET.frame(0).size(2.0, 2.0)).model(Model::hidden))
-        pip = Option::Some(id)
+        let hero = Bundle::prefab(hero).at(start()).tag(Tag::pip)
+        let id = cx.spawn(hero.sprite(SHEET.frame(0).size(2.0, 2.0)).model(hidden))
+        pip = Some(id)
         let eye = Vec3F32::new(0.0f32, 7.0f32, 40.0f32)
         cx.kit.camera(CameraRig::fixed(eye, at(0.0, 7.0)).ortho(17.0).flat())
     }
@@ -764,7 +764,7 @@ export system Hop implements Startup + FixedUpdate + CollisionListener {
             }
             Phase::over => {
                 rest -= 1
-                if rest <= 0 && frame.input.pressed(InputAction::jump) {
+                if rest <= 0 && frame.input.pressed(jump) {
                     restart(frame)
                 }
             }
@@ -774,8 +774,8 @@ export system Hop implements Startup + FixedUpdate + CollisionListener {
     // Runs 60 times a second, on the frozen input of the tick.
     action steer(frame: FixedFrame) {
         let id = match pip {
-            Option::Some(id) => id
-            Option::None => { return }
+            Some(id) => id
+            None => { return }
         }
         let input = frame.input
         let phys = frame.physics
@@ -783,7 +783,7 @@ export system Hop implements Startup + FixedUpdate + CollisionListener {
         phys.walk(id, (run * RUN) as F32, 0.0f32)
 
         let grounded = frame.world.on_floor(id)
-        if grounded && input.pressed(InputAction::jump) {
+        if grounded && input.pressed(jump) {
             phys.jump(id, JUMP as F32)
             jumps += 1
         }
@@ -816,19 +816,19 @@ export system Hop implements Startup + FixedUpdate + CollisionListener {
 
     // Two bodies began to touch. A sensor stops nothing; it only reports.
     action collision(event: CollisionEvent) {
-        if phase != Phase::playing {
+        if phase != playing {
             return
         }
         let id = match pip {
-            Option::Some(id) => id
-            Option::None => { return }
+            Some(id) => id
+            None => { return }
         }
         let other = match event.other_of(id) {
-            Option::Some(other) => other
-            Option::None => { return }
+            Some(other) => other
+            None => { return }
         }
         let w = event.world
-        if w.has_tag(other, Tag::mint) {
+        if w.has_tag(other, mint) {
             w.despawn(other)
             mints.retain(|m| m != other)
             points += 10
@@ -853,10 +853,10 @@ export system Hop implements Startup + FixedUpdate + CollisionListener {
         points = 0
         left = ROUND
         next_mint = 30
-        phase = Phase::playing
+        phase = playing
         match pip {
-            Option::Some(id) => frame.physics.teleport(id, start())
-            Option::None => {}
+            Some(id) => frame.physics.teleport(id, start())
+            None => {}
         }
     }
 }
@@ -873,13 +873,13 @@ component Counter {
 
     view {
         Row {
-            align: Align::center
+            align: center
             gap: 8dp
-            padding: EdgeInsets { start: 12dp, end: 12dp, top: 6dp, bottom: 6dp }
+            padding: { start: 12dp, end: 12dp, top: 6dp, bottom: 6dp }
             corner_radius: 12dp
             background: PANEL
-            Text(label) { font_size: 12sp; font_weight: FontWeight::semibold; color: DIM }
-            Text(value) { font_size: 18sp; font_weight: FontWeight::bold; color: INK }
+            Text(label) { font_size: 12sp; font_weight: semibold; color: DIM }
+            Text(value) { font_size: 18sp; font_weight: bold; color: INK }
         }
     }
 }
@@ -894,7 +894,7 @@ export component App {
 
             Row {
                 width: fill
-                stack.align: Alignment2D::top
+                stack.align: top
                 padding: 14dp
                 gap: 10dp
                 Counter { label: tr("hud.score"); value: "{game.score()}" }
@@ -905,20 +905,20 @@ export component App {
 
             if game.over() {
                 Column {
-                    stack.align: Alignment2D::center
-                    align: Align::center
+                    stack.align: center
+                    align: center
                     gap: 12dp
-                    padding: EdgeInsets { start: 40dp, end: 40dp, top: 28dp, bottom: 28dp }
+                    padding: { start: 40dp, end: 40dp, top: 28dp, bottom: 28dp }
                     corner_radius: 22dp
                     background: PANEL
                     Text(tr("over.title")) {
                         font_size: 40sp
-                        font_weight: FontWeight::heavy
+                        font_weight: heavy
                         color: GOLD
                     }
                     Text("{game.score()}") {
                         font_size: 56sp
-                        font_weight: FontWeight::heavy
+                        font_weight: heavy
                         color: INK
                     }
                     Text(tr("over.again")) { font_size: 16sp; color: #d9def5 }
@@ -1053,11 +1053,11 @@ record Ledge {
 
 fn ledges() -> List<Ledge> {
     [
-        Ledge { x: 0.0, top: 0.0, half: 10.0 },
-        Ledge { x: -5.5, top: 4.0, half: 2.5 },
-        Ledge { x: 5.5, top: 4.0, half: 2.5 },
-        Ledge { x: 0.0, top: 8.0, half: 3.0 },
-        Ledge { x: 0.0, top: 12.0, half: 2.0 },
+        { x: 0.0, top: 0.0, half: 10.0 },
+        { x: -5.5, top: 4.0, half: 2.5 },
+        { x: 5.5, top: 4.0, half: 2.5 },
+        { x: 0.0, top: 8.0, half: 3.0 },
+        { x: 0.0, top: 12.0, half: 2.0 },
     ]
 }
 
@@ -1100,8 +1100,8 @@ fn start() -> Vec3F32 {
 }
 
 export system Hop implements Startup + FixedUpdate + CollisionListener {
-    @probe state phase: Phase = Phase::playing
-    state pip: Option<EntityId> = Option::None
+    @probe state phase: Phase = playing
+    state pip: Option<EntityId> = None
     state face_left = false
     // Ticks since Pip last stood on something.
     state air = 0
@@ -1127,9 +1127,9 @@ export system Hop implements Startup + FixedUpdate + CollisionListener {
         cx.spawn_scene(HOLLOW)
         // Pip: the hero prefab's body, drawn as cell 0 of the sheet, 2 m
         // square, and no 3D model.
-        let hero = Bundle::prefab(Prefab::hero).at(start()).tag(Tag::pip)
-        let id = cx.spawn(hero.sprite(SHEET.frame(0).size(2.0, 2.0)).model(Model::hidden))
-        pip = Option::Some(id)
+        let hero = Bundle::prefab(hero).at(start()).tag(Tag::pip)
+        let id = cx.spawn(hero.sprite(SHEET.frame(0).size(2.0, 2.0)).model(hidden))
+        pip = Some(id)
         // Side on and flat: the camera looks along -z at the middle of the
         // hollow and shows 17 m of it from bottom to top.
         let eye = Vec3F32::new(0.0f32, 7.0f32, 40.0f32)
@@ -1154,7 +1154,7 @@ export system Hop implements Startup + FixedUpdate + CollisionListener {
             }
             Phase::over => {
                 rest -= 1
-                if rest <= 0 && frame.input.pressed(Act::Jump) {
+                if rest <= 0 && frame.input.pressed(Jump) {
                     restart(frame)
                 }
             }
@@ -1164,25 +1164,25 @@ export system Hop implements Startup + FixedUpdate + CollisionListener {
     // Runs 60 times a second, on the frozen input of the tick.
     action steer(frame: FixedFrame) {
         let id = match pip {
-            Option::Some(id) => id
-            Option::None => { return }
+            Some(id) => id
+            None => { return }
         }
         let input = frame.input
         let phys = frame.physics
         let mut run = clamp(input.move_axes().x as F64, -1.0, 1.0)
-        if input.held(Act::Left) { run = -1.0 }
-        if input.held(Act::Right) { run = 1.0 }
+        if input.held(Left) { run = -1.0 }
+        if input.held(Right) { run = 1.0 }
         phys.walk(id, (run * RUN) as F32, 0.0f32)
 
         // A jump a moment after running off an edge still counts.
         let grounded = frame.world.on_floor(id)
         air = if grounded { 0 } else { air + 1 }
-        if air < COYOTE && input.pressed(Act::Jump) {
+        if air < COYOTE && input.pressed(Jump) {
             phys.jump(id, JUMP as F32)
             air = COYOTE
             jumps += 1
-            frame.kit.sound(Sfx::jump)
-            frame.kit.burst(Particle::dust, frame.world.position(id).sub(at(0.0, 0.9)), 8)
+            frame.kit.sound(jump)
+            frame.kit.burst(dust, frame.world.position(id).sub(at(0.0, 0.9)), 8)
         }
 
         // Face the way Pip runs; stand, step or leap on the sheet.
@@ -1209,30 +1209,30 @@ export system Hop implements Startup + FixedUpdate + CollisionListener {
         let mint = SHEET.frame(4).size(1.2, 1.2).layer(1)
         let body = Bundle::sensor(Vec3F32::new(0.9f32, 1.1f32, 0.6f32)).at(at(x, y))
         mints.push(w.spawn(body.sprite(mint).tag(Tag::mint)))
-        frame.kit.burst(Particle::spark, at(x, y), 12)
+        frame.kit.burst(spark, at(x, y), 12)
     }
 
     // Two bodies began to touch. A sensor stops nothing; it only reports.
     action collision(event: CollisionEvent) {
-        if phase != Phase::playing {
+        if phase != playing {
             return
         }
         let id = match pip {
-            Option::Some(id) => id
-            Option::None => { return }
+            Some(id) => id
+            None => { return }
         }
         let other = match event.other_of(id) {
-            Option::Some(other) => other
-            Option::None => { return }
+            Some(other) => other
+            None => { return }
         }
         let w = event.world
-        if w.has_tag(other, Tag::mint) {
+        if w.has_tag(other, mint) {
             let p = w.position(other)
             w.despawn(other)
             mints.retain(|m| m != other)
             points += 10
-            event.kit.burst(Particle::confetti, p, 22)
-            event.kit.sound(Sfx::coin)
+            event.kit.burst(confetti, p, 22)
+            event.kit.sound(coin)
         }
     }
 
@@ -1242,9 +1242,9 @@ export system Hop implements Startup + FixedUpdate + CollisionListener {
         rest = 45
         if points > top {
             top = points
-            frame.kit.sound(Sfx::win)
+            frame.kit.sound(win)
         } else {
-            frame.kit.sound(Sfx::lose)
+            frame.kit.sound(lose)
         }
     }
 
@@ -1257,12 +1257,12 @@ export system Hop implements Startup + FixedUpdate + CollisionListener {
         points = 0
         left = ROUND
         next_mint = 30
-        phase = Phase::playing
+        phase = playing
         match pip {
-            Option::Some(id) => frame.physics.teleport(id, start())
-            Option::None => {}
+            Some(id) => frame.physics.teleport(id, start())
+            None => {}
         }
-        frame.kit.sound(Sfx::powerup)
+        frame.kit.sound(powerup)
     }
 }
 
@@ -1278,13 +1278,13 @@ component Counter {
 
     view {
         Row {
-            align: Align::center
+            align: center
             gap: 8dp
-            padding: EdgeInsets { start: 12dp, end: 12dp, top: 6dp, bottom: 6dp }
+            padding: { start: 12dp, end: 12dp, top: 6dp, bottom: 6dp }
             corner_radius: 12dp
             background: PANEL
-            Text(label) { font_size: 12sp; font_weight: FontWeight::semibold; color: DIM }
-            Text(value) { font_size: 18sp; font_weight: FontWeight::bold; color: INK }
+            Text(label) { font_size: 12sp; font_weight: semibold; color: DIM }
+            Text(value) { font_size: 18sp; font_weight: bold; color: INK }
         }
     }
 }
@@ -1300,8 +1300,8 @@ export component App {
             // P pauses and resumes: P is no key of the game's, so it
             // reaches the window's shortcuts.
             KeyShortcut {
-                chord: KeyChord { key: Key::char('p') }
-                scope: ShortcutScope::window
+                chord: { key: char('p') }
+                scope: window
                 on triggered {
                     if game.is_paused() { game.resume() } else { game.pause() }
                 }
@@ -1309,7 +1309,7 @@ export component App {
 
             Row {
                 width: fill
-                stack.align: Alignment2D::top
+                stack.align: top
                 padding: 14dp
                 gap: 10dp
                 Counter { label: tr("hud.score"); value: "{game.score()}" }
@@ -1320,20 +1320,20 @@ export component App {
 
             if game.over() {
                 Column {
-                    stack.align: Alignment2D::center
-                    align: Align::center
+                    stack.align: center
+                    align: center
                     gap: 12dp
-                    padding: EdgeInsets { start: 40dp, end: 40dp, top: 28dp, bottom: 28dp }
+                    padding: { start: 40dp, end: 40dp, top: 28dp, bottom: 28dp }
                     corner_radius: 22dp
                     background: PANEL
                     Text(tr("over.title")) {
                         font_size: 40sp
-                        font_weight: FontWeight::heavy
+                        font_weight: heavy
                         color: GOLD
                     }
                     Text("{game.score()}") {
                         font_size: 56sp
-                        font_weight: FontWeight::heavy
+                        font_weight: heavy
                         color: INK
                     }
                     Text(tr("over.again")) { font_size: 16sp; color: #d9def5 }
@@ -1342,9 +1342,9 @@ export component App {
 
             if game.is_paused() {
                 Text(tr("pause.title")) {
-                    stack.align: Alignment2D::center
+                    stack.align: center
                     font_size: 40sp
-                    font_weight: FontWeight::heavy
+                    font_weight: heavy
                     color: #d9def5
                 }
             }

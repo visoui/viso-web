@@ -302,7 +302,7 @@ GameViewport {
 - `viso run` 期间，编辑 shader 会在后台重新编译，并在帧边界换上。编译失败时上一个正确的 shader 继续运行，错误指向源码行。参见 [热重载](/zh/guide/hot-reload)。
 
 ::: tip 写 shader 之前
-渐变、多层填充、阴影、内阴影、模糊与毛玻璃都是内建的：`background: [..]` 配 `Fill::linear` 与 `Fill::radial`、`shadow:`、`backdrop: Backdrop { .. }` 以及 `BlurView`。它们开销更低，也不用写代码。参见 [样式](/zh/guide/styling)。
+渐变、多层填充、阴影、内阴影、模糊与毛玻璃都是内建的：`background: [..]` 配 `linear { .. }` 与 `radial { .. }`、`shadow:`、`backdrop: { .. }` 以及 `BlurView`。它们开销更低，也不用写代码。参见 [样式](/zh/guide/styling)。
 :::
 
 源码：[examples/10-custom-shader](https://github.com/visoui/viso/tree/main/examples/10-custom-shader)、[examples/spectra](https://github.com/visoui/viso/tree/main/examples/spectra)（shader 艺术集）、[examples/materials](https://github.com/visoui/viso/tree/main/examples/materials)。

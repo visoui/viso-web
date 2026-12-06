@@ -47,7 +47,7 @@ Button("✕") { semantics.label: "Close"; on click { open = false } }
 Svg(asset("icons/bell.svg")) {
     width: 22dp
     height: 22dp
-    tint: Option::Some(theme.colors.foreground)
+    tint: theme.colors.foreground
     semantics.label: "Notifications"
 }
 ```
@@ -63,8 +63,8 @@ Headings let screen-reader users jump between sections:
 ```vs
 Text("Settings") {
     font_size: 28sp
-    font_weight: FontWeight::bold
-    semantics.role: Role::heading
+    font_weight: bold
+    semantics.role: heading
     semantics.heading_level: 1
 }
 ```
@@ -82,13 +82,13 @@ Row {
     gap: 12dp
     padding: 12dp
     focusable: true
-    semantics.role: Role::link
+    semantics.role: link
     semantics.merge: true
     semantics.hint: "Opens the article"
     on click { open(article.id) }
     Svg(asset("icons/star.svg")) { width: 22dp; height: 22dp; semantics.hidden: true }
     Column {
-        Text("Retained mode, explained") { font_weight: FontWeight::semibold }
+        Text("Retained mode, explained") { font_weight: semibold }
         Text("5 min read") { font_size: 12sp; color: theme.colors.muted }
     }
 }
@@ -103,10 +103,10 @@ Text with `semantics.live` is announced when it changes. Use `polite` for status
 form errors (it waits its turn) and `assertive` only for urgent interruptions:
 
 ```vs
-Text(status) { semantics.live: LiveRegion::polite; color: theme.colors.muted }
+Text(status) { semantics.live: polite; color: theme.colors.muted }
 
 if issue != "" {
-    Text(issue) { color: theme.colors.error; semantics.live: LiveRegion::polite }
+    Text(issue) { color: theme.colors.error; semantics.live: polite }
 }
 ```
 
@@ -120,7 +120,7 @@ requires three things of any non-interactive node (including your component's ro
 that handles `click`, `tap`, `double_tap`, `long_press`, `drag_*`, `swipe`, `pinch_*` or
 `key_down`:
 
-1. **A role** other than `group`: `semantics.role: Role::button`.
+1. **A role** other than `group`: `semantics.role: button`.
 2. **A name**: `semantics.label`, or text inside it.
 3. **A keyboard path**: `focusable: true` and a `click` handler (handling only `tap` or
    pointer events doesn't count).
@@ -136,7 +136,7 @@ component Rating {
         Row {
             gap: 4dp
             focusable: true
-            semantics.role: Role::slider
+            semantics.role: slider
             semantics.label: "Rating"
             semantics.value: "{value} of 5 stars"
             on key_down(e) {
@@ -151,7 +151,7 @@ component Rating {
                 Svg(asset("icons/star.svg")) {
                     width: 26dp
                     height: 26dp
-                    tint: Option::Some(if n <= value { #f59f00 } else { theme.colors.outline })
+                    tint: if n <= value { #f59f00 } else { theme.colors.outline }
                     semantics.hidden: true
                     on click { emit changed(n) }
                 }
@@ -215,8 +215,8 @@ node password: TextInput { placeholder: "Password"; secure: true; semantics.labe
 
 ```vs
 KeyShortcut {
-    chord: KeyChord { key: Key::char('s'), primary: true }
-    scope: ShortcutScope::window
+    chord: { key: char('s'), primary: true }
+    scope: window
     on triggered { save() }
 }
 ```

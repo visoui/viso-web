@@ -74,7 +74,7 @@ tuple_type    = "(", type, ",", [ type, { ",", type }, [ "," ] ], ")" ;
 
 ```vs
 state items: List<Item> = []
-state pick: Option<EntityId> = Option::None
+state pick: Option<EntityId> = None
 state step: Fn(I64) -> I64 = |x| x + 1
 resource profile: Resource<Profile, String> { load = fetch(1); key = 1 }
 ```
@@ -175,7 +175,7 @@ fn area_of<T>(x: T) -> I64 where T: Shape { return x.area() }
 
 action go() {
     let a = total([Sq { s: 3 }, Sq { s: 1 }])        // T inferred as Sq
-    let b = total::<Rect>([Rect { w: 2, h: 5 }])    // T given explicitly
+    let b = total::<Rect>([{ w: 2, h: 5 }])    // T given explicitly
 }
 ```
 
@@ -232,7 +232,7 @@ fn best_name(card: Card) -> String {
 | Form | Meaning |
 | --- | --- |
 | `Some(v)`, `None`, `Ok(v)`, `Err(e)` | Constructors; `Option::Some(v)` and `Result::Ok(v)` are the same |
-| `match o { Option::Some(v) => …, Option::None => … }` | Handle each case; exhaustiveness is checked |
+| `match o { Some(v) => …, None => … }` | Handle each case; exhaustiveness is checked |
 | `o ?? fallback` | The value inside `o`, or `fallback` |
 | `o?.field`, `o?.method()` | Reach inside an `Option`, giving an `Option` |
 | `expr?` | Return `None` / `Err(e)` early from the enclosing callable |

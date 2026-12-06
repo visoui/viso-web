@@ -26,7 +26,7 @@ On the right of a property binding, a few conversions happen for you at compile 
 | `center`, `fill`, `semibold` | an enum | `Align::center`, `Sizing::fill {}`, `FontWeight::semibold` |
 | `fill { weight: 2.0 }`, `superellipse(3.0)` | an enum | `Sizing::fill { weight: 2.0 }`, `CornerShape::superellipse(3.0)` |
 
-Variant shorthand only works where the expected type is known. If the name is also a state, an input or a function in scope, the compiler reports the ambiguity. These promotions don't apply to function arguments or `let`.
+The promotions apply to property bindings and record fields. Writing a variant, a record or a function without its type works wherever the expected type is known, arguments and typed `let` included (see [Expressions](/reference/dsl/expressions#values-written-short)). If the name is also a state, an input or a function in scope, the compiler reports the ambiguity.
 
 ## Common properties
 
@@ -40,8 +40,8 @@ Every node except `Fragment` takes these. A style may set all of them except `st
 | `height` | `Sizing` | per widget | |
 | `min_width` | `MixedLength` | `0dp` | |
 | `min_height` | `MixedLength` | `0dp` | |
-| `max_width` | `Option<MixedLength>` | `Option::None` | no upper bound when `None` |
-| `max_height` | `Option<MixedLength>` | `Option::None` | |
+| `max_width` | `Option<MixedLength>` | `None` | no upper bound when `None` |
+| `max_height` | `Option<MixedLength>` | `None` | |
 | `padding` | `EdgeInsets` | `EdgeInsets::zero()` | containers, `Button` and `TextInput` only. Anywhere else it is a compile error |
 | `margin` | `EdgeInsets` | `EdgeInsets::zero()` | can be negative and never collapses |
 | `corner_radius` | `CornerRadius` | `0dp` | each corner's radius: a length is every corner's; `CornerRadius { top_start, top_end, bottom_end, bottom_start }` or `CornerRadius::top`/`bottom`/`start`/`end`, start and end following the layout direction; a `%` is of the box's shorter side |
@@ -49,9 +49,9 @@ Every node except `Fragment` takes these. A style may set all of them except `st
 | `concentric` | `Bool` | `false` | keeps each corner an even distance from the matching corner of the nearest rounded box around it. Its own `corner_radius` is the least each corner takes |
 | `adaptive_ink` | `Bool` | `false` | draws the node and its subtree in one ink, white over dark and black over light, picked from what lies behind it |
 | `background` | `List<Fill>` | `[]` | layers, painted bottom first |
-| `border` | `Option<Border>` | `Option::None` | drawn inside the box and doesn't take layout space |
+| `border` | `Option<Border>` | `None` | drawn inside the box and doesn't take layout space |
 | `shadow` | `List<Shadow>` | `[]` | outer or `inset`. `theme.elevation.*` are shadows |
-| `backdrop` | `Option<Backdrop>` | `Option::None` | makes the box glass: blurs, saturates and tints what is behind it |
+| `backdrop` | `Option<Backdrop>` | `None` | makes the box glass: blurs, saturates and tints what is behind it |
 | `ripple` | `Bool` | platform | press ink. On by default for `Button` and `Chip` on Android |
 | `glass_merge` | `Dp` | `0dp` | merges identical child glass closer than this into one surface |
 | `styles` | `List<StyleRef<T>>` | `[]` | styles to apply, such as `styles: [Filled]` |
@@ -94,7 +94,7 @@ export enum Fill {
     color(Color)
     linear { angle: Angle = 180deg; colors: List<Color>; stops: List<F32> = []; inset: EdgeInsets = 0dp }
     radial { x: F32 = 0.5; y: F32 = 0.5; colors: List<Color>; stops: List<F32> = []; inset: EdgeInsets = 0dp }
-    image { asset: ImageAsset; fit: ImageFit = ImageFit::cover; opacity: F32 = 1.0; inset: EdgeInsets = 0dp }
+    image { asset: ImageAsset; fit: ImageFit = cover; opacity: F32 = 1.0; inset: EdgeInsets = 0dp }
 }
 ```
 `EdgeInsets` also has the constructors `EdgeInsets::zero()`, `EdgeInsets::all(v)` and `EdgeInsets::axes(inline: a, block: b)`. `CornerRadius` has `CornerRadius::all(v)`, and `top(v)`, `bottom(v)`, `start(v)` and `end(v)` for the two corners of one side. `Backdrop` has the fields `blur` (`30dp`), `saturation` (`1.8`), `tint` (`#ffffff40`), `noise`, `luminosity`, `refraction`, `bevel` (`20dp`), `dispersion`, `highlight`, `light` (`315deg`), `adaptive`, `fallback` and `interactive`. The presets are `Backdrop::regular()` and `Backdrop::clear()`.
@@ -114,7 +114,7 @@ Transforms apply after layout, so they never move siblings. Hit testing uses the
 | `clip` | `Bool` | `false` | clips the subtree's painting and hits to the rounded box |
 | `visible` | `Bool` | `true` | `false` keeps the layout space but hides the node from painting, hits and accessibility. Use `if` to remove the space too |
 | `sticky` | `Bool` | `false` | holds the node at the start edge of the nearest scroll viewport until its parent pushes it off |
-| `hero` | `Option<String>` | `Option::None` | a shared-element tag that flies between pages of a `NavigationStack` |
+| `hero` | `Option<String>` | `None` | a shared-element tag that flies between pages of a `NavigationStack` |
 | `paint` | `Shader` | — | draws the node and its subtree offscreen, then through a brush shader that samples what they drew; the value is the shader's parameters. Not styleable. See [Shaders](/guide/shaders#paint) |
 
 ### Focus, pointer and drag
@@ -127,8 +127,8 @@ Transforms apply after layout, so they never move siblings. Hit testing uses the
 | `access_key` | `String` | none | Alt plus the key activates the node. It has no effect on Apple systems |
 | `enabled` | `Bool` | `true` | `false` makes the subtree inert and turns on `disabled` |
 | `cursor` | `Cursor` | inherited | `pointer`, `text`, `grab`, `not_allowed`, `resize_ew`, … |
-| `drag_axis` | `Option<Axis>` | `Option::None` | limits a drag to one axis, so the other axis still scrolls |
-| `drag` | `Option<String>` | `Option::None` | makes the node a drag-and-drop source carrying this text |
+| `drag_axis` | `Option<Axis>` | `None` | limits a drag to one axis, so the other axis still scrolls |
+| `drag` | `Option<String>` | `None` | makes the node a drag-and-drop source carrying this text |
 | `drag_kind` | `String` | `"text"` | `"text"`, `"uri"`, `"files"` (one path per line) or a kind the app names |
 | `drop_accepts` | `List<String>` | `[]` | makes the node a drop target for these kinds |
 | `drop_operation` | `DropOperation` | `DropOperation::move` | `move`, `copy` or `link` |
@@ -141,11 +141,11 @@ These change only the accessibility tree. See [Accessibility](/guide/accessibili
 | --- | --- | --- | --- |
 | `semantics.role` | `Role` | the widget's role | must be a constant `Role::…` |
 | `semantics.label` | `Option<String>` | from content | localizable. The accessible name |
-| `semantics.hint` | `Option<String>` | `Option::None` | localizable |
+| `semantics.hint` | `Option<String>` | `None` | localizable |
 | `semantics.value` | `Option<String>` | from the widget | for custom controls. Standard widgets project their own value |
 | `semantics.live` | `LiveRegion` | `LiveRegion::off` | `polite` or `assertive`. Must be a constant |
 | `semantics.hidden` | `Bool` | `false` | removes the subtree from the tree but still paints it |
-| `semantics.heading_level` | `Option<U8>` | `Option::None` | use with `Role::heading` |
+| `semantics.heading_level` | `Option<U8>` | `None` | use with `Role::heading` |
 | `semantics.merge` | `Bool` | `false` | reads the subtree as one item. Must be a constant |
 
 Default roles: `Button` → `button`. `Toggle` and `CheckBox` → `check_box`. `Chip` → `check_box` when it has `selected`, otherwise `button`. `Slider` and `Knob` → `slider`. `TextInput` → `text_field`. `NumberField` and `Stepper` → `spin_button`. `Tabs` → `tab_list`, and each tab is `tab`. Each option of a `RadioGroup` or `SegmentedControl` is `radio`. `Text`, `LinkLabel` and `Badge` → `label`. `Avatar` → `image`. `Modal` and `Sheet` → `dialog`. `Toast` → `status`. The three progress widgets → `progress_indicator`. `NavigationStack` → `navigation`. `VirtualList` → `list`. Other containers → `group`. `Image`, `Svg`, `Video` and `CameraView` read as `image` when they have a `semantics.label`. Without one, they are decoration.
@@ -169,8 +169,8 @@ Stack {
     height: 120dp
     corner_radius: if lit { 60dp } else { 12dp }
     background: if lit { #f08c00 } else { #3b6cf0 }
-    transition.background: Transition { duration: 400ms }
-    transition.corner_radius: Transition { duration: 400ms, easing: Easing::out_back }
+    transition.background: { duration: 400ms }
+    transition.corner_radius: { duration: 400ms, easing: out_back }
 }
 ```
 
@@ -317,7 +317,7 @@ Wrap {
 
 ### Grid
 
-A track grid. Defaults to `fill` × `fill`, so write `height: Sizing::fit` for a grid that sizes to its rows.
+A track grid. Defaults to `fill` × `fill`, so write `height: fit` for a grid that sizes to its rows.
 
 | Property | Type | Default | Notes |
 | --- | --- | --- | --- |
@@ -328,7 +328,7 @@ A track grid. Defaults to `fill` × `fill`, so write `height: Sizing::fit` for a
 | `row_gap` | `MixedLength` | `0dp` | |
 | `align_items` | `GridAlign` | `GridAlign::stretch` | `stretch`, `start`, `center` or `end` |
 | `areas` | `List<String>` | `[]` | one string per row of space-separated names, with `.` for an empty cell. Must be a constant |
-| `adaptive_columns` | `Option<AdaptiveColumns>` | `Option::None` | as many columns as fit, each at least `min` wide. Replaces `columns` |
+| `adaptive_columns` | `Option<AdaptiveColumns>` | `None` | as many columns as fit, each at least `min` wide. Replaces `columns` |
 
 **Children:** any number. Rows and columns count from 0. Children without a position flow row by row into the free cells.
 
@@ -336,18 +336,18 @@ Each child of a `Grid` can also set:
 
 | Child property | Type | Default |
 | --- | --- | --- |
-| `grid.column` | `Option<U16>` | `Option::None` |
-| `grid.row` | `Option<U16>` | `Option::None` |
+| `grid.column` | `Option<U16>` | `None` |
+| `grid.row` | `Option<U16>` | `None` |
 | `grid.column_span` | `U16` | `1` |
 | `grid.row_span` | `U16` | `1` |
-| `grid.area` | `Option<String>` | `Option::None`: a name from `areas`, resolved at compile time |
+| `grid.area` | `Option<String>` | `None`: a name from `areas`, resolved at compile time |
 
 ```vs
 Grid {
     width: fill
-    height: Sizing::fit
-    columns: [Track::fixed(120dp), Track::fr(1.0), Track::fr(2.0)]
-    auto_rows: Track::fixed(52dp)
+    height: fit
+    columns: [fixed(120dp), fr(1.0), fr(2.0)]
+    auto_rows: fixed(52dp)
     column_gap: 8dp
     row_gap: 8dp
     Text("120dp")
@@ -369,7 +369,7 @@ Layers its children in one box as big as the largest child. Defaults to `fit` ×
 
 | Child property | Type | Default | Notes |
 | --- | --- | --- | --- |
-| `stack.align` | `Option<Alignment2D>` | `Option::None` | overrides `content_align` for this child |
+| `stack.align` | `Option<Alignment2D>` | `None` | overrides `content_align` for this child |
 | `stack.layer` | `I32` | `0` | paint order, low to high. Reading and focus order stay in source order |
 
 The `stack.*` properties also work on children of `Island`, `DragPreview`, `ReorderHandle`, `NavigationStack`, `Modal`, `Sheet` and `Toast`.
@@ -377,7 +377,7 @@ The `stack.*` properties also work on children of `Island`, `DragPreview`, `Reor
 ```vs
 Stack {
     Avatar { name: "Alan Turing"; width: 56dp; height: 56dp }
-    Badge { count: Option::Some(7); stack.align: Option::Some(Alignment2D::top_end) }
+    Badge { count: 7; stack.align: top_end }
 }
 ```
 
@@ -389,8 +389,8 @@ Places each child by insets from its content box. The children don't affect the 
 
 | Child property | Type | Default | Notes |
 | --- | --- | --- | --- |
-| `absolute.top`, `absolute.bottom` | `Option<MixedLength>` | `Option::None` | `%` is of the content box's height |
-| `absolute.start`, `absolute.end` | `Option<MixedLength>` | `Option::None` | `%` is of its width. The edges follow the layout direction |
+| `absolute.top`, `absolute.bottom` | `Option<MixedLength>` | `None` | `%` is of the content box's height |
+| `absolute.start`, `absolute.end` | `Option<MixedLength>` | `None` | `%` is of its width. The edges follow the layout direction |
 
 A `fit` child given both insets on an axis stretches between them. A child given neither sits at the top start. Use `translate` rather than insets for anything that moves every frame.
 
@@ -398,8 +398,8 @@ A `fit` child given both insets on an axis stretches between them. A child given
 Absolute {
     width: fill
     height: 180dp
-    Text("top start") { absolute.top: Option::Some(12dp); absolute.start: Option::Some(12dp) }
-    Text("bottom, 30% in") { absolute.bottom: Option::Some(12dp); absolute.start: Option::Some(30%) }
+    Text("top start") { absolute.top: 12dp; absolute.start: 12dp }
+    Text("bottom, 30% in") { absolute.bottom: 12dp; absolute.start: 30% }
 }
 ```
 
@@ -409,8 +409,8 @@ A column that sets `env.size_class` for its subtree from its own width, so a pan
 
 | Property | Type | Default | Notes |
 | --- | --- | --- | --- |
-| `basis` | `Option<MixedLength>` | `Option::None` | classifies by this constant `dp` width instead of the incoming width |
-| `layout_direction` | `Option<LayoutDirection>` | `Option::None` | `ltr` or `rtl` for the subtree. `None` keeps the parent's direction |
+| `basis` | `Option<MixedLength>` | `None` | classifies by this constant `dp` width instead of the incoming width |
+| `layout_direction` | `Option<LayoutDirection>` | `None` | `ltr` or `rtl` for the subtree. `None` keeps the parent's direction |
 
 **Children:** any number. The subtree is only rebuilt when the size class changes, not on every change of width.
 
@@ -418,7 +418,7 @@ A column that sets `env.size_class` for its subtree from its own width, so a pan
 AdaptiveScope {
     width: fill
     gap: 10dp
-    layout_direction: if rtl { Option::Some(LayoutDirection::rtl) } else { Option::None }
+    layout_direction: if rtl { Some(LayoutDirection::rtl) } else { None }
     Row { width: fill; Text("Start"); Text("End") }
 }
 ```
@@ -452,8 +452,8 @@ BlurView {
     width: 220dp
     padding: 16dp
     corner_radius: 22dp
-    backdrop: Backdrop { blur: 24dp, tint: #ffffff50 }
-    Text("Frosted") { font_weight: FontWeight::bold; color: #ffffff }
+    backdrop: { blur: 24dp, tint: #ffffff50 }
+    Text("Frosted") { font_weight: bold; color: #ffffff }
 }
 ```
 
@@ -464,7 +464,7 @@ A grouping that creates no node: its children join the parent's slot directly. I
 ```vs
 view {
     Fragment {
-        Text(tr(day_key(day))) { font_weight: FontWeight::medium }
+        Text(tr(day_key(day))) { font_weight: medium }
         for c in planned_courses() key c {
             MealCell { course: c }
         }
@@ -567,7 +567,7 @@ node list: VirtualList {
     for i in all key i {
         Row {
             width: fill
-            padding: EdgeInsets { start: 16dp, end: 16dp, top: 8dp, bottom: 8dp }
+            padding: { start: 16dp, end: 16dp, top: 8dp, bottom: 8dp }
             Text(row_name(i))
         }
     }
@@ -585,9 +585,9 @@ The preview of a drag-and-drop source. Write it as a direct child of the node th
 ```vs
 Row {
     focusable: true
-    semantics.role: Role::button
+    semantics.role: button
     semantics.label: name
-    drag: Option::Some(name)
+    drag: name
     drag_kind: "fruit"
     Text(name)
     DragPreview {
@@ -622,7 +622,7 @@ SwipeRow {
     on full_swiped { mails.retain(|m| m != mail) }
     Row { width: fill; padding: 12dp; Text(mail.subject) }
     SwipeActions {
-        edge: SwipeEdge::trailing
+        edge: trailing
         Button("Archive") { width: 86dp; height: fill; background: #3b6cf0; color: #ffffff }
     }
 }
@@ -637,7 +637,7 @@ Pan and zoom its content by dragging, pinching, the wheel or the keys. The conte
 | `min_scale` | `F32` | `1.0` | |
 | `max_scale` | `F32` | `4.0` | |
 | `pan_margin` | `MixedLength` | `0dp` | lets the content move this far past its bounds |
-| `double_tap` | `Option<F32>` | `2.5` | the scale a double tap zooms to. `Option::None` turns double tap off |
+| `double_tap` | `Option<F32>` | `2.5` | the scale a double tap zooms to. `None` turns double tap off |
 
 **Events:** `zoom_changed(ZoomChanged { scale, pan })`. **Children:** at most one. A named viewer can call `zoom_to(scale, smooth)` and `zoom_by(factor, smooth)`.
 
@@ -666,9 +666,9 @@ InteractiveViewer {
 | `line_height` | `Option<MixedLength>` | from the font | |
 | `color` | `Color` | `theme.colors.foreground` | |
 | `text_shadow` | `List<TextShadow>` | `[]` | `TextShadow { x, y: 1dp, blur: 2dp, color, inset }` |
-| `text_outline` | `Option<TextOutline>` | `Option::None` | `TextOutline { width: 1dp, color }`, drawn under the glyphs |
+| `text_outline` | `Option<TextOutline>` | `None` | `TextOutline { width: 1dp, color }`, drawn under the glyphs |
 | `soft_wrap` | `Bool` | `false` | wraps at the box's width |
-| `max_lines` | `Option<U32>` | `Option::None` | |
+| `max_lines` | `Option<U32>` | `None` | |
 | `overflow` | `TextOverflow` | `TextOverflow::clip` | `ellipsis` needs `max_lines` or no wrapping |
 | `align` | `TextAlign` | `TextAlign::start` | `start`, `center` or `end` |
 | `selectable` | `Bool` | `false` | lets people select and copy a `Text` |
@@ -694,9 +694,9 @@ Text {
     soft_wrap: true
     on link(e) { opened = e.url; e.prevent_default() }
     spans: [
-        Span { text: "Read the " },
-        Span { text: "layout guide", link: Option::Some("app://layout"), underline: true },
-        Span { text: ".", font_weight: Option::Some(FontWeight::bold) },
+        { text: "Read the " },
+        { text: "layout guide", link: "app://layout", underline: true },
+        { text: ".", font_weight: bold },
     ]
 }
 ```
@@ -748,7 +748,7 @@ A single-line or multi-line text field with platform editing, selection, undo, i
 | `secure` | `Bool` | `false` | password entry: dots, no copy, no undo history |
 | `multiline` | `Bool` | `false` | wraps the text, and Enter inserts a newline |
 | `input` | `InputKind` | `InputKind::text` | `text`, `digits`, `integer`, `decimal`, `phone`, `email`, `url`, `search`. Picks the soft keyboard and filters what is typed |
-| `max_length` | `Option<U32>` | `Option::None` | counted in characters |
+| `max_length` | `Option<U32>` | `None` | counted in characters |
 | `invalid` | `Bool` | `false` | exposes the field as invalid and turns on `when invalid` |
 
 **Events:** `changed(TextChanged { value })`, and `submitted`, which fires on Enter, or on primary+Enter when `multiline`. **Children:** none.
@@ -772,17 +772,17 @@ A field that holds a number in bounds. While unfocused, you can drag across it t
 | Property | Type | Default | Notes |
 | --- | --- | --- | --- |
 | `value` | `F64` | `0.0` | **two-way** |
-| `min`, `max` | `Option<F64>` | `Option::None` | |
+| `min`, `max` | `Option<F64>` | `None` | |
 | `step` | `F64` | `1.0` | |
-| `precision` | `Option<U8>` | `Option::None` | the number of decimals shown. Defaults to as many as `step` has |
+| `precision` | `Option<U8>` | `None` | the number of decimals shown. Defaults to as many as `step` has |
 
 **Events:** `changed(NumberChanged { value })`. **Children:** none.
 
 ```vs
 NumberField {
     width: 140dp
-    min: Option::Some(0.0)
-    max: Option::Some(10.0)
+    min: 0.0
+    max: 10.0
     step: 0.1
     semantics.label: "Width"
     bind value <=> width
@@ -847,7 +847,7 @@ Minus and plus buttons that step a number. Holding one down repeats the step. It
 | Property | Type | Default | Notes |
 | --- | --- | --- | --- |
 | `value` | `F64` | `0.0` | **two-way** |
-| `min`, `max` | `Option<F64>` | `Option::None` | |
+| `min`, `max` | `Option<F64>` | `None` | |
 | `step` | `F64` | `1.0` | |
 | `wrap` | `Bool` | `false` | goes round from one bound to the other. Needs both bounds |
 | `tint` | `Option<Color>` | text color | styleable |
@@ -857,8 +857,8 @@ Minus and plus buttons that step a number. Holding one down repeats the step. It
 
 ```vs
 Stepper {
-    min: Option::Some(1.0)
-    max: Option::Some(8.0)
+    min: 1.0
+    max: 8.0
     label: "Guests"
     bind value <=> guests
 }
@@ -872,11 +872,11 @@ A value in a range, set by dragging, by clicking the track, or with the arrow ke
 | --- | --- | --- | --- |
 | `value` | `F32` | `0.0` | **two-way** |
 | `min`, `max` | `F32` | `0.0`, `1.0` | |
-| `step` | `Option<F32>` | `Option::None` | snaps the value to a grid |
-| `origin` | `Option<F32>` | `Option::None` | the value the fill starts from. A double click returns to it |
+| `step` | `Option<F32>` | `None` | snaps the value to a grid |
+| `origin` | `Option<F32>` | `None` | the value the fill starts from. A double click returns to it |
 | `marks` | `Bool` | `false` | a tick at each step |
 | `axis` | `Axis` | `Axis::row` | `column` stands the slider up, growing upward |
-| `tint` | `Option<Color>` | `Option::None` | styleable. The fill color |
+| `tint` | `Option<Color>` | `None` | styleable. The fill color |
 
 **Events:** `changed(SliderChanged { value })`. **Children:** none.
 
@@ -885,7 +885,7 @@ Slider {
     width: fill
     min: 1.0
     max: 5.0
-    step: Option::Some(1.0)
+    step: 1.0
     marks: true
     semantics.label: "Rating"
     bind value <=> rating
@@ -1025,7 +1025,7 @@ A raster image. Animated GIF, APNG, WebP and AVIF images play.
 | `source` | `ImageAsset` | — (draws nothing) | **primary** |
 | `url` | `String` | `""` | when not empty, replaces `source` and is fetched by the app's image loader |
 | `fit` | `ImageFit` | `ImageFit::contain` | styleable |
-| `tint` | `Option<Color>` | `Option::None` | styleable |
+| `tint` | `Option<Color>` | `None` | styleable |
 | `animate` | `Bool` | `true` | `false` holds the first frame |
 
 **Events:** `loaded(SizeDp)` arrives once the image is drawn. `failed` fires when the source can't be read or decoded. **Children:** none.
@@ -1035,7 +1035,7 @@ Image(asset("photos/landscape.png")) {
     width: fill
     height: 240dp
     corner_radius: 16dp
-    fit: ImageFit::cover
+    fit: cover
     semantics.label: "A landscape at dusk"
 }
 ```
@@ -1048,7 +1048,7 @@ A vector image.
 | --- | --- | --- | --- |
 | `source` | `SvgAsset` | — | **primary** |
 | `fit` | `ImageFit` | `ImageFit::contain` | styleable |
-| `tint` | `Option<Color>` | `Option::None` | styleable. Recolors a monochrome icon |
+| `tint` | `Option<Color>` | `None` | styleable. Recolors a monochrome icon |
 
 **Events:** `loaded(SizeDp)`, `failed`. **Children:** none.
 
@@ -1056,7 +1056,7 @@ A vector image.
 Svg(asset("icons/bell.svg")) {
     width: 22dp
     height: 22dp
-    tint: Option::Some(theme.colors.foreground)
+    tint: theme.colors.foreground
     semantics.label: "Notifications"
 }
 ```
@@ -1076,7 +1076,7 @@ A QR code of its text, encoded again whenever the text changes. Give it a square
 **Children:** none.
 
 ```vs
-QrCode(link) { width: 160dp; height: 160dp; ecc: QrEcc::high; label: "Invite link" }
+QrCode(link) { width: 160dp; height: 160dp; ecc: high; label: "Invite link" }
 ```
 
 ### Video
@@ -1085,10 +1085,10 @@ A video played by the platform's own player. It can play an asset, a file, an `h
 
 | Property | Type | Default | Notes |
 | --- | --- | --- | --- |
-| `source` | `Option<VideoAsset>` | `Option::None` | **primary** |
+| `source` | `Option<VideoAsset>` | `None` | **primary** |
 | `url` | `String` | `""` | when not empty, plays this instead |
 | `fit` | `ImageFit` | `ImageFit::contain` | styleable |
-| `tint` | `Option<Color>` | `Option::None` | styleable |
+| `tint` | `Option<Color>` | `None` | styleable |
 | `playing` | `Bool` | `false` | **two-way**. Written back when the clip ends |
 | `looping` | `Bool` | `false` | |
 | `muted` | `Bool` | `false` | |
@@ -1124,12 +1124,12 @@ A live camera feed.
 
 | Property | Type | Default | Notes |
 | --- | --- | --- | --- |
-| `facing` | `Option<CameraFacing>` | `Option::None` (the platform's default camera) | `front`, `back` or `external` |
+| `facing` | `Option<CameraFacing>` | `None` (the platform's default camera) | `front`, `back` or `external` |
 | `device` | `String` | `""` | a platform camera ID. Takes precedence over `facing` |
 | `fit` | `ImageFit` | `ImageFit::cover` | styleable |
-| `tint` | `Option<Color>` | `Option::None` | styleable |
+| `tint` | `Option<Color>` | `None` | styleable |
 | `playing` | `Bool` | `true` | **two-way**. Pausing releases the camera |
-| `mirror` | `Option<Bool>` | `Option::None` (cameras that face the user are mirrored) | |
+| `mirror` | `Option<Bool>` | `None` (cameras that face the user are mirrored) | |
 
 **Events:**
 - `playing_changed(Bool)`.
@@ -1140,7 +1140,7 @@ A live camera feed.
 
 ```vs
 CameraView {
-    facing: CameraFacing::back
+    facing: back
     width: fill
     height: 240dp
     bind playing <=> on
@@ -1177,7 +1177,7 @@ A pill-shaped track that fills from its start edge. With no `value`, it sweeps t
 
 | Property | Type | Default | Notes |
 | --- | --- | --- | --- |
-| `value` | `Option<F32>` | `Option::None` | `None` means the length is unknown |
+| `value` | `Option<F32>` | `None` | `None` means the length is unknown |
 | `min`, `max` | `F32` | `0.0`, `1.0` | |
 | `tint` | `Option<Color>` | accent blue | styleable |
 | `label` | `String` | `""` | localizable. The accessible name |
@@ -1185,7 +1185,7 @@ A pill-shaped track that fills from its start edge. With no `value`, it sweeps t
 **Children:** none.
 
 ```vs
-ProgressBar { width: fill; value: Option::Some(done); label: "Upload" }
+ProgressBar { width: fill; value: done; label: "Upload" }
 ```
 
 ### ProgressRing
@@ -1193,7 +1193,7 @@ ProgressBar { width: fill; value: Option::Some(done); label: "Upload" }
 A 32 dp ring that fills clockwise from the top. It has the same properties as `ProgressBar`.
 
 ```vs
-ProgressRing { value: Option::Some(done); tint: Option::Some(#0ca678); label: "Sync" }
+ProgressRing { value: done; tint: #0ca678; label: "Sync" }
 ```
 
 ### Spinner
@@ -1215,7 +1215,7 @@ A count in a pill, or a dot when there is no count. It takes the text style prop
 
 | Property | Type | Default | Notes |
 | --- | --- | --- | --- |
-| `count` | `Option<I32>` | `Option::None` (an 8 dp dot) | |
+| `count` | `Option<I32>` | `None` (an 8 dp dot) | |
 | `max` | `I32` | `99` | above this, shows `99+` |
 | `tint` | `Option<Color>` | `#b3261e` | styleable |
 | `label` | `String` | `""` | localizable. The accessible name, used instead of the count |
@@ -1223,7 +1223,7 @@ A count in a pill, or a dot when there is no count. It takes the text style prop
 **Children:** none.
 
 ```vs
-Badge { count: Option::Some(count as I32); max: 9; tint: Option::Some(#3b6cf0) }
+Badge { count: count as I32; max: 9; tint: #3b6cf0 }
 ```
 
 ### Avatar
@@ -1233,13 +1233,13 @@ A person's photo cropped to a circle, or their initials on a color picked from t
 | Property | Type | Default | Notes |
 | --- | --- | --- | --- |
 | `name` | `String` | — | localizable. The source of the initials and the accessible name |
-| `image` | `Option<ImageAsset>` | `Option::None` | the photo, which covers the circle |
+| `image` | `Option<ImageAsset>` | `None` | the photo, which covers the circle |
 | `tint` | `Option<Color>` | picked from `name` | styleable |
 
 **Children:** none.
 
 ```vs
-Avatar { name: "Ada Lovelace"; image: Option::Some(asset("photos/portrait.png")) }
+Avatar { name: "Ada Lovelace"; image: asset("photos/portrait.png") }
 ```
 
 ### LevelMeter
@@ -1258,7 +1258,7 @@ A level along a track, like an audio meter: lit in a calm, a warning (from 70%) 
 **Children:** none.
 
 ```vs
-LevelMeter { value: level; axis: Axis::column; segments: 0; label: "Input" }
+LevelMeter { value: level; axis: column; segments: 0; label: "Input" }
 ```
 
 ### NeedleMeter
@@ -1359,7 +1359,7 @@ Disclosure {
     width: fill
     gap: 6dp
     bind expanded <=> shipping
-    Text("Shipping") { font_weight: FontWeight::semibold }
+    Text("Shipping") { font_weight: semibold }
     Text("Orders ship within two working days.") { width: fill; soft_wrap: true }
 }
 ```
@@ -1384,9 +1384,9 @@ Modal {
         padding: 22dp
         corner_radius: 16dp
         background: theme.colors.surface
-        semantics.role: Role::dialog
+        semantics.role: dialog
         semantics.label: "Delete the album?"
-        Text("Delete the album?") { font_weight: FontWeight::bold }
+        Text("Delete the album?") { font_weight: bold }
         Button("Delete") { on click { confirm = false } }
     }
 }
@@ -1416,7 +1416,7 @@ Sheet {
         height: fill
         padding: 20dp
         background: theme.colors.surface
-        Text("Share") { font_weight: FontWeight::bold }
+        Text("Share") { font_weight: bold }
     }
 }
 ```
@@ -1435,7 +1435,7 @@ A notice layer at the bottom of the window. It doesn't take focus and never clos
 Toast {
     open: showing
     Row {
-        margin: EdgeInsets { bottom: 28dp }
+        margin: { bottom: 28dp }
         padding: 12dp
         corner_radius: 12dp
         background: #1f2328
@@ -1503,8 +1503,8 @@ An invisible node that takes no space and listens for a key chord. Its only even
 
 ```vs
 KeyShortcut {
-    chord: KeyChord { key: Key::char('k'), primary: true }
-    scope: ShortcutScope::window
+    chord: { key: char('k'), primary: true }
+    scope: window
     on triggered { search.focus() }
 }
 ```

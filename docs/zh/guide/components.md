@@ -51,12 +51,12 @@ component Badge {
     view {
         Row {
             gap: 6dp
-            padding: EdgeInsets::axes(inline: 10dp, block: 4dp)
+            padding: axes(inline: 10dp, block: 4dp)
             corner_radius: 10dp
             background: if muted { theme.colors.surface } else { theme.colors.primary }
             Text(label) { color: if muted { theme.colors.muted } else { theme.colors.on_primary } }
             if count > 0 {
-                Text("{count}") { font_weight: FontWeight::bold; color: theme.colors.on_primary }
+                Text("{count}") { font_weight: bold; color: theme.colors.on_primary }
             }
         }
     }
@@ -83,7 +83,7 @@ component Card {
 
     view {
         Column {
-            Text(title) { font_weight: FontWeight::semibold }
+            Text(title) { font_weight: semibold }
             Text(subtitle) { color: theme.colors.muted }
         }
     }
@@ -149,7 +149,7 @@ component SwitchRow {
         Row {
             width: fill
             gap: 12dp
-            align: Align::center
+            align: center
             Text(title) { width: fill }
             Toggle {
                 semantics.label: title
@@ -198,7 +198,7 @@ export component Card {
             padding: if padded { 16dp } else { 0dp }
             corner_radius: 14dp
             background: theme.colors.surface
-            border: Border { width: 1dp, color: theme.colors.outline }
+            border: { width: 1dp, color: theme.colors.outline }
             slot
         }
     }
@@ -207,7 +207,7 @@ export component Card {
 
 ```vs
 Card {
-    Text("Ingredients") { font_weight: FontWeight::semibold }
+    Text("Ingredients") { font_weight: semibold }
     Text("2 eggs, 200 g flour")
 }
 ```
@@ -226,8 +226,8 @@ export component Section {
             gap: 10dp
             Row {
                 width: fill
-                align: Align::center
-                Text(title) { width: fill; font_size: 17sp; font_weight: FontWeight::semibold }
+                align: center
+                Text(title) { width: fill; font_size: 17sp; font_weight: semibold }
                 slot actions
             }
             slot
@@ -349,7 +349,7 @@ component Fact {
         Row {
             width: fill
             Text(label) { width: fill; color: theme.colors.muted }
-            Text(value) { font_weight: FontWeight::semibold }
+            Text(value) { font_weight: semibold }
         }
     }
 }

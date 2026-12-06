@@ -729,18 +729,20 @@ $ viso serve web-gpu --profile shipping
 用唯一的规范格式排版 `.vs` 源码。
 
 ```text
-viso fmt [PATH]... [--check]
+viso fmt [PATH]... [--check] [--simplify]
 ```
 
 | 参数 / 选项 | 含义 |
 |---|---|
 | `[PATH]...` | 要格式化的文件和目录；不写时为项目的 `src/`、`tests/` 和 `Viso.toml` |
 | `--check` | 不写入；有未格式化的文件时以 `1` 退出并列出它们 |
+| `--simplify` | 先把每个值改成短写法（`Align::center` 写作 `center`），只保留文件仍能编译的改写 |
 
 ```bash
 viso fmt
 viso fmt src/app.vs
 viso fmt --check
+viso fmt --simplify
 ```
 
 ## viso check

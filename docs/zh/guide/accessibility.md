@@ -37,7 +37,7 @@ Button("✕") { semantics.label: "Close"; on click { open = false } }
 Svg(asset("icons/bell.svg")) {
     width: 22dp
     height: 22dp
-    tint: Option::Some(theme.colors.foreground)
+    tint: theme.colors.foreground
     semantics.label: "Notifications"
 }
 ```
@@ -51,8 +51,8 @@ Svg(asset("icons/bell.svg")) {
 ```vs
 Text("Settings") {
     font_size: 28sp
-    font_weight: FontWeight::bold
-    semantics.role: Role::heading
+    font_weight: bold
+    semantics.role: heading
     semantics.heading_level: 1
 }
 ```
@@ -68,13 +68,13 @@ Row {
     gap: 12dp
     padding: 12dp
     focusable: true
-    semantics.role: Role::link
+    semantics.role: link
     semantics.merge: true
     semantics.hint: "Opens the article"
     on click { open(article.id) }
     Svg(asset("icons/star.svg")) { width: 22dp; height: 22dp; semantics.hidden: true }
     Column {
-        Text("Retained mode, explained") { font_weight: FontWeight::semibold }
+        Text("Retained mode, explained") { font_weight: semibold }
         Text("5 min read") { font_size: 12sp; color: theme.colors.muted }
     }
 }
@@ -87,10 +87,10 @@ Row {
 带 `semantics.live` 的文字在变化时会被播报。状态与表单错误用 `polite`（排队等候），只有紧急打断才用 `assertive`：
 
 ```vs
-Text(status) { semantics.live: LiveRegion::polite; color: theme.colors.muted }
+Text(status) { semantics.live: polite; color: theme.colors.muted }
 
 if issue != "" {
-    Text(issue) { color: theme.colors.error; semantics.live: LiveRegion::polite }
+    Text(issue) { color: theme.colors.error; semantics.live: polite }
 }
 ```
 
@@ -100,7 +100,7 @@ if issue != "" {
 
 用容器拼出的控件——可点击的 `Row`、星级评分、色块——必须向辅助技术提供内置 widget 会提供的信息。对于处理 `click`、`tap`、`double_tap`、`long_press`、`drag_*`、`swipe`、`pinch_*` 或 `key_down` 的非交互节点（包括你组件的根节点），Viso 要求三件事：
 
-1. **角色**，且不是 `group`：`semantics.role: Role::button`。
+1. **角色**，且不是 `group`：`semantics.role: button`。
 2. **名称**：`semantics.label`，或其内部的文字。
 3. **键盘路径**：`focusable: true` 加 `click` handler（只处理 `tap` 或指针事件不算）。
 
@@ -115,7 +115,7 @@ component Rating {
         Row {
             gap: 4dp
             focusable: true
-            semantics.role: Role::slider
+            semantics.role: slider
             semantics.label: "Rating"
             semantics.value: "{value} of 5 stars"
             on key_down(e) {
@@ -130,7 +130,7 @@ component Rating {
                 Svg(asset("icons/star.svg")) {
                     width: 26dp
                     height: 26dp
-                    tint: Option::Some(if n <= value { #f59f00 } else { theme.colors.outline })
+                    tint: if n <= value { #f59f00 } else { theme.colors.outline }
                     semantics.hidden: true
                     on click { emit changed(n) }
                 }
@@ -180,8 +180,8 @@ node password: TextInput { placeholder: "Password"; secure: true; semantics.labe
 
 ```vs
 KeyShortcut {
-    chord: KeyChord { key: Key::char('s'), primary: true }
-    scope: ShortcutScope::window
+    chord: { key: char('s'), primary: true }
+    scope: window
     on triggered { save() }
 }
 ```

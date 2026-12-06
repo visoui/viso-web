@@ -302,7 +302,7 @@ A pass that reads `time` or `history` keeps the viewport drawing. See [Games](/g
 - During `viso run`, editing a shader recompiles it in the background and swaps it in at a frame boundary. A shader that fails to compile keeps the last good one running, and the error points at the source line. See [Hot reload](/guide/hot-reload).
 
 ::: tip Before writing a shader
-Gradients, multiple fills, shadows, inner shadows, blur and frosted glass are built in: `background: [..]` with `Fill::linear` and `Fill::radial`, `shadow:`, `backdrop: Backdrop { .. }` and `BlurView`. They are cheaper and need no code. See [Styling](/guide/styling).
+Gradients, multiple fills, shadows, inner shadows, blur and frosted glass are built in: `background: [..]` with `linear { .. }` and `radial { .. }`, `shadow:`, `backdrop: { .. }` and `BlurView`. They are cheaper and need no code. See [Styling](/guide/styling).
 :::
 
 Sources: [examples/10-custom-shader](https://github.com/visoui/viso/tree/main/examples/10-custom-shader), [examples/spectra](https://github.com/visoui/viso/tree/main/examples/spectra) (a gallery of shader art), [examples/materials](https://github.com/visoui/viso/tree/main/examples/materials).

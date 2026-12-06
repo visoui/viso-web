@@ -74,7 +74,7 @@ tuple_type    = "(", type, ",", [ type, { ",", type }, [ "," ] ], ")" ;
 
 ```vs
 state items: List<Item> = []
-state pick: Option<EntityId> = Option::None
+state pick: Option<EntityId> = None
 state step: Fn(I64) -> I64 = |x| x + 1
 resource profile: Resource<Profile, String> { load = fetch(1); key = 1 }
 ```
@@ -175,7 +175,7 @@ fn area_of<T>(x: T) -> I64 where T: Shape { return x.area() }
 
 action go() {
     let a = total([Sq { s: 3 }, Sq { s: 1 }])        // T inferred as Sq
-    let b = total::<Rect>([Rect { w: 2, h: 5 }])    // T given explicitly
+    let b = total::<Rect>([{ w: 2, h: 5 }])    // T given explicitly
 }
 ```
 
@@ -232,7 +232,7 @@ fn best_name(card: Card) -> String {
 | 写法 | 含义 |
 | --- | --- |
 | `Some(v)`、`None`、`Ok(v)`、`Err(e)` | 构造器；`Option::Some(v)`、`Result::Ok(v)` 含义相同 |
-| `match o { Option::Some(v) => …, Option::None => … }` | 分别处理每种情况，检查穷尽性 |
+| `match o { Some(v) => …, None => … }` | 分别处理每种情况，检查穷尽性 |
 | `o ?? fallback` | `o` 里的值，或 `fallback` |
 | `o?.field`、`o?.method()` | 访问 `Option` 内部，结果仍是 `Option` |
 | `expr?` | 从所在可调用项提前返回 `None` / `Err(e)` |

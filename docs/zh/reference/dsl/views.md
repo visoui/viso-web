@@ -92,7 +92,7 @@ Text(title) {
     font_size: 17sp
     color: theme.colors.muted
     semantics.role: heading
-    transition.color: Transition { duration: 120ms }
+    transition.color: { duration: 120ms }
 }
 ```
 
@@ -100,7 +100,7 @@ Text(title) {
 - 右侧必须是纯表达式。
 - 属性必须存在于该节点上（`E3101`），每个节点上只能绑定一次（`E3102`）。
 - 点分路径可以访问属性组（`semantics.*`、`transition.*`）以及父节点提供给子节点的属性（`grid.column`、`stack.align`、`absolute.top` 等）。父节点不对时报 `E3702`。
-- 期望类型是 enum 时，只写 variant 名即可：`align: center`、`width: fill`、`font_weight: semibold`，带值的也一样：`width: fill { weight: 2.0 }`、`corner_shape: superellipse(3.0)`。若同名的值或函数也在作用域中，属于歧义（`E2002`）。
+- 期望类型是 enum 时，只写 variant 名即可：`align: center`、`width: fill`、`font_weight: semibold`，带值的也一样：`width: fill { weight: 2.0 }`、`corner_shape: superellipse(3.0)`。期望类型是 record 时可省略 record 名：`border: { width: 1dp, color: theme.colors.outline }`、`shadow: [{ y: 6dp, blur: 16dp, color: #00000038 }, { y: 1dp, color: #ffffff40, inset: true }]`。调用可直接写期望类型上的函数：`corner_radius: top(16dp)`、`padding: axes(16dp, 8dp)`。若同名的值或函数也在作用域中，属于歧义（`E2002`）。见[表达式](/zh/reference/dsl/expressions#省略类型名)。
 - 部分值会自动提升：`T` 到 `Option<T>`、长度到 `Sizing`、`EdgeInsets` 或 `CornerRadius`、`Color` 到 `Fill`、`T` 到 `List<T>`。所以 `max_width: 640dp`、`padding: 12dp`、`background: #fff` 都能写。参见 [Widget](/zh/reference/widgets#值提升)。
 
 ### 主属性
@@ -207,7 +207,7 @@ export component Section {
     view {
         Column {
             Row {
-                Text(title) { font_weight: FontWeight::semibold }
+                Text(title) { font_weight: semibold }
                 slot actions
             }
             slot
@@ -296,7 +296,7 @@ view_match_arm = pattern, [ "if", expression ], "=>", view_block ;
 match profile.state {
     ResourceState::idle => { Text("Nothing asked for yet.") }
     ResourceState::loading => { Spinner { label: "Loading" } }
-    ResourceState::ready(p) => { Text(p.name) { font_weight: FontWeight::bold } }
+    ResourceState::ready(p) => { Text(p.name) { font_weight: bold } }
     ResourceState::error(why) => { Text(why) { color: theme.colors.error } }
     ResourceState::reloading(p) => { Text(p.name) { opacity: 0.5 } }
 }
@@ -322,8 +322,8 @@ export style Filled for Button {
     background: theme.colors.primary
     color: theme.colors.on_primary
     corner_radius: 10dp
-    padding: EdgeInsets { start: 16dp, end: 16dp, top: 9dp, bottom: 9dp }
-    transition.background: Transition { duration: 120ms }
+    padding: { start: 16dp, end: 16dp, top: 9dp, bottom: 9dp }
+    transition.background: { duration: 120ms }
 
     when hover {
         background: theme.colors.primary_hover
@@ -375,8 +375,8 @@ theme_decl = "theme", identifier, [ ":", type_path ], "{", { identifier, "=", ex
 ```vs
 // `Light` is another theme declared in the package.
 theme Brand: Light {
-    colors = ColorPalette { primary: #00a86b, ..theme.colors }
-    spacing = SpacingScale { large: 20dp }
+    colors = { primary: #00a86b, ..theme.colors }
+    spacing = { large: 20dp }
 }
 ```
 

@@ -729,18 +729,20 @@ With `--profile release` or `--profile shipping`, `viso serve` builds that profi
 Lay `.vs` sources out in the one canonical format.
 
 ```text
-viso fmt [PATH]... [--check]
+viso fmt [PATH]... [--check] [--simplify]
 ```
 
 | Argument / option | Meaning |
 |---|---|
 | `[PATH]...` | files and directories to format; the project's `src/` and `tests/`, and `Viso.toml`, when none is named |
 | `--check` | write nothing; exit `1` naming each file that is not formatted |
+| `--simplify` | first write each value short (`center` for `Align::center`), keeping what the file still compiles with |
 
 ```bash
 viso fmt
 viso fmt src/app.vs
 viso fmt --check
+viso fmt --simplify
 ```
 
 ## viso check

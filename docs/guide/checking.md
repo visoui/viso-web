@@ -73,11 +73,14 @@ viso check --a11y strict --i18n strict --json
 viso fmt                  # the .vs files of src/ and tests/, and Viso.toml
 viso fmt src/app.vs       # one file, or a directory
 viso fmt --check          # write nothing; fail when a file is not formatted
+viso fmt --simplify       # write each value short first
 ```
 
 There is one canonical layout and no options to argue about. Only files whose text changes are written. A file that does not parse is reported and left as it is.
 
 `--check` exits `1` and names each file that would change, with the first line that differs — use it in CI. In `Viso.toml` only spacing is normalized; keys, values, order and comments stay as you wrote them.
+
+`--simplify` first rewrites each value of your package's files the short way: `center` for `Align::center`, `{ width: 1dp }` for `Border { width: 1dp }`, `top(16dp)` for `CornerRadius::top(16dp)`, `640dp` for `Option::Some(640dp)` where a value is promoted. The compiler checks every rewrite: one that would add an error, or keep the view from mounting, is left as you wrote it. In your editor, the language server offers each of these rewrites as a code action.
 
 The language server formats with the same layout, so format-on-save in your editor and `viso fmt` always agree.
 

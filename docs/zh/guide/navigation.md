@@ -40,7 +40,7 @@ export component Account {
 }
 ```
 
-整个 `Tabs` 是一个 Tab 停靠点，方向键在标签之间移动。手机风格的底部标签栏用任意 Row 都行：vcall 示例自己搭了一个，`Role::tab_list` 的 `Row` 里放标为 `semantics.role: Role::tab` 的条目，再用一个 enum state 记录当前分区。
+整个 `Tabs` 是一个 Tab 停靠点，方向键在标签之间移动。手机风格的底部标签栏用任意 Row 都行：vcall 示例自己搭了一个，`Role::tab_list` 的 `Row` 里放标为 `semantics.role: tab` 的条目，再用一个 enum state 记录当前分区。
 
 ## 页面栈
 
@@ -58,13 +58,13 @@ export component Mail {
             Column {
                 padding: 16dp
                 gap: 10dp
-                Text("Inbox") { font_size: 18sp; font_weight: FontWeight::bold }
+                Text("Inbox") { font_size: 18sp; font_weight: bold }
                 Button("Open the first") { on click { step = 1 } }
             }
             Column {
                 padding: 16dp
                 gap: 10dp
-                Text("Lunch on Friday?") { font_size: 18sp; font_weight: FontWeight::bold }
+                Text("Lunch on Friday?") { font_size: 18sp; font_weight: bold }
                 Button("Back") { on click { step = 0 } }
             }
         }
@@ -282,9 +282,9 @@ Modal {
         padding: 22dp
         corner_radius: 16dp
         background: theme.colors.surface
-        semantics.role: Role::dialog
+        semantics.role: dialog
         semantics.label: "Delete the album?"
-        Text("Delete the album?") { font_size: 18sp; font_weight: FontWeight::bold }
+        Text("Delete the album?") { font_size: 18sp; font_weight: bold }
         Row {
             gap: 8dp
             Button("Cancel") { on click { confirm = false } }
@@ -302,22 +302,22 @@ Sheet {
         height: fill
         padding: 20dp
         background: theme.colors.surface
-        semantics.role: Role::dialog
+        semantics.role: dialog
         semantics.label: "Share"
-        Text("Share") { font_size: 18sp; font_weight: FontWeight::bold }
+        Text("Share") { font_size: 18sp; font_weight: bold }
         Button("Close") { on click { sheet = false } }
     }
 }
 ```
 
-`Sheet` 默认从底部滑到某个 `detents` 位置；`edge: SheetEdge::trailing` 是侧边面板，`edge: SheetEdge::top` 是顶部横幅。浮层不要写在 `Scroll` 里面。参见 [组件参考](/zh/reference/widgets)。
+`Sheet` 默认从底部滑到某个 `detents` 位置；`edge: trailing` 是侧边面板，`edge: top` 是顶部横幅。浮层不要写在 `Scroll` 里面。参见 [组件参考](/zh/reference/widgets)。
 
 ## 随窗口调整
 
 导航的形态常随窗口变化：宽窗口上列表与详情并排，手机上是页面栈。读取 `env.size_class` 来选择：
 
 ```vs
-computed wide: Bool = env.size_class == SizeClass::Expanded
+computed wide: Bool = env.size_class == Expanded
 
 view {
     if wide {

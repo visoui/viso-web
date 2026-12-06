@@ -179,7 +179,7 @@ import viso::i18n::tr
 import trip::{Here, locate, share_place, load_note, save_note}
 
 export component App {
-    state here: Option<Here> = Option::None
+    state here: Option<Here> = None
     state problem = ""
     state draft = ""
     state saved = 0
@@ -197,8 +197,8 @@ export component App {
     }
 
     computed located: Bool = match here {
-        Option::Some(_) => true
-        Option::None => false
+        Some(_) => true
+        None => false
     }
 
     resource note: Resource<String, String> {
@@ -211,7 +211,7 @@ export component App {
         problem = ""
         start find_me() as finding {
             policy = [TaskPolicy::keep_latest]
-            success (spot) { here = Option::Some(spot) }
+            success (spot) { here = Some(spot) }
             error (message) { problem = message }
         }
     }
@@ -246,17 +246,17 @@ export component App {
                     enabled: located
                     on click {
                         match here {
-                            Option::Some(p) => { share_place(p.lat, p.lon) }
-                            Option::None => {}
+                            Some(p) => { share_place(p.lat, p.lon) }
+                            None => {}
                         }
                     }
                 }
             }
             match here {
-                Option::Some(p) => {
+                Some(p) => {
                     Text(tr("app.here", lat: p.lat, lon: p.lon)) { color: theme.colors.foreground }
                 }
-                Option::None => {
+                None => {
                     Text(tr("app.nowhere")) { color: theme.colors.muted }
                 }
             }

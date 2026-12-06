@@ -233,6 +233,50 @@ q.trim().to_lowercase()
 - `expr?` propagates: on `None` or `Err(e)` it returns that from the enclosing callable, which must return a compatible `Option` or `Result`.
 - There is no dynamic method lookup by string.
 
+## Values written short
+
+Where the type a value is to have is known, the value can leave the type's name out:
+
+```vs
+enum Mode { light; dark }
+
+fn label(mode: Mode) -> String {
+    if mode == dark { "Dark" } else { "Light" }
+}
+
+export component Settings {
+    state mode: Mode = light
+
+    view {
+        Grid {
+            columns: [fixed(160dp), fr(1.0)]
+            border: { width: 1dp, color: theme.colors.outline }
+            corner_radius: top(16dp)
+            shadow: [{ y: 6dp, blur: 16dp, color: #00000038 }, { y: 1dp, color: #ffffff40, inset: true }]
+            Text(label(mode)) { font_weight: semibold }
+            Button("Switch") {
+                on click { mode = if mode == dark { light } else { dark } }
+            }
+        }
+    }
+}
+```
+
+Here `light` and `dark` are `Mode::light` and `Mode::dark`, `fixed(160dp)` is `Track::fixed(160dp)`, the `{ width: … }` literal is a `Border`, the two in `shadow` are `Shadow`s, `top(16dp)` is `CornerRadius::top(16dp)` and `semibold` is `FontWeight::semibold`.
+
+The type is known in a property value, a record field, an argument, a list item, a typed `let`, `state`, `computed` or `input`, a field's or parameter's default, an assignment, a `return` or a block's last expression, the branches of an `if` or `match` there, and the other side of `==` or `!=` when one side is an enum.
+
+- **A variant** of the expected enum (or its `Option`): `center`, `fill { weight: 2.0 }`, `superellipse(3.0)`.
+- **A record** without its name: a `{` followed by `label:` or `..base` is a record of the type expected, of its `Option`, or of the items of its `List`. Where an enum is expected, name the variant (`fill { weight: 2.0 }`): an enum may have several record variants. `{}` is still an empty block.
+- **A function** of the expected type: a call of a name that is no variant calls the type's function of that name, one without `self` that returns the type: `top(16dp)`, `axes(16dp, 8dp)`.
+- A name that is also a value or a function in scope is ambiguous (`E2002`); the fixes offer both spellings. Parentheses opt out: `(center)` is the value named `center`.
+- Match patterns keep the path, because a bare name in a pattern binds. `Some`, `None`, `Ok` and `Err` are bare everywhere.
+- Where nothing gives the type (`let x = center`), write the path.
+
+::: tip
+`viso fmt --simplify` rewrites existing code this way. The compiler checks each rewrite and keeps only those the file still compiles with.
+:::
+
 ## `if` expressions
 
 ```text

@@ -52,7 +52,7 @@ export system Player implements FixedUpdate {
     @probe state jumps = 0
 
     action fixed_update(frame: FixedFrame) {
-        if frame.input.pressed(InputAction::jump) {
+        if frame.input.pressed(jump) {
             jumps += 1
         }
     }
@@ -139,7 +139,7 @@ action startup(cx: GameStart) {
 
     let hero = Bundle::prefab(Prefab::hero).at(at(-2.0, 0.9)).tag(Tag::Pip)
     let id = w.spawn(hero.sprite(SHEET.frame(0).size(2.0, 2.0)).model(Model::hidden))
-    pip = Option::Some(id)
+    pip = Some(id)
     cx.kit.camera(CameraRig::fixed(behind(0.0, 9.0, 40.0), at(0.0, 9.0)).ortho(20.0).flat())
     cx.kit.light(id, Vec3F32::new(1.0f32, 0.8f32, 0.45f32), 0.6, 6.0)
 }
@@ -198,7 +198,7 @@ export component Moonmint {
             GameViewport { width: fill; height: fill }
 
             Row {
-                stack.align: Alignment2D::top
+                stack.align: top
                 padding: 14dp
                 gap: 10dp
                 Text("SCORE") { font_size: 12sp; font_weight: semibold }
@@ -208,12 +208,12 @@ export component Moonmint {
             }
 
             if game.is_paused() {
-                Text("PAUSED") { stack.align: Alignment2D::center; font_size: 40sp }
+                Text("PAUSED") { stack.align: center; font_size: 40sp }
             }
 
             KeyShortcut {
-                chord: KeyChord { key: Key::escape }
-                scope: ShortcutScope::window
+                chord: { key: escape }
+                scope: window
                 on triggered {
                     if game.is_paused() { game.resume() } else { game.pause() }
                 }

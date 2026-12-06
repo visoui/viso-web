@@ -11,7 +11,7 @@ export component Counter {
     view {
         Row {
             gap: 12dp
-            align: Align::center
+            align: center
             Button("−") { on click { count -= 1 } }
             Text("{count}") { font_size: 24sp }
             Button("+") { on click { count += 1 } }
@@ -28,12 +28,12 @@ export component Counter {
 state count = 0                        // I64，推断得出
 state name = ""                        // String
 state volume: F32 = 0.8                // 显式类型
-state picked: Option<I64> = Option::None
+state picked: Option<I64> = None
 state tags: List<String> = []
 state form: Signup = Signup {}         // 全部字段有默认值的 record
 ```
 
-初值能确定类型时可以省略类型；空列表、`Option::None` 以及非 `I64`/`F64` 的数字需要写明。
+初值能确定类型时可以省略类型；空列表、`None` 以及非 `I64`/`F64` 的数字需要写明。
 
 ### 初始化顺序
 
@@ -69,12 +69,12 @@ enum Phase {
 
 export component SignUpForm {
     state form: Signup = Signup {}
-    state phase: Phase = Phase::editing
+    state phase: Phase = editing
     // ...
 }
 ```
 
-`@derive(Eq)` 让值可以用 `==` 比较，例如 `phase == Phase::sending`。
+`@derive(Eq)` 让值可以用 `==` 比较，例如 `phase == sending`。
 
 ## 修改 state
 
@@ -82,7 +82,7 @@ state 在 **handler**（`on click { .. }`）和 **action** 里修改。可以赋
 
 ```vs
 on click { count += 1 }
-on click { name = "" ; picked = Option::Some(3) }
+on click { name = "" ; picked = Some(3) }
 on click { tags.push("new") }
 on click { tags.retain(|t| t != "old") }
 on click { form = Signup {} }
@@ -111,7 +111,7 @@ export component Basket {
     state next_id = 1
 
     action add(name: String) {
-        items.push(Item { id: next_id, name: name })
+        items.push({ id: next_id, name: name })
         next_id += 1
     }
 
@@ -161,7 +161,7 @@ export component Cart {
         Column {
             gap: 8dp
             Text(label)
-            Text("Due: ${due}") { font_weight: FontWeight::bold }
+            Text("Due: ${due}") { font_weight: bold }
             TextInput { placeholder: "Coupon"; bind value <=> coupon }
         }
     }
@@ -242,8 +242,8 @@ record Tenths {}
 impl TwoWayConverter<I64, F32> for Tenths {
     fn to_view(model: I64) -> F32 { (model as F32) / 10.0 }
     fn to_model(view: F32) -> Option<I64> {
-        if view > 8.0 { return Option::None }
-        Option::Some((view * 10.0) as I64)
+        if view > 8.0 { return None }
+        Some((view * 10.0) as I64)
     }
 }
 
@@ -251,7 +251,7 @@ export component Dial {
     state level = 0
 
     view {
-        Slider { min: 0.0; max: 10.0; step: Option::Some(1.0); bind value <=> level using Tenths }
+        Slider { min: 0.0; max: 10.0; step: 1.0; bind value <=> level using Tenths }
     }
 }
 ```

@@ -111,7 +111,7 @@ record Item {
 }
 
 fn latte() -> Item {
-    Item { name: "Latte", price: 4 }   // `count` takes its default
+    { name: "Latte", price: 4 }   // `count` takes its default
 }
 ```
 
@@ -134,11 +134,11 @@ export enum LoadState<T, E> {
 }
 
 fn first() -> LoadState<String, String> {
-    LoadState::loading
+    loading
 }
 ```
 
-- Variants are written as paths: `LoadState::idle`. Where the expected type is known (a property binding, a record field), the bare variant works too: `align: center`.
+- Variants are written as paths: `LoadState::idle`. Where the expected type is known (a property binding, a record field, an argument, a typed `let`, an assignment, a `return`, the other side of `==`), the bare variant works too: `align: center`, `load = idle`. Match patterns keep the path.
 - `@derive(…)` takes bare trait names: `Eq`, `Hash`, `StableKey`, `Snapshot`, or a derive a native library declares. Anything else is `E2001`; a derive used on the wrong kind of type is `E2201`.
 
 ## Trait
@@ -184,7 +184,7 @@ impl Shape for Rect {
 
 impl Rect {
     const UNIT: I64 = 1
-    fn square(s: I64) -> Rect { return Rect { w: s, h: s } }
+    fn square(s: I64) -> Rect { return { w: s, h: s } }
 }
 ```
 
@@ -372,7 +372,7 @@ export component Section {
             width: fill
             gap: 10dp
             Row {
-                Text(label) { font_size: 17sp; font_weight: FontWeight::semibold }
+                Text(label) { font_size: 17sp; font_weight: semibold }
                 slot actions
             }
             if open { slot }
@@ -396,7 +396,7 @@ input_decl = "input", identifier, ":", type, [ "=", default_expression ] ;
 ```vs
 @primary input title: String
 input enabled: Bool = true
-input tint: Option<Color> = Option::None
+input tint: Option<Color> = None
 ```
 
 - An input is a read-only value from the parent. Assigning to it is `E2110`.

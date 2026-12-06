@@ -11,9 +11,9 @@ Column {
     padding: 16dp
     corner_radius: 14dp
     background: theme.colors.surface
-    border: Border { width: 1dp, color: theme.colors.outline }
-    shadow: Shadow { y: 2dp, blur: 8dp, color: #0000001f }
-    Text("A card") { font_weight: FontWeight::semibold }
+    border: { width: 1dp, color: theme.colors.outline }
+    shadow: { y: 2dp, blur: 8dp, color: #0000001f }
+    Text("A card") { font_weight: semibold }
     Text("Painted with the theme's surface color.") { color: theme.colors.muted }
 }
 ```
@@ -53,15 +53,15 @@ export const PINK_WASH: Color = #fb72991f
 `background` 接收若干层，从底部开始依次绘制：
 
 ```vs
-Stack { width: 150dp; height: 100dp; corner_radius: 12dp; background: Fill::linear { angle: 90deg, colors: [#3b6cf0, #e64980] } }
-Stack { width: 150dp; height: 100dp; corner_radius: 12dp; background: Fill::radial { x: 0.3, y: 0.3, colors: [#ffffff, #7048e8] } }
+Stack { width: 150dp; height: 100dp; corner_radius: 12dp; background: linear { angle: 90deg, colors: [#3b6cf0, #e64980] } }
+Stack { width: 150dp; height: 100dp; corner_radius: 12dp; background: radial { x: 0.3, y: 0.3, colors: [#ffffff, #7048e8] } }
 Stack {
     width: 150dp
     height: 100dp
     corner_radius: 12dp
     background: [
-        Fill::color(#1098ad),
-        Fill::linear { colors: [#ffffffb0, #ffffff00], stops: [0.0, 0.5] },
+        #1098ad,
+        linear { colors: [#ffffffb0, #ffffff00], stops: [0.0, 0.5] },
     ]
 }
 ```
@@ -84,8 +84,8 @@ Stack {
     height: 60dp
     corner_radius: 8dp
     shadow: [
-        Shadow { y: 6dp, blur: 16dp, color: #00000038 },
-        Shadow { y: 1dp, blur: 0dp, color: #ffffff40, inset: true },
+        { y: 6dp, blur: 16dp, color: #00000038 },
+        { y: 1dp, blur: 0dp, color: #ffffff40, inset: true },
     ]
 }
 ```
@@ -101,12 +101,12 @@ Stack {
 ```vs
 Row {
     gap: 12dp
-    Stack { width: 80dp; height: 80dp; corner_radius: CornerRadius { top_start: 20dp }; corner_shape: smooth; background: #3b6cf0 }
-    Stack { width: 80dp; height: 80dp; corner_radius: CornerRadius::top(16dp); corner_shape: smooth; background: #3b6cf0 }
+    Stack { width: 80dp; height: 80dp; corner_radius: { top_start: 20dp }; corner_shape: smooth; background: #3b6cf0 }
+    Stack { width: 80dp; height: 80dp; corner_radius: top(16dp); corner_shape: smooth; background: #3b6cf0 }
     Stack {
         width: 120dp
         height: 48dp
-        corner_radius: CornerRadius { top_start: 12dp, top_end: 12dp, bottom_end: 3dp, bottom_start: 12dp }
+        corner_radius: { top_start: 12dp, top_end: 12dp, bottom_end: 3dp, bottom_start: 12dp }
         corner_shape: smooth
         background: #34c759
     }
@@ -147,13 +147,13 @@ Column {
 ```vs
 BlurView {
     height: 48dp
-    padding: EdgeInsets { start: 22dp, end: 22dp }
+    padding: { start: 22dp, end: 22dp }
     corner_radius: 50%
     corner_shape: smooth
-    justify: Justify::center
-    align: Align::center
-    backdrop: Option::Some(Backdrop { interactive: true, ..Backdrop::regular() })
-    Text("Share") { font_weight: FontWeight::semibold; adaptive_ink: true }
+    justify: center
+    align: center
+    backdrop: { interactive: true, ..regular() }
+    Text("Share") { font_weight: semibold; adaptive_ink: true }
 }
 ```
 
@@ -168,9 +168,9 @@ export style Filled for Button {
     background: theme.colors.primary
     color: theme.colors.on_primary
     corner_radius: 10dp
-    padding: EdgeInsets::axes(inline: 16dp, block: 9dp)
-    font_weight: FontWeight::semibold
-    transition.background: Transition { duration: 120ms }
+    padding: axes(inline: 16dp, block: 9dp)
+    font_weight: semibold
+    transition.background: { duration: 120ms }
 
     when hover {
         background: theme.colors.primary_hover
@@ -228,7 +228,7 @@ style 可以用 `:` 以其他 style 为基础——先应用它们，再应用�
 
 ```vs
 style Compact for Button {
-    padding: EdgeInsets::axes(inline: 10dp, block: 4dp)
+    padding: axes(inline: 10dp, block: 4dp)
 }
 
 export style FilledCompact for Button: Filled + Compact {
@@ -250,7 +250,7 @@ export component Pill {
 
     view {
         Row {
-            padding: EdgeInsets::axes(inline: 12dp, block: 6dp)
+            padding: axes(inline: 12dp, block: 6dp)
             corner_radius: 16dp
             background: tint
             Text(label) { color: #ffffff }
@@ -283,16 +283,16 @@ Stack {
     height: 56dp
     corner_radius: 28dp
     background: if lit { theme.colors.primary } else { theme.colors.outline }
-    translate: Offset { x: if there { 240dp } else { 0dp }, y: 0dp }
-    transition.background: Transition { duration: 200ms }
-    transition.translate: Transition { duration: 500ms, easing: Easing::ease_in_out }
+    translate: { x: if there { 240dp } else { 0dp }, y: 0dp }
+    transition.background: { duration: 200ms }
+    transition.translate: { duration: 500ms, easing: ease_in_out }
 }
 ```
 
-过渡适用于 `background`、`opacity`、`translate`、`scale`、`corner_radius`、固定的 `width`/`height`、文字 `color` 等。缓动曲线有 `linear`、`ease_in_out`、`out_back`、`out_bounce`、`out_elastic` 以及弹簧。弹簧不取时长：它像质点一样运动，目标改变时速度延续。`Easing::spring(stiffness, damping, mass)` 按物理参数给出；`Easing::spring_response(response, bounce)` 按摆动一次所需的秒数和越过目标的回弹程度给出：`0` 不回弹，越接近 `1` 回弹越多，小于 `0` 时缓慢靠近。过渡会遵循系统的"减少动态效果"设置。
+过渡适用于 `background`、`opacity`、`translate`、`scale`、`corner_radius`、固定的 `width`/`height`、文字 `color` 等。缓动曲线有 `linear`、`ease_in_out`、`out_back`、`out_bounce`、`out_elastic` 以及弹簧。弹簧不取时长：它像质点一样运动，目标改变时速度延续。`spring(stiffness, damping, mass)` 按物理参数给出；`spring_response(response, bounce)` 按摆动一次所需的秒数和越过目标的回弹程度给出：`0` 不回弹，越接近 `1` 回弹越多，小于 `0` 时缓慢靠近。过渡会遵循系统的"减少动态效果"设置。
 
 ```vs
-transition.translate: Transition { easing: Easing::spring_response(0.35f32, 0.2f32) }
+transition.translate: { easing: spring_response(0.35f32, 0.2f32) }
 ```
 
 ## 主题
@@ -411,7 +411,7 @@ export component Backdrop {
 
 ```vs [src/brand.vs]
 export theme Brand {
-    colors = ColorPalette {
+    colors = {
         background: #ffffff,
         foreground: #1b1f24,
         surface: #f5f6f8,
@@ -427,17 +427,17 @@ export theme Brand {
         focus_ring: #fb729999,
         scrim: #00000066,
     }
-    elevation = ElevationScale {
-        low: Shadow { y: 1dp, blur: 2dp, color: #00000024 },
-        medium: Shadow { y: 2dp, blur: 6dp, color: #0000002e },
-        high: Shadow { y: 6dp, blur: 16dp, color: #00000038 },
+    elevation = {
+        low: { y: 1dp, blur: 2dp, color: #00000024 },
+        medium: { y: 2dp, blur: 6dp, color: #0000002e },
+        high: { y: 6dp, blur: 16dp, color: #00000038 },
     }
-    radius = RadiusScale { small: 6dp, medium: 10dp, large: 16dp }
+    radius = { small: 6dp, medium: 10dp, large: 16dp }
 }
 
 export theme BrandRoomy: Brand {
-    spacing = SpacingScale { large: 24dp, xlarge: 32dp }
-    colors = ColorPalette { accent: #7048e8, ..Brand.colors }
+    spacing = { large: 24dp, xlarge: 32dp }
+    colors = { accent: #7048e8, ..Brand.colors }
 }
 ```
 

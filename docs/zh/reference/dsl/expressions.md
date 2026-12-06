@@ -233,6 +233,50 @@ q.trim().to_lowercase()
 - `expr?` 传播错误：遇到 `None` 或 `Err(e)` 时从所在可调用项返回它，该可调用项必须返回兼容的 `Option` 或 `Result`。
 - 不存在按字符串的动态方法查找。
 
+## 省略类型名
+
+值将要具有的类型已知时，可以省略类型名：
+
+```vs
+enum Mode { light; dark }
+
+fn label(mode: Mode) -> String {
+    if mode == dark { "Dark" } else { "Light" }
+}
+
+export component Settings {
+    state mode: Mode = light
+
+    view {
+        Grid {
+            columns: [fixed(160dp), fr(1.0)]
+            border: { width: 1dp, color: theme.colors.outline }
+            corner_radius: top(16dp)
+            shadow: [{ y: 6dp, blur: 16dp, color: #00000038 }, { y: 1dp, color: #ffffff40, inset: true }]
+            Text(label(mode)) { font_weight: semibold }
+            Button("Switch") {
+                on click { mode = if mode == dark { light } else { dark } }
+            }
+        }
+    }
+}
+```
+
+这里 `light`、`dark` 即 `Mode::light`、`Mode::dark`，`fixed(160dp)` 即 `Track::fixed(160dp)`，`{ width: … }` 字面量是 `Border`，`shadow` 里的两个是 `Shadow`，`top(16dp)` 即 `CornerRadius::top(16dp)`，`semibold` 即 `FontWeight::semibold`。
+
+类型已知的位置有：属性值、record 字段、实参、list 元素、带类型的 `let`、`state`、`computed` 或 `input`、字段与参数的默认值、赋值、`return` 或块的最后一个表达式、这些位置上 `if`/`match` 的各分支，以及一侧为 enum 时 `==`、`!=` 的另一侧。
+
+- **Variant**：期望 enum（或其 `Option`）的 variant：`center`、`fill { weight: 2.0 }`、`superellipse(3.0)`。
+- **Record**：省略 record 名。`{` 后紧跟 `标签:` 或 `..base` 时，是期望类型、其 `Option` 或其 `List` 元素的 record。期望 enum 时要写 variant 名（`fill { weight: 2.0 }`），因为一个 enum 可以有多个 record variant。`{}` 仍是空块。
+- **函数**：调用的名字不是 variant 时，调用期望类型上同名、没有 `self`、返回该类型的函数：`top(16dp)`、`axes(16dp, 8dp)`。
+- 名字同时是作用域中的值或函数时属于歧义（`E2002`），修复会给出两种写法。括号可以退出简写：`(center)` 是名为 `center` 的值。
+- match pattern 仍写路径，因为 pattern 中的裸名是绑定。`Some`、`None`、`Ok`、`Err` 在任何地方都可以裸写。
+- 没有地方给出类型时（`let x = center`），写完整路径。
+
+::: tip 提示
+`viso fmt --simplify` 会把已有代码改成这种写法。编译器会逐处验证，只保留文件仍能编译的改写。
+:::
+
 ## `if` 表达式
 
 ```text

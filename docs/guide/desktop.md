@@ -212,12 +212,12 @@ Stack {
     height: fill
     MapView { width: fill; height: fill }
     Row {
-        stack.align: Option::Some(Alignment2D::top)
+        stack.align: top
         width: fill
         backdrop: if over_bar {
-            Option::Some(Backdrop { blur: 20dp, tint: #f7f7f9b8 })
+            Some({ blur: 20dp, tint: #f7f7f9b8 })
         } else {
-            Option::None
+            None
         }
         on hover_enter { over_bar = true }
         on hover_leave { over_bar = false }
@@ -225,8 +225,8 @@ Stack {
         WindowDragArea { width: fill; height: fill }
     }
     Search {
-        stack.align: Option::Some(Alignment2D::top_start)
-        margin: EdgeInsets { top: env.safe_area.top + 16dp, start: 16dp }
+        stack.align: top_start
+        margin: { top: env.safe_area.top + 16dp, start: 16dp }
     }
 }
 ```

@@ -14,7 +14,7 @@ export component Counter {
     view {
         Row {
             gap: 12dp
-            align: Align::center
+            align: center
             Button("−") { on click { count -= 1 } }
             Text("{count}") { font_size: 24sp }
             Button("+") { on click { count += 1 } }
@@ -33,13 +33,13 @@ Three things happen here: `state count = 0` declares a cell holding an `I64`, th
 state count = 0                        // I64, inferred
 state name = ""                        // String
 state volume: F32 = 0.8                // an explicit type
-state picked: Option<I64> = Option::None
+state picked: Option<I64> = None
 state tags: List<String> = []
 state form: Signup = Signup {}         // a record with defaults
 ```
 
 The type can be left out whenever it is clear from the initial value; write it for
-empty lists, `Option::None`, and numbers that aren't `I64`/`F64`.
+empty lists, `None`, and numbers that aren't `I64`/`F64`.
 
 ### Initialization order
 
@@ -78,12 +78,12 @@ enum Phase {
 
 export component SignUpForm {
     state form: Signup = Signup {}
-    state phase: Phase = Phase::editing
+    state phase: Phase = editing
     // ...
 }
 ```
 
-`@derive(Eq)` lets you compare values with `==`, as in `phase == Phase::sending`.
+`@derive(Eq)` lets you compare values with `==`, as in `phase == sending`.
 
 ## Changing state
 
@@ -92,7 +92,7 @@ use compound operators, and call the list and string methods that modify in plac
 
 ```vs
 on click { count += 1 }
-on click { name = "" ; picked = Option::Some(3) }
+on click { name = "" ; picked = Some(3) }
 on click { tags.push("new") }
 on click { tags.retain(|t| t != "old") }
 on click { form = Signup {} }
@@ -122,7 +122,7 @@ export component Basket {
     state next_id = 1
 
     action add(name: String) {
-        items.push(Item { id: next_id, name: name })
+        items.push({ id: next_id, name: name })
         next_id += 1
     }
 
@@ -177,7 +177,7 @@ export component Cart {
         Column {
             gap: 8dp
             Text(label)
-            Text("Due: ${due}") { font_weight: FontWeight::bold }
+            Text("Due: ${due}") { font_weight: bold }
             TextInput { placeholder: "Coupon"; bind value <=> coupon }
         }
     }
@@ -267,8 +267,8 @@ record Tenths {}
 impl TwoWayConverter<I64, F32> for Tenths {
     fn to_view(model: I64) -> F32 { (model as F32) / 10.0 }
     fn to_model(view: F32) -> Option<I64> {
-        if view > 8.0 { return Option::None }
-        Option::Some((view * 10.0) as I64)
+        if view > 8.0 { return None }
+        Some((view * 10.0) as I64)
     }
 }
 
@@ -276,7 +276,7 @@ export component Dial {
     state level = 0
 
     view {
-        Slider { min: 0.0; max: 10.0; step: Option::Some(1.0); bind value <=> level using Tenths }
+        Slider { min: 0.0; max: 10.0; step: 1.0; bind value <=> level using Tenths }
     }
 }
 ```

@@ -47,7 +47,7 @@ Row {
     gap: 8dp
     Stack { width: 80dp; height: 40dp; background: #868e96 }          // 固定
     Stack { width: fill; height: 40dp; background: #3b6cf0 }          // 一份
-    Stack { width: Sizing::fill { weight: 2.0 }; height: 40dp; background: #7048e8 }  // 两份
+    Stack { width: fill { weight: 2.0 }; height: 40dp; background: #7048e8 }  // 两份
     Stack { width: 25%; height: 40dp; background: #0ca678 }           // 整行的四分之一
 }
 ```
@@ -76,17 +76,17 @@ Column {
 
 ```vs
 Column { padding: 16dp }
-Column { padding: EdgeInsets::axes(inline: 24dp, block: 12dp) }
-Column { padding: EdgeInsets { start: 24dp, end: 24dp, top: 12dp, bottom: 40dp } }
+Column { padding: axes(inline: 24dp, block: 12dp) }
+Column { padding: { start: 24dp, end: 24dp, top: 12dp, bottom: 40dp } }
 Text("Tonight") { margin: 12dp }
 ```
 
 | 构造方式 | 作用的边 |
 | --- | --- |
-| `16dp` 或 `EdgeInsets::all(16dp)` | 四边 |
-| `EdgeInsets::axes(inline: a, block: b)` | `a` 用于 start/end，`b` 用于 top/bottom |
-| `EdgeInsets { top: .., end: .., bottom: .., start: .. }` | 逐边给出；省略的边为 `0dp` |
-| `EdgeInsets::zero()` | 无 |
+| `16dp` 或 `all(16dp)` | 四边 |
+| `axes(inline: a, block: b)` | `a` 用于 start/end，`b` 用于 top/bottom |
+| `{ top: .., end: .., bottom: .., start: .. }` | 逐边给出；省略的边为 `0dp` |
+| `zero()` | 无 |
 
 `padding` 只作用于容器以及 `Button`、`TextInput`。写在 `Text`、`Image` 等其他叶子节点上会报错——改用 `margin`，或把节点包进一个容器。margin 可以为负。
 
@@ -100,13 +100,13 @@ Row {
     height: 64dp
     gap: 12dp
     padding: 12dp
-    justify: Justify::start
-    align: Align::center
+    justify: start
+    align: center
     Avatar { name: "Grace Hopper" }
     Column {
         width: fill
         gap: 2dp
-        Text("Grace Hopper") { font_weight: FontWeight::semibold }
+        Text("Grace Hopper") { font_weight: semibold }
         Text("Online") { font_size: 12sp; color: theme.colors.muted }
     }
     Button("Call")
@@ -127,7 +127,7 @@ Row {
 
 ```vs
 Flex {
-    axis: if wide { Axis::row } else { Axis::column }
+    axis: if wide { row } else { column }
     width: fill
     gap: 16dp
     Sidebar {}
@@ -144,10 +144,10 @@ Wrap {
     width: fill
     gap: 8dp
     row_gap: 8dp
-    justify: Justify::start
+    justify: start
     for tag in tags key tag {
         Row {
-            padding: EdgeInsets::axes(inline: 12dp, block: 6dp)
+            padding: axes(inline: 12dp, block: 6dp)
             corner_radius: 16dp
             background: theme.colors.surface
             Text(tag) { font_size: 13sp }
@@ -160,14 +160,14 @@ Wrap {
 
 ## Grid
 
-`Grid` 按轨道放置子节点。`columns` 和 `rows` 列出轨道；`Track::fr(n)` 取剩余空间的 `n` 份：
+`Grid` 按轨道放置子节点。`columns` 和 `rows` 列出轨道；`fr(n)` 取剩余空间的 `n` 份：
 
 ```vs
 Grid {
     width: fill
-    height: Sizing::fit
-    columns: [Track::fixed(120dp), Track::fr(1.0), Track::fr(2.0)]
-    auto_rows: Track::fixed(52dp)
+    height: fit
+    columns: [fixed(120dp), fr(1.0), fr(2.0)]
+    auto_rows: fixed(52dp)
     column_gap: 8dp
     row_gap: 8dp
     Cell { label: "120dp" }
@@ -180,13 +180,13 @@ Grid {
 
 | 轨道 | 尺寸 |
 | --- | --- |
-| `Track::fixed(len)` | 正好 `len`（长度与百分比） |
-| `Track::fr(n)` | 剩余空间的 `n` 份 |
-| `Track::auto` | 按内容 |
-| `Track::minmax(min, max)` | 介于一个长度与一个长度或份数之间 |
-| `Track::fit_content(len)` | 按内容，最多 `len` |
+| `fixed(len)` | 正好 `len`（长度与百分比） |
+| `fr(n)` | 剩余空间的 `n` 份 |
+| `auto` | 按内容 |
+| `minmax(min, max)` | 介于一个长度与一个长度或份数之间 |
+| `fit_content(len)` | 按内容，最多 `len` |
 
-`tracks(4, Track::fr(1.0))` 重复一个轨道。子节点按行依次流入下一个空单元格；用 `grid.column` 和 `grid.row`（从 0 开始）显式定位，用 `grid.column_span`、`grid.row_span` 跨越。
+`tracks(4, fr(1.0))` 重复一个轨道。子节点按行依次流入下一个空单元格；用 `grid.column` 和 `grid.row`（从 0 开始）显式定位，用 `grid.column_span`、`grid.row_span` 跨越。
 
 **命名区域**用文字画出布局：
 
@@ -194,8 +194,8 @@ Grid {
 Grid {
     width: fill
     height: 220dp
-    columns: [Track::fixed(140dp), Track::fr(1.0)]
-    rows: [Track::fixed(48dp), Track::fr(1.0), Track::fixed(40dp)]
+    columns: [fixed(140dp), fr(1.0)]
+    rows: [fixed(48dp), fr(1.0), fixed(40dp)]
     areas: ["header header", "sidebar main", "footer footer"]
     column_gap: 8dp
     row_gap: 8dp
@@ -213,9 +213,9 @@ Grid {
 ```vs
 Grid {
     width: fill
-    height: Sizing::fit
-    adaptive_columns: AdaptiveColumns { min: 150dp }
-    auto_rows: Track::fixed(64dp)
+    height: fit
+    adaptive_columns: { min: 150dp }
+    auto_rows: fixed(64dp)
     column_gap: 8dp
     row_gap: 8dp
     for i in [1, 2, 3, 4, 5, 6, 7, 8] key i {
@@ -231,13 +231,13 @@ Grid {
 ```vs
 Stack {
     Avatar { name: "Alan Turing"; width: 56dp; height: 56dp }
-    Badge { count: Option::Some(7); stack.align: Option::Some(Alignment2D::top_end) }
+    Badge { count: 7; stack.align: top_end }
 }
 
 Stack {
     width: 240dp
     height: 150dp
-    content_align: Alignment2D::center
+    content_align: center
     Text("Centered")
 }
 ```
@@ -254,14 +254,14 @@ Stack {
 Absolute {
     width: fill
     height: 180dp
-    Block { label: "top start"; absolute.top: Option::Some(12dp); absolute.start: Option::Some(12dp) }
-    Block { label: "bottom end"; absolute.bottom: Option::Some(12dp); absolute.end: Option::Some(12dp) }
+    Block { label: "top start"; absolute.top: 12dp; absolute.start: 12dp }
+    Block { label: "bottom end"; absolute.bottom: 12dp; absolute.end: 12dp }
     Stack {
         height: 32dp
         background: #f08c0040
-        absolute.start: Option::Some(25%)
-        absolute.end: Option::Some(25%)
-        absolute.top: Option::Some(74dp)
+        absolute.start: 25%
+        absolute.end: 25%
+        absolute.top: 74dp
     }
 }
 ```
@@ -312,7 +312,7 @@ node list: VirtualList {
     for i in rows key i {
         Row {
             width: fill
-            padding: EdgeInsets::axes(inline: 16dp, block: 8dp)
+            padding: axes(inline: 16dp, block: 8dp)
             Text("Row {i}")
         }
     }
@@ -353,25 +353,25 @@ node list: VirtualList {
 
 ```vs
 export component Shell {
-    computed wide: Bool = env.size_class == SizeClass::Expanded
+    computed wide: Bool = env.size_class == Expanded
 
     view {
         Flex {
-            axis: if wide { Axis::row } else { Axis::column }
+            axis: if wide { row } else { column }
             width: fill
             height: fill
             Column {
                 visible: wide
                 width: 232dp
                 height: fill
-                semantics.role: Role::navigation
+                semantics.role: navigation
                 NavList {}
             }
             Page { width: fill; height: fill }
             Row {
                 visible: !wide
                 width: fill
-                semantics.role: Role::tab_list
+                semantics.role: tab_list
                 TabBar {}
             }
         }
@@ -396,7 +396,7 @@ AdaptiveScope {
 
 ```vs
 match env.constraints.max_width {
-    Option::Some(w) if w < 520dp => { CompactToolbar {} }
+    Some(w) if w < 520dp => { CompactToolbar {} }
     _ => { FullToolbar {} }
 }
 ```

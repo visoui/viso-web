@@ -12,7 +12,7 @@ export component Welcome {
         Column {
             padding: 24dp
             gap: 8dp
-            Text("Welcome back, {name}") { font_size: 22sp; font_weight: FontWeight::bold }
+            Text("Welcome back, {name}") { font_size: 22sp; font_weight: bold }
             Text("You have 3 new messages.") { color: theme.colors.muted }
             Button("Open inbox") { on click { open_inbox() } }
         }
@@ -57,7 +57,7 @@ Button("Save") { width: 120dp; styles: [Filled]; on click { save() } }
 export component Feed {
     view {
         Column {
-            Button("Back to top") { on click { list.scroll_to(Offset { x: 0dp, y: 0dp }, true) } }
+            Button("Back to top") { on click { list.scroll_to({ x: 0dp, y: 0dp }, true) } }
             node list: Scroll {
                 width: fill
                 height: fill
@@ -80,7 +80,7 @@ export component Feed {
 Text(title) {
     font_size: if large { 22sp } else { 15sp }
     color: if urgent { theme.colors.error } else { theme.colors.foreground }
-    max_lines: Option::Some(2)
+    max_lines: 2
 }
 ```
 
@@ -88,7 +88,10 @@ Text(title) {
 
 | 你写的 | 含义 |
 | --- | --- |
-| `align: center` | `align: Align::center`——属性类型是 enum 时可只写 variant 名 |
+| `align: center` | `align: Align::center`——类型是 enum 的地方都可只写 variant 名 |
+| `columns: [fixed(160dp), fr(1.0)]` | `columns: [Track::fixed(160dp), Track::fr(1.0)]` |
+| `border: { width: 1dp, color: c }` | `border: Border { width: 1dp, color: c }`——期望 record 的地方可省略 record 名 |
+| `corner_radius: top(16dp)` | `corner_radius: CornerRadius::top(16dp)`——期望类型上的函数 |
 | `width: fill` | `width: Sizing::fill {}` |
 | `width: 240dp` | `width: Sizing::fixed(240dp)` |
 | `padding: 16dp` | `padding: EdgeInsets::all(16dp)` |
@@ -129,7 +132,7 @@ Button("Save") { on click { save() } }
 ```vs
 Row {
     focusable: true
-    semantics.role: Role::slider
+    semantics.role: slider
     semantics.label: "Rating"
     on click {}
     on key_down(e) {
@@ -257,7 +260,7 @@ match profile.state {
     ResourceState::loading => { Spinner { label: "Loading" } }
     ResourceState::ready(p) => {
         Column {
-            Text(p.name) { font_weight: FontWeight::bold }
+            Text(p.name) { font_weight: bold }
             Text(p.city) { color: theme.colors.muted }
         }
     }
@@ -269,7 +272,7 @@ match profile.state {
 ```
 
 - 和所有 `match` 一样会检查穷尽性；`_` 匹配其余情况。
-- arm 可以带守卫：`Option::Some(w) if w < 520dp => { .. }`。
+- arm 可以带守卫：`Some(w) if w < 520dp => { .. }`。
 - pattern 中的绑定只在对应 arm 内可见。
 
 常见用法是适配窗口：

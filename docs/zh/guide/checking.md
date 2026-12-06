@@ -74,11 +74,14 @@ viso check --a11y strict --i18n strict --json
 viso fmt                  # the .vs files of src/ and tests/, and Viso.toml
 viso fmt src/app.vs       # one file, or a directory
 viso fmt --check          # write nothing; fail when a file is not formatted
+viso fmt --simplify       # write each value short first
 ```
 
 只有一种规范格式，没有可供争论的选项。只有文本真的变了的文件才会被写入。解析失败的文件会被报告并原样保留。
 
 `--check` 时退出码为 `1`，并列出每个需要改动的文件及第一处不同的行——在 CI 里用它。`Viso.toml` 只规范空白；key、值、顺序和注释都保持你写的样子。
+
+`--simplify` 会先把 package 中每个文件的值改成短写法：`Align::center` 写作 `center`，`Border { width: 1dp }` 写作 `{ width: 1dp }`，`CornerRadius::top(16dp)` 写作 `top(16dp)`，提升处的 `Option::Some(640dp)` 写作 `640dp`。每处改写都由编译器验证：会多出错误、或让视图无法挂载的改写保持原样。在编辑器里，语言服务器把这些改写作为 code action 提供。
 
 语言服务器用同样的格式排版，所以编辑器里的保存时格式化和 `viso fmt` 永远一致。
 

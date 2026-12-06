@@ -92,7 +92,7 @@ Text(title) {
     font_size: 17sp
     color: theme.colors.muted
     semantics.role: heading
-    transition.color: Transition { duration: 120ms }
+    transition.color: { duration: 120ms }
 }
 ```
 
@@ -100,7 +100,7 @@ Text(title) {
 - The right side must be pure.
 - The property must exist on the node (`E3101`) and can be bound once per node (`E3102`).
 - Dotted paths reach property groups (`semantics.*`, `transition.*`) and properties a parent provides to its children (`grid.column`, `stack.align`, `absolute.top`, …). A parent-provided property under the wrong parent is `E3702`.
-- Where the expected type is an enum, a bare variant is enough: `align: center`, `width: fill`, `font_weight: semibold`, and with its values `width: fill { weight: 2.0 }` or `corner_shape: superellipse(3.0)`. If the name is also a value or a function in scope, that's ambiguous (`E2002`).
+- Where the expected type is an enum, a bare variant is enough: `align: center`, `width: fill`, `font_weight: semibold`, and with its values `width: fill { weight: 2.0 }` or `corner_shape: superellipse(3.0)`. Where it is a record, the record's name can go: `border: { width: 1dp, color: theme.colors.outline }`, `shadow: [{ y: 6dp, blur: 16dp, color: #00000038 }, { y: 1dp, color: #ffffff40, inset: true }]`. A call names the expected type's function: `corner_radius: top(16dp)`, `padding: axes(16dp, 8dp)`. If the name is also a value or a function in scope, that's ambiguous (`E2002`). See [Expressions](/reference/dsl/expressions#values-written-short).
 - Some values promote automatically: `T` to `Option<T>`, a length to `Sizing`, `EdgeInsets` or `CornerRadius`, a `Color` to `Fill`, `T` to `List<T>`. So `max_width: 640dp`, `padding: 12dp` and `background: #fff` all work. See [Widgets](/reference/widgets#value-promotions).
 
 ### Primary property
@@ -207,7 +207,7 @@ export component Section {
     view {
         Column {
             Row {
-                Text(title) { font_weight: FontWeight::semibold }
+                Text(title) { font_weight: semibold }
                 slot actions
             }
             slot
@@ -296,7 +296,7 @@ view_match_arm = pattern, [ "if", expression ], "=>", view_block ;
 match profile.state {
     ResourceState::idle => { Text("Nothing asked for yet.") }
     ResourceState::loading => { Spinner { label: "Loading" } }
-    ResourceState::ready(p) => { Text(p.name) { font_weight: FontWeight::bold } }
+    ResourceState::ready(p) => { Text(p.name) { font_weight: bold } }
     ResourceState::error(why) => { Text(why) { color: theme.colors.error } }
     ResourceState::reloading(p) => { Text(p.name) { opacity: 0.5 } }
 }
@@ -322,8 +322,8 @@ export style Filled for Button {
     background: theme.colors.primary
     color: theme.colors.on_primary
     corner_radius: 10dp
-    padding: EdgeInsets { start: 16dp, end: 16dp, top: 9dp, bottom: 9dp }
-    transition.background: Transition { duration: 120ms }
+    padding: { start: 16dp, end: 16dp, top: 9dp, bottom: 9dp }
+    transition.background: { duration: 120ms }
 
     when hover {
         background: theme.colors.primary_hover
@@ -375,8 +375,8 @@ theme_decl = "theme", identifier, [ ":", type_path ], "{", { identifier, "=", ex
 ```vs
 // `Light` is another theme declared in the package.
 theme Brand: Light {
-    colors = ColorPalette { primary: #00a86b, ..theme.colors }
-    spacing = SpacingScale { large: 20dp }
+    colors = { primary: #00a86b, ..theme.colors }
+    spacing = { large: 20dp }
 }
 ```
 

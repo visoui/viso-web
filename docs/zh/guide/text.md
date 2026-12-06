@@ -7,7 +7,7 @@
 ```vs
 Text("Hello")
 Text("{count} unread") { color: theme.colors.muted }
-Text(tr("inbox.title")) { font_size: 22sp; font_weight: FontWeight::bold }
+Text(tr("inbox.title")) { font_size: 22sp; font_weight: bold }
 ```
 
 主参数是 `String`。值用插值写入，给用户读的文字用 `tr` 以便本地化（见 [国际化](/zh/guide/i18n)）。源文本始终按逻辑顺序书写——双向文本、断行与字形选择都由 Viso 处理，不要自己反转字符串或插入方向控制符。
@@ -36,8 +36,8 @@ Text(tr("inbox.title")) { font_size: 22sp; font_weight: FontWeight::bold }
 ## 字号
 
 ```vs
-Text("Display") { font_size: 40sp; font_weight: FontWeight::bold }
-Text("Title") { font_size: 20sp; font_weight: FontWeight::semibold }
+Text("Display") { font_size: 40sp; font_weight: bold }
+Text("Title") { font_size: 20sp; font_weight: semibold }
 Text("Body") { font_size: 15sp }
 Text("Caption") { font_size: theme.typography.caption_size; color: theme.colors.muted }
 ```
@@ -49,10 +49,10 @@ Text("Caption") { font_size: theme.typography.caption_size; color: theme.colors.
 ## 字重、字形与字体族
 
 ```vs
-Text("Light") { font_weight: FontWeight::light }
-Text("Bold italic") { font_weight: FontWeight::bold; font_style: FontStyle::italic }
-Text("let x = 42;") { font_family: FontFamily::monospace }
-Text("Brand headline") { font_family: FontFamily::named("Inter") }
+Text("Light") { font_weight: light }
+Text("Bold italic") { font_weight: bold; font_style: italic }
+Text("let x = 42;") { font_family: monospace }
+Text("Brand headline") { font_family: named("Inter") }
 ```
 
 | `FontWeight` | `thin` 100 · `light` 300 · `regular` 400 · `medium` 500 · `semibold` 600 · `bold` 700 · `heavy` 900 |
@@ -80,18 +80,18 @@ Text("Viso breaks lines by the Unicode rules, falls back across fonts, and keeps
 Text(post.body) {
     width: fill
     soft_wrap: true
-    max_lines: Option::Some(3)
-    overflow: TextOverflow::ellipsis
+    max_lines: 3
+    overflow: ellipsis
 }
 ```
 
 | 你想要 | 写法 |
 | --- | --- |
 | 单行，超出截断 | （默认） |
-| 单行，超出显示 … | `overflow: TextOverflow::ellipsis` |
+| 单行，超出显示 … | `overflow: ellipsis` |
 | 段落 | `width: fill; soft_wrap: true` |
-| 最多 N 行，超出显示 … | 再加 `max_lines: Option::Some(N); overflow: TextOverflow::ellipsis` |
-| 居中的行 | `align: TextAlign::center` |
+| 最多 N 行，超出显示 … | 再加 `max_lines: N; overflow: ellipsis` |
+| 居中的行 | `align: center` |
 
 `align` 取 `start`、`center` 或 `end`，在从右到左的文字中会翻转。
 
@@ -105,15 +105,15 @@ Text {
     font_size: 16sp
     soft_wrap: true
     spans: [
-        Span { text: "Viso draws " },
-        Span { text: "bold", font_weight: Option::Some(FontWeight::bold) },
-        Span { text: ", " },
-        Span { text: "colored", color: Option::Some(#7048e8) },
-        Span { text: " and " },
-        Span { text: "highlighted", background: Option::Some(#ffe066) },
-        Span { text: " runs; E = mc" },
-        Span { text: "2", font_size: Option::Some(70%), raise: Option::Some(0.5em) },
-        Span { text: "." },
+        { text: "Viso draws " },
+        { text: "bold", font_weight: bold },
+        { text: ", " },
+        { text: "colored", color: #7048e8 },
+        { text: " and " },
+        { text: "highlighted", background: #ffe066 },
+        { text: " runs; E = mc" },
+        { text: "2", font_size: 70%, raise: 0.5em },
+        { text: "." },
     ]
 }
 ```
@@ -130,7 +130,7 @@ Text {
 片段也是值：可以在 `computed` 中构造，或在列表里用 `if`；state 变化时只有这个段落重新排版：
 
 ```vs
-Span { text: "{unread} unread", font_weight: Option::Some(FontWeight::bold), color: Option::Some(if urgent { theme.colors.error } else { theme.colors.primary }) }
+Span { text: "{unread} unread", font_weight: bold, color: if urgent { theme.colors.error } else { theme.colors.primary } }
 ```
 
 ### 链接
@@ -143,9 +143,9 @@ Text {
     soft_wrap: true
     on link(e) { opened = e.url; e.prevent_default() }
     spans: [
-        Span { text: "Read the " },
-        Span { text: "layout guide", link: Option::Some("myapp://layout"), color: Option::Some(theme.colors.primary), underline: true },
-        Span { text: "." },
+        { text: "Read the " },
+        { text: "layout guide", link: "myapp://layout", color: theme.colors.primary, underline: true },
+        { text: "." },
     ]
 }
 ```
@@ -159,8 +159,8 @@ Text {
 ### 文字阴影
 
 ```vs
-Text("Lifted") { font_size: 30sp; text_shadow: TextShadow { y: 3dp, blur: 6dp, color: #00000059 } }
-Text("Engraved") { font_size: 30sp; color: #9aa1ac; text_shadow: TextShadow { x: 1dp, y: 1dp, blur: 1dp, color: #00000080, inset: true } }
+Text("Lifted") { font_size: 30sp; text_shadow: { y: 3dp, blur: 6dp, color: #00000059 } }
+Text("Engraved") { font_size: 30sp; color: #9aa1ac; text_shadow: { x: 1dp, y: 1dp, blur: 1dp, color: #00000080, inset: true } }
 ```
 
 ### 文字描边
@@ -168,8 +168,8 @@ Text("Engraved") { font_size: 30sp; color: #9aa1ac; text_shadow: TextShadow { x:
 `text_outline` 在字形下面、沿字形轮廓画一圈线：一圈光晕，让文字压在地图、照片或正在播放的视频上也看得清。`width` 是它超出字形边缘多远（默认 `1dp`）。描边外沿做了抗锯齿，emoji 沿自身轮廓描边。
 
 ```vs
-Text("Shibuya") { font_size: 13sp; color: #2b2b2b; text_outline: TextOutline { width: 1.5dp, color: #ffffff } }
-Text("Nice shot 🎉") { font_size: 20sp; color: #ffffff; text_outline: TextOutline { color: #000000 } }
+Text("Shibuya") { font_size: 13sp; color: #2b2b2b; text_outline: { width: 1.5dp, color: #ffffff } }
+Text("Nice shot 🎉") { font_size: 20sp; color: #ffffff; text_outline: { color: #000000 } }
 ```
 
 描边只是文字下面多一个 glyph run，它的字形和文字本身的字形一样会被缓存，所以开销远小于用一圈阴影去模拟描边；文字旋转或缩放时它也保持清晰。半透明的描边作为一个整体绘制，相邻字母的描边重叠处不会变深；这个整体是单独的一层，所以同时显示很多文字时（地图标注、弹幕），用不透明的颜色开销更小。给带描边的文字加 text shadow，阴影由描边投出。导出 Web 时它变成 `-webkit-text-stroke`（宽度取两倍）加 `paint-order: stroke fill`。

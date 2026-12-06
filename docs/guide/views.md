@@ -14,7 +14,7 @@ export component Welcome {
         Column {
             padding: 24dp
             gap: 8dp
-            Text("Welcome back, {name}") { font_size: 22sp; font_weight: FontWeight::bold }
+            Text("Welcome back, {name}") { font_size: 22sp; font_weight: bold }
             Text("You have 3 new messages.") { color: theme.colors.muted }
             Button("Open inbox") { on click { open_inbox() } }
         }
@@ -65,7 +65,7 @@ focus, scroll or animate a node from code:
 export component Feed {
     view {
         Column {
-            Button("Back to top") { on click { list.scroll_to(Offset { x: 0dp, y: 0dp }, true) } }
+            Button("Back to top") { on click { list.scroll_to({ x: 0dp, y: 0dp }, true) } }
             node list: Scroll {
                 width: fill
                 height: fill
@@ -91,7 +91,7 @@ follows the expression whenever what it reads changes.
 Text(title) {
     font_size: if large { 22sp } else { 15sp }
     color: if urgent { theme.colors.error } else { theme.colors.foreground }
-    max_lines: Option::Some(2)
+    max_lines: 2
 }
 ```
 
@@ -99,7 +99,10 @@ A few conveniences make bindings short:
 
 | You write | It means |
 | --- | --- |
-| `align: center` | `align: Align::center` — a variant name alone, when the property's type is an enum |
+| `align: center` | `align: Align::center` — a variant name alone, wherever the type is an enum |
+| `columns: [fixed(160dp), fr(1.0)]` | `columns: [Track::fixed(160dp), Track::fr(1.0)]` |
+| `border: { width: 1dp, color: c }` | `border: Border { width: 1dp, color: c }` — a record without its name, where a record is expected |
+| `corner_radius: top(16dp)` | `corner_radius: CornerRadius::top(16dp)` — a function of the expected type |
 | `width: fill` | `width: Sizing::fill {}` |
 | `width: 240dp` | `width: Sizing::fixed(240dp)` |
 | `padding: 16dp` | `padding: EdgeInsets::all(16dp)` |
@@ -147,7 +150,7 @@ Name a pattern in parentheses to receive the payload:
 ```vs
 Row {
     focusable: true
-    semantics.role: Role::slider
+    semantics.role: slider
     semantics.label: "Rating"
     on click {}
     on key_down(e) {
@@ -291,7 +294,7 @@ match profile.state {
     ResourceState::loading => { Spinner { label: "Loading" } }
     ResourceState::ready(p) => {
         Column {
-            Text(p.name) { font_weight: FontWeight::bold }
+            Text(p.name) { font_weight: bold }
             Text(p.city) { color: theme.colors.muted }
         }
     }
@@ -303,7 +306,7 @@ match profile.state {
 ```
 
 - Arms are checked for exhaustiveness, like any `match`; `_` catches the rest.
-- An arm can have a guard: `Option::Some(w) if w < 520dp => { .. }`.
+- An arm can have a guard: `Some(w) if w < 520dp => { .. }`.
 - Bindings from a pattern are visible only in their arm.
 
 A common use is adapting to the window:

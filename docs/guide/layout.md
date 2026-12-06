@@ -58,7 +58,7 @@ Row {
     gap: 8dp
     Stack { width: 80dp; height: 40dp; background: #868e96 }          // fixed
     Stack { width: fill; height: 40dp; background: #3b6cf0 }          // one share
-    Stack { width: Sizing::fill { weight: 2.0 }; height: 40dp; background: #7048e8 }  // two shares
+    Stack { width: fill { weight: 2.0 }; height: 40dp; background: #7048e8 }  // two shares
     Stack { width: 25%; height: 40dp; background: #0ca678 }           // a quarter of the row
 }
 ```
@@ -91,17 +91,17 @@ take an `EdgeInsets`, and a single length means all four sides:
 
 ```vs
 Column { padding: 16dp }
-Column { padding: EdgeInsets::axes(inline: 24dp, block: 12dp) }
-Column { padding: EdgeInsets { start: 24dp, end: 24dp, top: 12dp, bottom: 40dp } }
+Column { padding: axes(inline: 24dp, block: 12dp) }
+Column { padding: { start: 24dp, end: 24dp, top: 12dp, bottom: 40dp } }
 Text("Tonight") { margin: 12dp }
 ```
 
 | Constructor | Sides |
 | --- | --- |
-| `16dp` or `EdgeInsets::all(16dp)` | All four |
-| `EdgeInsets::axes(inline: a, block: b)` | `a` for start/end, `b` for top/bottom |
-| `EdgeInsets { top: .., end: .., bottom: .., start: .. }` | Each side; omitted sides are `0dp` |
-| `EdgeInsets::zero()` | None |
+| `16dp` or `all(16dp)` | All four |
+| `axes(inline: a, block: b)` | `a` for start/end, `b` for top/bottom |
+| `{ top: .., end: .., bottom: .., start: .. }` | Each side; omitted sides are `0dp` |
+| `zero()` | None |
 
 `padding` applies to containers and to `Button` and `TextInput`. On other leaves, like
 `Text` or `Image`, it is an error — use `margin`, or wrap the node in a container.
@@ -118,13 +118,13 @@ Row {
     height: 64dp
     gap: 12dp
     padding: 12dp
-    justify: Justify::start
-    align: Align::center
+    justify: start
+    align: center
     Avatar { name: "Grace Hopper" }
     Column {
         width: fill
         gap: 2dp
-        Text("Grace Hopper") { font_weight: FontWeight::semibold }
+        Text("Grace Hopper") { font_weight: semibold }
         Text("Online") { font_size: 12sp; color: theme.colors.muted }
     }
     Button("Call")
@@ -147,7 +147,7 @@ the window:
 
 ```vs
 Flex {
-    axis: if wide { Axis::row } else { Axis::column }
+    axis: if wide { row } else { column }
     width: fill
     gap: 16dp
     Sidebar {}
@@ -165,10 +165,10 @@ Wrap {
     width: fill
     gap: 8dp
     row_gap: 8dp
-    justify: Justify::start
+    justify: start
     for tag in tags key tag {
         Row {
-            padding: EdgeInsets::axes(inline: 12dp, block: 6dp)
+            padding: axes(inline: 12dp, block: 6dp)
             corner_radius: 16dp
             background: theme.colors.surface
             Text(tag) { font_size: 13sp }
@@ -181,15 +181,15 @@ Wrap {
 
 ## Grid
 
-`Grid` places children in tracks. `columns` and `rows` list them; `Track::fr(n)` takes
+`Grid` places children in tracks. `columns` and `rows` list them; `fr(n)` takes
 `n` shares of the free space:
 
 ```vs
 Grid {
     width: fill
-    height: Sizing::fit
-    columns: [Track::fixed(120dp), Track::fr(1.0), Track::fr(2.0)]
-    auto_rows: Track::fixed(52dp)
+    height: fit
+    columns: [fixed(120dp), fr(1.0), fr(2.0)]
+    auto_rows: fixed(52dp)
     column_gap: 8dp
     row_gap: 8dp
     Cell { label: "120dp" }
@@ -202,13 +202,13 @@ Grid {
 
 | Track | Size |
 | --- | --- |
-| `Track::fixed(len)` | Exactly `len` (lengths and percentages) |
-| `Track::fr(n)` | `n` shares of what's left |
-| `Track::auto` | Its content |
-| `Track::minmax(min, max)` | Between a length and a length or share |
-| `Track::fit_content(len)` | Its content, at most `len` |
+| `fixed(len)` | Exactly `len` (lengths and percentages) |
+| `fr(n)` | `n` shares of what's left |
+| `auto` | Its content |
+| `minmax(min, max)` | Between a length and a length or share |
+| `fit_content(len)` | Its content, at most `len` |
 
-`tracks(4, Track::fr(1.0))` repeats a track. Children flow into the next free cell, row
+`tracks(4, fr(1.0))` repeats a track. Children flow into the next free cell, row
 by row; place one explicitly with `grid.column` and `grid.row` (counted from 0), and span
 with `grid.column_span` and `grid.row_span`.
 
@@ -218,8 +218,8 @@ with `grid.column_span` and `grid.row_span`.
 Grid {
     width: fill
     height: 220dp
-    columns: [Track::fixed(140dp), Track::fr(1.0)]
-    rows: [Track::fixed(48dp), Track::fr(1.0), Track::fixed(40dp)]
+    columns: [fixed(140dp), fr(1.0)]
+    rows: [fixed(48dp), fr(1.0), fixed(40dp)]
     areas: ["header header", "sidebar main", "footer footer"]
     column_gap: 8dp
     row_gap: 8dp
@@ -238,9 +238,9 @@ errors.
 ```vs
 Grid {
     width: fill
-    height: Sizing::fit
-    adaptive_columns: AdaptiveColumns { min: 150dp }
-    auto_rows: Track::fixed(64dp)
+    height: fit
+    adaptive_columns: { min: 150dp }
+    auto_rows: fixed(64dp)
     column_gap: 8dp
     row_gap: 8dp
     for i in [1, 2, 3, 4, 5, 6, 7, 8] key i {
@@ -257,13 +257,13 @@ all; `stack.align` places one child on its own:
 ```vs
 Stack {
     Avatar { name: "Alan Turing"; width: 56dp; height: 56dp }
-    Badge { count: Option::Some(7); stack.align: Option::Some(Alignment2D::top_end) }
+    Badge { count: 7; stack.align: top_end }
 }
 
 Stack {
     width: 240dp
     height: 150dp
-    content_align: Alignment2D::center
+    content_align: center
     Text("Centered")
 }
 ```
@@ -283,14 +283,14 @@ its size. Give both sides of an axis to stretch a child between them:
 Absolute {
     width: fill
     height: 180dp
-    Block { label: "top start"; absolute.top: Option::Some(12dp); absolute.start: Option::Some(12dp) }
-    Block { label: "bottom end"; absolute.bottom: Option::Some(12dp); absolute.end: Option::Some(12dp) }
+    Block { label: "top start"; absolute.top: 12dp; absolute.start: 12dp }
+    Block { label: "bottom end"; absolute.bottom: 12dp; absolute.end: 12dp }
     Stack {
         height: 32dp
         background: #f08c0040
-        absolute.start: Option::Some(25%)
-        absolute.end: Option::Some(25%)
-        absolute.top: Option::Some(74dp)
+        absolute.start: 25%
+        absolute.end: 25%
+        absolute.top: 74dp
     }
 }
 ```
@@ -348,7 +348,7 @@ node list: VirtualList {
     for i in rows key i {
         Row {
             width: fill
-            padding: EdgeInsets::axes(inline: 16dp, block: 8dp)
+            padding: axes(inline: 16dp, block: 8dp)
             Text("Row {i}")
         }
     }
@@ -395,25 +395,25 @@ class:
 
 ```vs
 export component Shell {
-    computed wide: Bool = env.size_class == SizeClass::Expanded
+    computed wide: Bool = env.size_class == Expanded
 
     view {
         Flex {
-            axis: if wide { Axis::row } else { Axis::column }
+            axis: if wide { row } else { column }
             width: fill
             height: fill
             Column {
                 visible: wide
                 width: 232dp
                 height: fill
-                semantics.role: Role::navigation
+                semantics.role: navigation
                 NavList {}
             }
             Page { width: fill; height: fill }
             Row {
                 visible: !wide
                 width: fill
-                semantics.role: Role::tab_list
+                semantics.role: tab_list
                 TabBar {}
             }
         }
@@ -441,7 +441,7 @@ For exact thresholds, read the constraints the parent passed in:
 
 ```vs
 match env.constraints.max_width {
-    Option::Some(w) if w < 520dp => { CompactToolbar {} }
+    Some(w) if w < 520dp => { CompactToolbar {} }
     _ => { FullToolbar {} }
 }
 ```

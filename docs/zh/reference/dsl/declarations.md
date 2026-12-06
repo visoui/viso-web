@@ -111,7 +111,7 @@ record Item {
 }
 
 fn latte() -> Item {
-    Item { name: "Latte", price: 4 }   // `count` takes its default
+    { name: "Latte", price: 4 }   // `count` takes its default
 }
 ```
 
@@ -134,11 +134,11 @@ export enum LoadState<T, E> {
 }
 
 fn first() -> LoadState<String, String> {
-    LoadState::loading
+    loading
 }
 ```
 
-- variant 用路径书写：`LoadState::idle`。期望类型已知时（属性绑定、record 字段），也可以只写 variant 名：`align: center`。
+- variant 用路径书写：`LoadState::idle`。期望类型已知时（属性绑定、record 字段、实参、带类型的 `let`、赋值、`return`、`==` 的另一侧），也可以只写 variant 名：`align: center`、`load = idle`。match pattern 仍写路径。
 - `@derive(…)` 的参数是裸 trait 名：`Eq`、`Hash`、`StableKey`、`Snapshot`，或 native 库声明的派生。其他名字报 `E2001`；派生用错了类型种类报 `E2201`。
 
 ## Trait
@@ -184,7 +184,7 @@ impl Shape for Rect {
 
 impl Rect {
     const UNIT: I64 = 1
-    fn square(s: I64) -> Rect { return Rect { w: s, h: s } }
+    fn square(s: I64) -> Rect { return { w: s, h: s } }
 }
 ```
 
@@ -372,7 +372,7 @@ export component Section {
             width: fill
             gap: 10dp
             Row {
-                Text(label) { font_size: 17sp; font_weight: FontWeight::semibold }
+                Text(label) { font_size: 17sp; font_weight: semibold }
                 slot actions
             }
             if open { slot }
@@ -396,7 +396,7 @@ input_decl = "input", identifier, ":", type, [ "=", default_expression ] ;
 ```vs
 @primary input title: String
 input enabled: Bool = true
-input tint: Option<Color> = Option::None
+input tint: Option<Color> = None
 ```
 
 - input 是父组件传入的只读值，给它赋值报 `E2110`。
