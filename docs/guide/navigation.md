@@ -208,6 +208,39 @@ How it behaves:
 - The system back action (Android Back, Escape, a mouse's back button) first sends `back_requested` to the innermost `RouterView` showing more than one page. Unless the handler calls `e.prevent_default()`, it pops. With only the root page left, the event goes to the platform.
 - After a page change, focus moves to the new page's first heading, or its root.
 
+### State the pages share
+
+Each page, and the shell, is a view of its own, so none of them can pass state to another as an input. A state they all need is `@shared` instead: the example's settings page chooses a signature and a density, the message pages show the signature, and the shell's toolbar shows the density as the toggle moves.
+
+```vs [src/settings.vs]
+component Settings {
+    @shared("mail.compact")
+    state compact = false
+    @shared("mail.signature")
+    state signature = "Sent from Viso"
+
+    view {
+        Column {
+            padding: 16dp
+            gap: 8dp
+            Text("Settings")
+            Toggle("Compact") { bind checked <=> compact }
+            Button("Sign as Ann") { on click { signature = "Ann" } }
+        }
+    }
+}
+```
+
+```vs [src/shell.vs]
+// In the shell, beside the other states and in its toolbar:
+@shared("mail.compact")
+state compact = false
+
+Text(if compact { "Compact" } else { "Roomy" })
+```
+
+A message page declaring `@shared("mail.signature")` shows `Ann` whenever it is pushed after the change. See [Sharing state](/guide/state#sharing-state) for the rules.
+
 ## Deep links
 
 URL parsing lives in Rust, where the route enum is. Declare the schemes the app opens in `Viso.toml`:

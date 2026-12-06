@@ -281,6 +281,89 @@ export component Dial {
 }
 ```
 
+## Sharing state {#sharing-state}
+
+Each component instance owns its state. When two parts of the screen show one value, how
+they share it depends on whether they are in the same view.
+
+**In one view**, keep the state in the component that contains both, pass it down as an
+input, and send changes back up as events. A change re-evaluates every binding that reads
+the state, in whichever child it is:
+
+```vs
+component AddButton {
+    event added()
+    view {
+        Button("Add to cart") { on click { emit added() } }
+    }
+}
+
+component CartBadge {
+    input count: I64
+    view {
+        Text("{count} in the cart")
+    }
+}
+
+export component Shop {
+    state count = 0
+
+    view {
+        Column {
+            gap: 12dp
+            CartBadge { count: count }
+            AddButton { on added { count += 1 } }
+        }
+    }
+}
+```
+
+For a child that shows a value and edits it, `@bindable` lets the parent write
+`bind value <=> count` instead (see [Components](/guide/components#two-way-inputs)).
+
+**Across views**, mark the state `@shared("key")`. Every view of the window that declares a
+state under the same key holds one value: the pages a [`RouterView`](/guide/navigation#typed-routes-with-routerview)
+shows, the shell around them, and any other `view!` root.
+
+```vs [src/settings.vs]
+component Settings {
+    @shared("mail.signature")
+    state signature = "Sent from Viso"
+
+    view {
+        Button("Sign as Ann") { on click { signature = "Ann" } }
+    }
+}
+```
+
+```vs [src/message.vs]
+component Message {
+    input id: I64
+    @shared("mail.signature")
+    state signature = "Sent from Viso"
+
+    view {
+        Column {
+            Text("Message #{id}")
+            Text(signature)
+        }
+    }
+}
+```
+
+- The first view to mount gives the key its initializer's value. A view that mounts later
+  takes the value the key holds, so a message page pushed after the signature changed
+  shows `Ann`.
+- A write in any view reaches every other one at once, and their bindings, computeds and
+  effects update as for their own state.
+- The key keeps its value while the window is open, even with no view mounted that shares
+  it. Each window has its own.
+- A key holds one type across the package, a component shares one state under a key, and
+  only a view's own component can share: a component placed inside another's view takes
+  the value as an input instead. Breaking these rules is `E3714`.
+- `@persist` and `@shared` go together: the persisted value is what the first view gives
+  the key.
+
 ## Keeping state
 
 - State lives as long as the component instance. A component inside an `if` branch

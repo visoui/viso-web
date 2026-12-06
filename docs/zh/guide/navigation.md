@@ -208,6 +208,39 @@ component Shell {
 - 系统返回（Android Back、Escape、鼠标后退键）先把 `back_requested` 发给最内层显示多于一页的 `RouterView`。handler 没有调用 `e.prevent_default()` 就执行 pop。只剩根页面时，事件交给平台。
 - 切换页面后，焦点移到新页面的第一个 heading，没有时移到页面根节点。
 
+### 页面之间共享的 state
+
+每个页面和外壳都是各自独立的视图，彼此不能通过 input 传递 state。它们都需要的 state 改用 `@shared`：示例的设置页选择签名和显示密度，消息页显示签名，外壳的工具栏随开关变化显示密度。
+
+```vs [src/settings.vs]
+component Settings {
+    @shared("mail.compact")
+    state compact = false
+    @shared("mail.signature")
+    state signature = "Sent from Viso"
+
+    view {
+        Column {
+            padding: 16dp
+            gap: 8dp
+            Text("Settings")
+            Toggle("Compact") { bind checked <=> compact }
+            Button("Sign as Ann") { on click { signature = "Ann" } }
+        }
+    }
+}
+```
+
+```vs [src/shell.vs]
+// 外壳里，和其他 state 写在一起，并放进工具栏：
+@shared("mail.compact")
+state compact = false
+
+Text(if compact { "Compact" } else { "Roomy" })
+```
+
+声明了 `@shared("mail.signature")` 的消息页，只要在修改之后推入，就会显示 `Ann`。规则见[共享 state](/zh/guide/state#sharing-state)。
+
 ## 深链接
 
 URL 解析放在 Rust 里，和路由 enum 在一起。在 `Viso.toml` 中声明应用能打开的 scheme：

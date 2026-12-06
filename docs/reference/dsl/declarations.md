@@ -63,6 +63,7 @@ Attributes go before the item they annotate. They never change tokenization or p
 | `@styleable` | Component `input` | Lets a `style` set it |
 | `@selector` | `Bool` `input` / `state` / `computed` | Publishes it as a style state selector |
 | `@persist("key")` | Component or system `state` | Saves the state under `key` and restores it at the next launch |
+| `@shared("key")` | Component `state` | Holds one value for every view of the window that shares `key` (see [Sharing state](/guide/state#sharing-state)) |
 | `@sensitive` | Component `state` | Keeps the value out of dev snapshots written to disk |
 | `@stable("id")` | Declarations, view nodes, members | Gives a stable identity that survives edits during hot reload |
 | `@const` | `fn` | Function can be evaluated at compile time |

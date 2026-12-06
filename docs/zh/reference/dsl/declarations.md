@@ -63,6 +63,7 @@ attribute 写在它修饰的条目之前，不会改变词法或优先级。
 | `@styleable` | component 的 `input` | 允许 `style` 设置它 |
 | `@selector` | `Bool` 类型的 `input` / `state` / `computed` | 公开为 style 状态选择器 |
 | `@persist("key")` | component 或 system 的 `state` | 以 `key` 保存该 state，下次启动时恢复 |
+| `@shared("key")` | component 的 `state` | 窗口里所有共享 `key` 的视图共用一个值（见[共享 state](/zh/guide/state#sharing-state)） |
 | `@sensitive` | component 的 `state` | 写到磁盘的开发快照不包含它的值 |
 | `@stable("id")` | 声明、view 节点、成员 | 稳定身份，热重载编辑后仍能对应上 |
 | `@const` | `fn` | 函数可在编译期求值 |

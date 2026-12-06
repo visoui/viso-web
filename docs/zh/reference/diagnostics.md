@@ -291,6 +291,7 @@ Suggested actions:
 | E3711 | error | view | view 的某部分无法 lower 成运行时能挂载的东西。 |
 | E3712 | error | view | `@migrate` 函数声明有误。 |
 | E3713 | error | view | `asset("…")` 路径非法、文件不存在或类型不受支持。 |
+| E3714 | error | view | `@shared` state 无效：位置不对、缺少 key、同一 key 两种类型，或共享 state 的组件放在了另一个组件的视图里。 |
 
 ### E4 — 异步、响应式与 resource
 

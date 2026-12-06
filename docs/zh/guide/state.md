@@ -256,6 +256,76 @@ export component Dial {
 }
 ```
 
+## 共享 state {#sharing-state}
+
+每个组件实例都拥有自己的 state。屏幕上两个地方要显示同一个值时，怎么共享取决于它们是不是在同一个视图里。
+
+**同一个视图里**，把 state 放在包含两者的组件里，通过 input 往下传，修改通过 event 往上报。state 一变，所有读取它的绑定都会重新求值，不管在哪个子组件里：
+
+```vs
+component AddButton {
+    event added()
+    view {
+        Button("Add to cart") { on click { emit added() } }
+    }
+}
+
+component CartBadge {
+    input count: I64
+    view {
+        Text("{count} in the cart")
+    }
+}
+
+export component Shop {
+    state count = 0
+
+    view {
+        Column {
+            gap: 12dp
+            CartBadge { count: count }
+            AddButton { on added { count += 1 } }
+        }
+    }
+}
+```
+
+如果子组件既显示又修改这个值，用 `@bindable` 后父组件可以直接写 `bind value <=> count`（见[组件](/zh/guide/components#two-way-inputs)）。
+
+**跨视图**时，给 state 标上 `@shared("key")`。窗口里所有以同一个 key 声明 state 的视图共用一个值：[`RouterView`](/zh/guide/navigation#用-routerview-做类型化路由) 显示的各个页面、包着它们的外壳，以及任何其他 `view!` 根。
+
+```vs [src/settings.vs]
+component Settings {
+    @shared("mail.signature")
+    state signature = "Sent from Viso"
+
+    view {
+        Button("Sign as Ann") { on click { signature = "Ann" } }
+    }
+}
+```
+
+```vs [src/message.vs]
+component Message {
+    input id: I64
+    @shared("mail.signature")
+    state signature = "Sent from Viso"
+
+    view {
+        Column {
+            Text("Message #{id}")
+            Text(signature)
+        }
+    }
+}
+```
+
+- 第一个挂载的视图用自己的初始值给 key 赋值。之后挂载的视图采用 key 当前的值，所以签名改过之后再推入的消息页显示 `Ann`。
+- 任何一个视图里的写入都会立即到达其他视图，它们的绑定、computed 和 effect 像对待自己的 state 一样更新。
+- 窗口打开期间 key 一直保留它的值，即使暂时没有共享它的视图挂载着。每个窗口各有一份。
+- 一个 key 在整个 package 里只有一种类型，一个组件在一个 key 下只共享一个 state，而且只有视图自身的组件能共享：放在另一个组件视图里的组件改用 input 接收这个值。违反这些规则报 `E3714`。
+- `@persist` 和 `@shared` 可以一起用：持久化读回的值就是第一个视图给 key 的值。
+
 ## 保留 state
 
 - state 的寿命与组件实例相同。位于 `if` 分支里的组件，分支消失时 state 也随之丢失——除非分支标了 `preserve`（见 [视图](/zh/guide/views#preserve)）。

@@ -291,6 +291,7 @@ Reserved codes are specified but not raised yet.
 | E3711 | error | view | Part of the view cannot be lowered to something the runtime mounts. |
 | E3712 | error | view | An `@migrate` function is declared wrongly. |
 | E3713 | error | view | An `asset("…")` path is invalid, missing or not a supported file type. |
+| E3714 | error | view | A `@shared` state is invalid: wrong place, no key, a key at two types, or a sharing component inside another's view. |
 
 ### E4 — Async, reactivity and resources
 
