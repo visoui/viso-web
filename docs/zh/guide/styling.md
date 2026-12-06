@@ -22,6 +22,7 @@ Column {
 | --- | --- | --- |
 | `background` | 颜色、`Fill` 或它们的列表 | 框的填充层，自下而上 |
 | `corner_radius` | 长度 | 圆角（`%` 相对较短的一边） |
+| `corner_shape` | `CornerShape` | 角的曲线：`round`、`smooth`、`squircle` 等 |
 | `border` | `Border { width, color }` | 框内侧的描边，不影响布局 |
 | `shadow` | `Shadow` 或其列表 | 投影；`inset: true` 时为内阴影 |
 | `opacity` | `F32`，0–1 | 把节点及其子树作为一层淡化 |
@@ -90,6 +91,56 @@ Stack {
 ```
 
 `Shadow` 的字段：`x`、`y`（偏移，默认 `0dp`/`2dp`）、`blur`（默认 `8dp`）、`spread`、`color`、`inset`。
+
+### 角
+
+`corner_shape` 决定盒子的角取什么曲线。`CornerShape::smooth` 在对角线上与同半径的 `round` 角同处，但沿每条边更早开始转弯，所以边与角相接处曲线不会折。其余还有 `squircle`、`bevel`、`scoop`、`square`、`notch` 和 `superellipse(k)`。填充、边框、阴影、`clip`、命中测试和玻璃都沿同一条曲线。
+
+`concentric: true` 让盒子的角与外层最近一个带圆角的盒子保持等距：半径取外层盒子的半径，减去两者最近一角之间的间距。每次布局后都会重算，所以会跟着 padding 和外层半径的变化走。盒子自身的 `corner_radius` 是它取的下限，离各角都很远的盒子就用它。
+
+```vs
+Column {
+    width: 240dp
+    padding: 10dp
+    corner_radius: 16dp
+    corner_shape: CornerShape::smooth
+    background: #2b2d6e
+    Column {
+        width: fill
+        padding: 10dp
+        concentric: true
+        corner_shape: CornerShape::smooth
+        background: #6a3f9e
+        Stack {
+            width: fill
+            height: 40dp
+            concentric: true
+            corner_radius: 4dp
+            corner_shape: CornerShape::smooth
+            background: #d6607a
+        }
+    }
+}
+```
+
+### 玻璃上的墨色
+
+`adaptive_ink: true` 让节点及其子树用一种墨色绘制：背后暗时为白色，亮时为黑色。墨色由 GPU 根据节点背后的内容选出，不读回、不差一帧。在玻璃上时它读的是玻璃显示出来的样子（包括色调），所以 `Backdrop::regular()` 工具条上的文字在背后内容移动时始终清晰。只有节点的覆盖范围起作用，节点自身的颜色不起作用。
+
+```vs
+BlurView {
+    height: 48dp
+    padding: EdgeInsets { start: 22dp, end: 22dp }
+    corner_radius: 50%
+    corner_shape: CornerShape::smooth
+    justify: Justify::center
+    align: Align::center
+    backdrop: Option::Some(Backdrop { interactive: true, ..Backdrop::regular() })
+    Text("Share") { font_weight: FontWeight::semibold; adaptive_ink: true }
+}
+```
+
+`interactive: true` 时，按下会在落点点亮玻璃，并让背后的内容泛起涟漪。
 
 ## Style
 
@@ -221,7 +272,11 @@ Stack {
 }
 ```
 
-过渡适用于 `background`、`opacity`、`translate`、`scale`、`corner_radius`、固定的 `width`/`height`、文字 `color` 等。缓动曲线有 `linear`、`ease_in_out`、`out_back`、`out_bounce`、`out_elastic` 以及 `Easing::spring(..)`。它们会遵循系统的"减少动态效果"设置。
+过渡适用于 `background`、`opacity`、`translate`、`scale`、`corner_radius`、固定的 `width`/`height`、文字 `color` 等。缓动曲线有 `linear`、`ease_in_out`、`out_back`、`out_bounce`、`out_elastic` 以及弹簧。弹簧不取时长：它像质点一样运动，目标改变时速度延续。`Easing::spring(stiffness, damping, mass)` 按物理参数给出；`Easing::spring_response(response, bounce)` 按摆动一次所需的秒数和越过目标的回弹程度给出：`0` 不回弹，越接近 `1` 回弹越多，小于 `0` 时缓慢靠近。过渡会遵循系统的"减少动态效果"设置。
+
+```vs
+transition.translate: Transition { easing: Easing::spring_response(0.35f32, 0.2f32) }
+```
 
 ## 主题
 

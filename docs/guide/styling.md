@@ -25,6 +25,7 @@ Column {
 | --- | --- | --- |
 | `background` | a color, a `Fill`, or a list of them | The box's fill layers, bottom first |
 | `corner_radius` | length | Rounded corners (a `%` is of the shorter side) |
+| `corner_shape` | `CornerShape` | The corners' curve: `round`, `smooth`, `squircle`, … |
 | `border` | `Border { width, color }` | A stroke inside the box; doesn't affect layout |
 | `shadow` | a `Shadow` or a list | Drop shadows, or inner ones with `inset: true` |
 | `opacity` | `F32`, 0–1 | Fades the node and its subtree as one layer |
@@ -94,6 +95,69 @@ Stack {
 
 `Shadow` fields: `x`, `y` (offset, default `0dp`/`2dp`), `blur` (default `8dp`),
 `spread`, `color`, `inset`.
+
+### Corners
+
+`corner_shape` picks the curve a box's corners take. `CornerShape::smooth` crosses the
+diagonal where a `round` corner of the same radius does, but starts its turn further
+along each side, so the curve never kinks where a side ends. The others are `squircle`,
+`bevel`, `scoop`, `square`, `notch` and `superellipse(k)`. The fill, border, shadows,
+`clip`, hit testing and glass all follow the curve.
+
+`concentric: true` keeps a box's corners an even distance from the nearest rounded box
+around it: its radius is that box's, less the gap between their nearest corners. It is
+worked out again after each layout, so it follows the padding and the outer radius as
+they change. The box's own `corner_radius` is the least it takes, which a box far from
+every corner keeps.
+
+```vs
+Column {
+    width: 240dp
+    padding: 10dp
+    corner_radius: 16dp
+    corner_shape: CornerShape::smooth
+    background: #2b2d6e
+    Column {
+        width: fill
+        padding: 10dp
+        concentric: true
+        corner_shape: CornerShape::smooth
+        background: #6a3f9e
+        Stack {
+            width: fill
+            height: 40dp
+            concentric: true
+            corner_radius: 4dp
+            corner_shape: CornerShape::smooth
+            background: #d6607a
+        }
+    }
+}
+```
+
+### Ink on glass
+
+`adaptive_ink: true` draws a node and its subtree in one ink: white over dark, black
+over light. The ink is picked on the GPU from what lies behind the node, with no readback
+and no frame of lag. On glass it reads what the glass shows, tint and all, so a label on
+a `Backdrop::regular()` bar stays legible as the content behind the bar moves. Only the
+node's coverage counts, not its own colors.
+
+```vs
+BlurView {
+    height: 48dp
+    padding: EdgeInsets { start: 22dp, end: 22dp }
+    corner_radius: 50%
+    corner_shape: CornerShape::smooth
+    justify: Justify::center
+    align: Align::center
+    backdrop: Option::Some(Backdrop { interactive: true, ..Backdrop::regular() })
+    Text("Share") { font_weight: FontWeight::semibold; adaptive_ink: true }
+}
+```
+
+With `interactive: true`, a press lights the glass where it lands and ripples what lies
+behind it.
 
 ## Styles
 
@@ -236,8 +300,16 @@ Stack {
 
 Transitions work for `background`, `opacity`, `translate`, `scale`, `corner_radius`,
 fixed `width`/`height` and text `color`, among others. Easings include `linear`,
-`ease_in_out`, `out_back`, `out_bounce`, `out_elastic` and `Easing::spring(..)`. They
-respect the system's reduced-motion setting.
+`ease_in_out`, `out_back`, `out_bounce`, `out_elastic` and the springs. A spring takes
+no duration: it moves as a mass would, carrying its speed into a change of target.
+`Easing::spring(stiffness, damping, mass)` gives it by its physics, and
+`Easing::spring_response(response, bounce)` by the seconds it takes to swing and how
+much it bounces past the target: `0` not at all, more toward `1`, and below `0` it
+creeps in. Transitions respect the system's reduced-motion setting.
+
+```vs
+transition.translate: Transition { easing: Easing::spring_response(0.35f32, 0.2f32) }
+```
 
 ## The theme
 

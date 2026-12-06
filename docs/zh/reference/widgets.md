@@ -43,6 +43,9 @@ Variant 简写只在期望类型已知时生效。如果同名的 state 或 inpu
 | `padding` | `EdgeInsets` | `EdgeInsets::zero()` | 只用于容器、`Button` 和 `TextInput`；写在其他节点上会编译报错 |
 | `margin` | `EdgeInsets` | `EdgeInsets::zero()` | 可以为负，不会折叠 |
 | `corner_radius` | `MixedLength` | `0dp` | `%` 相对盒子的短边 |
+| `corner_shape` | `CornerShape` | `CornerShape::round` | 角的曲线：`round`、`smooth`、`squircle`、`bevel`、`scoop`、`square`、`notch` 或 `superellipse(k)` |
+| `concentric` | `Bool` | `false` | 让角与外层最近一个带圆角的盒子保持等距；自身的 `corner_radius` 是下限 |
+| `adaptive_ink` | `Bool` | `false` | 节点及其子树用一种墨色绘制：背后暗时为白，亮时为黑，按背后的内容选出 |
 | `background` | `List<Fill>` | `[]` | 多层填充，从下往上画 |
 | `border` | `Option<Border>` | `Option::None` | 画在盒内，不占布局空间 |
 | `shadow` | `List<Shadow>` | `[]` | 外阴影或 `inset` 内阴影；`theme.elevation.*` 就是 shadow |
@@ -149,7 +152,7 @@ export enum Fill {
 | --- | --- | --- |
 | `duration` | `Duration` | `200ms` |
 | `delay` | `Duration` | `0ms` |
-| `easing` | `Easing` | `Easing::ease_out`（还有 `linear`、`ease_in_out`、`out_back`、`out_bounce`、`cubic_bezier(..)`、`spring(stiffness, damping, mass)` 等） |
+| `easing` | `Easing` | `Easing::ease_out`（还有 `linear`、`ease_in_out`、`out_back`、`out_bounce`、`cubic_bezier(..)`、`spring(stiffness, damping, mass)`、`spring_response(response, bounce)` 等） |
 | `reduced` | `ReducedMotion` | `ReducedMotion::instant`：系统要求减少动态效果时直接跳到终值 |
 
 ```vs

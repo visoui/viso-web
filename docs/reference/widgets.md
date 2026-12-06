@@ -43,6 +43,9 @@ Every node except `Fragment` takes these. A style may set all of them except `st
 | `padding` | `EdgeInsets` | `EdgeInsets::zero()` | containers, `Button` and `TextInput` only. Anywhere else it is a compile error |
 | `margin` | `EdgeInsets` | `EdgeInsets::zero()` | can be negative and never collapses |
 | `corner_radius` | `MixedLength` | `0dp` | `%` is of the box's shorter side |
+| `corner_shape` | `CornerShape` | `CornerShape::round` | the corners' curve: `round`, `smooth`, `squircle`, `bevel`, `scoop`, `square`, `notch` or `superellipse(k)` |
+| `concentric` | `Bool` | `false` | keeps the corners an even distance from the nearest rounded box around it. Its own `corner_radius` is the least it takes |
+| `adaptive_ink` | `Bool` | `false` | draws the node and its subtree in one ink, white over dark and black over light, picked from what lies behind it |
 | `background` | `List<Fill>` | `[]` | layers, painted bottom first |
 | `border` | `Option<Border>` | `Option::None` | drawn inside the box and doesn't take layout space |
 | `shadow` | `List<Shadow>` | `[]` | outer or `inset`. `theme.elevation.*` are shadows |
@@ -149,7 +152,7 @@ Each member eases one property of the same node whenever that property's value c
 | --- | --- | --- |
 | `duration` | `Duration` | `200ms` |
 | `delay` | `Duration` | `0ms` |
-| `easing` | `Easing` | `Easing::ease_out` (`linear`, `ease_in_out`, `out_back`, `out_bounce`, `cubic_bezier(..)`, `spring(stiffness, damping, mass)`, …) |
+| `easing` | `Easing` | `Easing::ease_out` (`linear`, `ease_in_out`, `out_back`, `out_bounce`, `cubic_bezier(..)`, `spring(stiffness, damping, mass)`, `spring_response(response, bounce)`, …) |
 | `reduced` | `ReducedMotion` | `ReducedMotion::instant`: skips the motion when the system asks for reduced motion |
 
 ```vs
