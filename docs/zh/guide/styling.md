@@ -94,7 +94,7 @@ Stack {
 
 ### 角
 
-`corner_shape` 决定盒子的角取什么曲线。`smooth` 在对角线上与同半径的 `round` 角同处，但沿每条边更早开始转弯，所以边与角相接处曲线不会折，类似 Apple 界面里的连续圆角。`squircle` 是另一条曲线，即 `superellipse(2)`：它画在与 `round` 同样大的方框里，所以同半径下看起来更方。其余还有 `bevel`、`scoop`、`square`、`notch` 和 `superellipse(k)`。填充、边框、阴影、`clip`、命中测试和玻璃都沿同一条曲线。期望类型是 `CornerShape` 的地方只写 variant 即可：`corner_shape: smooth`。
+`corner_shape` 决定盒子的角取什么曲线。`smooth` 在对角线上与同半径的 `round` 角同处，但沿每条边更早开始转弯，所以边与角相接处曲线不会折，类似 Apple 界面里的连续圆角。`squircle` 是另一条曲线，即 `superellipse(2)`：它画在与 `round` 同样大的方框里，所以同半径下看起来更方。其余还有 `bevel`、`scoop`、`square`、`notch` 和 `superellipse(k)`。填充、边框、阴影、`clip`、命中测试和玻璃都沿同一条曲线。期望类型是 `CornerShape` 的地方只写 variant 即可：`corner_shape: smooth`、`corner_shape: superellipse(3.0)`。
 
 `corner_radius` 可以是一个长度（四个角相同），也可以是 `CornerRadius`，每个角各取各的。四个角是 `top_start`、`top_end`、`bottom_end` 和 `bottom_start`，起止随布局方向，从右到左的布局里左右互换；没写的角是直角。`CornerRadius::top(v)`、`bottom(v)`、`start(v)`、`end(v)` 圆一条边上的两个角。四个角取同一个 `corner_shape`，过渡时每个角各自走到自己的半径。
 

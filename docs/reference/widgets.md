@@ -21,10 +21,12 @@ On the right of a property binding, a few conversions happen for you at compile 
 | `640dp` | `Option<MixedLength>` | `Option::Some(640dp)`. Any `T` promotes to `Option<T>` |
 | `100% - 32dp` | `Sizing` | `Sizing::fixed(100% - 32dp)` |
 | `12dp` | `EdgeInsets` | `EdgeInsets::all(12dp)` |
+| `12dp` | `CornerRadius` | `CornerRadius::all(12dp)` |
 | `#3b6cf0` | `List<Fill>` | `[Fill::color(#3b6cf0)]`. `Color` promotes to `Fill`, and `T` to `List<T>` |
 | `center`, `fill`, `semibold` | an enum | `Align::center`, `Sizing::fill {}`, `FontWeight::semibold` |
+| `fill { weight: 2.0 }`, `superellipse(3.0)` | an enum | `Sizing::fill { weight: 2.0 }`, `CornerShape::superellipse(3.0)` |
 
-Variant shorthand only works where the expected type is known. If the name is also a state or input in scope, the compiler reports the ambiguity. These promotions don't apply to function arguments or `let`.
+Variant shorthand only works where the expected type is known. If the name is also a state, an input or a function in scope, the compiler reports the ambiguity. These promotions don't apply to function arguments or `let`.
 
 ## Common properties
 
@@ -73,6 +75,12 @@ export record EdgeInsets {
     bottom: MixedLength = 0dp
     start: MixedLength = 0dp
 }
+export record CornerRadius {
+    top_start: MixedLength = 0dp
+    top_end: MixedLength = 0dp
+    bottom_end: MixedLength = 0dp
+    bottom_start: MixedLength = 0dp
+}
 export record Border { width: Dp = 1dp; color: Color }
 export record Shadow {
     x: Dp = 0dp
@@ -89,7 +97,7 @@ export enum Fill {
     image { asset: ImageAsset; fit: ImageFit = ImageFit::cover; opacity: F32 = 1.0; inset: EdgeInsets = 0dp }
 }
 ```
-`EdgeInsets` also has the constructors `EdgeInsets::zero()`, `EdgeInsets::all(v)` and `EdgeInsets::axes(inline: a, block: b)`. `Backdrop` has the fields `blur` (`30dp`), `saturation` (`1.8`), `tint` (`#ffffff40`), `noise`, `luminosity`, `refraction`, `bevel` (`20dp`), `dispersion`, `highlight`, `light` (`315deg`), `adaptive`, `fallback` and `interactive`. The presets are `Backdrop::regular()` and `Backdrop::clear()`.
+`EdgeInsets` also has the constructors `EdgeInsets::zero()`, `EdgeInsets::all(v)` and `EdgeInsets::axes(inline: a, block: b)`. `CornerRadius` has `CornerRadius::all(v)`, and `top(v)`, `bottom(v)`, `start(v)` and `end(v)` for the two corners of one side. `Backdrop` has the fields `blur` (`30dp`), `saturation` (`1.8`), `tint` (`#ffffff40`), `noise`, `luminosity`, `refraction`, `bevel` (`20dp`), `dispersion`, `highlight`, `light` (`315deg`), `adaptive`, `fallback` and `interactive`. The presets are `Backdrop::regular()` and `Backdrop::clear()`.
 :::
 
 ### Transform and visibility

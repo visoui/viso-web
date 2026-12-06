@@ -105,7 +105,7 @@ Apple's interfaces. `squircle` is a different curve, `superellipse(2)`: it fits 
 square as `round`, so it looks squarer at the same radius. The others are `bevel`,
 `scoop`, `square`, `notch` and `superellipse(k)`. The fill, border, shadows, `clip`,
 hit testing and glass all follow the curve. Where a `CornerShape` is expected, the bare
-variant is enough: `corner_shape: smooth`.
+variant is enough: `corner_shape: smooth`, `corner_shape: superellipse(3.0)`.
 
 `corner_radius` takes one length for all four corners, or a `CornerRadius` for each
 corner its own. Its corners are `top_start`, `top_end`, `bottom_end` and `bottom_start`.

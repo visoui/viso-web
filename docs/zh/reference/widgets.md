@@ -21,10 +21,12 @@
 | `640dp` | `Option<MixedLength>` | `Option::Some(640dp)`。任何 `T` 都可以提升为 `Option<T>` |
 | `100% - 32dp` | `Sizing` | `Sizing::fixed(100% - 32dp)` |
 | `12dp` | `EdgeInsets` | `EdgeInsets::all(12dp)` |
+| `12dp` | `CornerRadius` | `CornerRadius::all(12dp)` |
 | `#3b6cf0` | `List<Fill>` | `[Fill::color(#3b6cf0)]`。`Color` 提升为 `Fill`，`T` 提升为 `List<T>` |
 | `center`、`fill`、`semibold` | 某个 enum | `Align::center`、`Sizing::fill {}`、`FontWeight::semibold` |
+| `fill { weight: 2.0 }`、`superellipse(3.0)` | 某个 enum | `Sizing::fill { weight: 2.0 }`、`CornerShape::superellipse(3.0)` |
 
-Variant 简写只在期望类型已知时生效。如果同名的 state 或 input 也在作用域里，编译器会报歧义。这些提升不适用于函数实参和 `let`。
+Variant 简写只在期望类型已知时生效。如果同名的 state、input 或函数也在作用域里，编译器会报歧义。这些提升不适用于函数实参和 `let`。
 
 ## 公共属性
 
@@ -73,6 +75,12 @@ export record EdgeInsets {
     bottom: MixedLength = 0dp
     start: MixedLength = 0dp
 }
+export record CornerRadius {
+    top_start: MixedLength = 0dp
+    top_end: MixedLength = 0dp
+    bottom_end: MixedLength = 0dp
+    bottom_start: MixedLength = 0dp
+}
 export record Border { width: Dp = 1dp; color: Color }
 export record Shadow {
     x: Dp = 0dp
@@ -89,7 +97,7 @@ export enum Fill {
     image { asset: ImageAsset; fit: ImageFit = ImageFit::cover; opacity: F32 = 1.0; inset: EdgeInsets = 0dp }
 }
 ```
-`EdgeInsets` 另有构造函数 `EdgeInsets::zero()`、`EdgeInsets::all(v)` 和 `EdgeInsets::axes(inline: a, block: b)`。`Backdrop` 的字段有 `blur`（`30dp`）、`saturation`（`1.8`）、`tint`（`#ffffff40`）、`noise`、`luminosity`、`refraction`、`bevel`（`20dp`）、`dispersion`、`highlight`、`light`（`315deg`）、`adaptive`、`fallback` 和 `interactive`。预设有 `Backdrop::regular()` 和 `Backdrop::clear()`。
+`EdgeInsets` 另有构造函数 `EdgeInsets::zero()`、`EdgeInsets::all(v)` 和 `EdgeInsets::axes(inline: a, block: b)`。`CornerRadius` 有 `CornerRadius::all(v)`，以及圆一条边上两个角的 `top(v)`、`bottom(v)`、`start(v)` 和 `end(v)`。`Backdrop` 的字段有 `blur`（`30dp`）、`saturation`（`1.8`）、`tint`（`#ffffff40`）、`noise`、`luminosity`、`refraction`、`bevel`（`20dp`）、`dispersion`、`highlight`、`light`（`315deg`）、`adaptive`、`fallback` 和 `interactive`。预设有 `Backdrop::regular()` 和 `Backdrop::clear()`。
 :::
 
 ### 变换与可见性

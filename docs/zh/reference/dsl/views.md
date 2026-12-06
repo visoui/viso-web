@@ -100,8 +100,8 @@ Text(title) {
 - 右侧必须是纯表达式。
 - 属性必须存在于该节点上（`E3101`），每个节点上只能绑定一次（`E3102`）。
 - 点分路径可以访问属性组（`semantics.*`、`transition.*`）以及父节点提供给子节点的属性（`grid.column`、`stack.align`、`absolute.top` 等）。父节点不对时报 `E3702`。
-- 期望类型是 enum 时，只写 variant 名即可：`align: center`、`width: fill`、`font_weight: semibold`。若同名的值也在作用域中，属于歧义（`E2002`）。
-- 部分值会自动提升：`T` 到 `Option<T>`、长度到 `Sizing` 或 `EdgeInsets`、`Color` 到 `Fill`、`T` 到 `List<T>`。所以 `max_width: 640dp`、`padding: 12dp`、`background: #fff` 都能写。参见 [Widget](/zh/reference/widgets#值提升)。
+- 期望类型是 enum 时，只写 variant 名即可：`align: center`、`width: fill`、`font_weight: semibold`，带值的也一样：`width: fill { weight: 2.0 }`、`corner_shape: superellipse(3.0)`。若同名的值或函数也在作用域中，属于歧义（`E2002`）。
+- 部分值会自动提升：`T` 到 `Option<T>`、长度到 `Sizing`、`EdgeInsets` 或 `CornerRadius`、`Color` 到 `Fill`、`T` 到 `List<T>`。所以 `max_width: 640dp`、`padding: 12dp`、`background: #fff` 都能写。参见 [Widget](/zh/reference/widgets#值提升)。
 
 ### 主属性
 

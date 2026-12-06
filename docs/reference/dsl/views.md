@@ -100,8 +100,8 @@ Text(title) {
 - The right side must be pure.
 - The property must exist on the node (`E3101`) and can be bound once per node (`E3102`).
 - Dotted paths reach property groups (`semantics.*`, `transition.*`) and properties a parent provides to its children (`grid.column`, `stack.align`, `absolute.top`, …). A parent-provided property under the wrong parent is `E3702`.
-- Where the expected type is an enum, a bare variant is enough: `align: center`, `width: fill`, `font_weight: semibold`. If the name is also a value in scope, that's ambiguous (`E2002`).
-- Some values promote automatically: `T` to `Option<T>`, a length to `Sizing` or `EdgeInsets`, a `Color` to `Fill`, `T` to `List<T>`. So `max_width: 640dp`, `padding: 12dp` and `background: #fff` all work. See [Widgets](/reference/widgets#value-promotions).
+- Where the expected type is an enum, a bare variant is enough: `align: center`, `width: fill`, `font_weight: semibold`, and with its values `width: fill { weight: 2.0 }` or `corner_shape: superellipse(3.0)`. If the name is also a value or a function in scope, that's ambiguous (`E2002`).
+- Some values promote automatically: `T` to `Option<T>`, a length to `Sizing`, `EdgeInsets` or `CornerRadius`, a `Color` to `Fill`, `T` to `List<T>`. So `max_width: 640dp`, `padding: 12dp` and `background: #fff` all work. See [Widgets](/reference/widgets#value-promotions).
 
 ### Primary property
 
