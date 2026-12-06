@@ -54,7 +54,7 @@ Viso DSL 是静态类型的：每个值、属性、state 和事件 payload 的�
 | `Animation` | 由 `animate` 或 `play` 启动的动画 |
 
 ::: warning 规划中
-`Map<K, V>`、`Set<T>`、`Handle<T>`、`WeakHandle<T>`、数组 `[T; n]`、切片 `[T]` 以及 `ActionFn` / `TaskFn` 函数类型已经能解析，但还不能作为类型使用。
+`Map<K, V>`、`Set<T>`、`Handle<T>`、`WeakHandle<T>` 以及 `ActionFn` / `TaskFn` 函数类型已经能解析，但还不能作为类型使用。数组 `[T; n]` 和切片 `[T]` 会报错（`E2103`）：值的列表写 `List<T>`，修复会替你改好。
 :::
 
 ### Prelude 类型

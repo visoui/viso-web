@@ -54,7 +54,7 @@ Their arithmetic and resolution rules are in [Lexical structure](/reference/dsl/
 | `Animation` | A running animation started with `animate` or `play` |
 
 ::: warning Planned
-`Map<K, V>`, `Set<T>`, `Handle<T>`, `WeakHandle<T>`, arrays `[T; n]`, slices `[T]` and the function types `ActionFn` / `TaskFn` parse but are not usable types yet.
+`Map<K, V>`, `Set<T>`, `Handle<T>`, `WeakHandle<T>` and the function types `ActionFn` / `TaskFn` parse but are not usable types yet. An array `[T; n]` or a slice `[T]` is an error (`E2103`): a list of values is `List<T>`, which the fix writes for you.
 :::
 
 ### Prelude types
