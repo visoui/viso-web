@@ -59,7 +59,6 @@ function sidebar(lang: Lang): DefaultTheme.Sidebar {
         ["guide/native-widgets", "Native Widgets", "原生控件"],
         ["guide/shaders", "Custom Shaders", "自定义着色器"],
         ["guide/game", "Game Profile", "游戏开发"],
-        ["guide/game-3d", "3D Effects", "3D 特效"],
       ]),
       group(lang, "Workflow", "开发流程", [
         ["guide/hot-reload", "Hot Reload", "热重载"],
