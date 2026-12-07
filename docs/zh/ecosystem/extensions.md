@@ -14,6 +14,7 @@
 |---|---|---|
 | `viso-net` | HTTP、WebSocket 与 WebTransport 客户端：base URL、拦截器、重试、JSON 与 ASUN body、multipart 上传、流式下载、取消、mock | mac · iOS · And · Win · Lin · Web |
 | `viso-rtc` | WebRTC 通话：点对点连接，承载语音、视频和数据通道，可连其他应用和浏览器 | mac · iOS · And · Win · Lin |
+| `viso-livekit` | LiveKit 房间：经 LiveKit 服务器的多人通话、语音房和直播，可与使用 LiveKit 网页客户端的浏览器同房 | mac · iOS · And · Win · Lin |
 | `viso-secure-storage` | 把小块机密（token、密码、密钥）存进系统凭据库，按应用隔离 | mac · iOS · And · Win · Lin |
 | `viso-connectivity` | 当前连接类型（Wi-Fi、蜂窝、以太网……）及变化监听 | mac · iOS · And · Win · Lin · Web |
 | `viso-network` | 当前 Wi-Fi 的名称、BSSID、地址、子网掩码与网关 | mac · iOS · And · Win · Lin |
@@ -235,7 +236,9 @@ Video { url: "live:far"; playing: true }      // 对方的画面
 
 `show_as` 把对方的轨道显示在所有 `url` 为 `live:<名字>` 的 `Video` 里，只要你还持有它返回的 `Showing`。通话前就打开的视图会等这条轨道；下一次通话用同一个名字显示的轨道会接替它。画面与通话的声音同步显示。想自己绘制时，用 `RemoteVideo::frame` 逐帧取画面。
 
-视频以 H.264 发送（Constrained Baseline、Main 或 High，取对方接受的那个），由平台硬件编解码。带宽估计在语音拿走自己那份之后，分给各条视频轨道。相机轨道在链路变窄时降低分辨率，从 720p 一直降到 180p，帧率保持每秒 30 帧；链路宽裕几秒后再升回来。屏幕轨道保持尺寸以便文字清晰，改为降低帧率，最低每秒 2 帧。丢失的画面由接收方请求的关键帧修复。`set_muted(true)` 停止发送，但不移除轨道。在 `[package.permissions]` 下声明 `camera`。
+视频以 H.264 发送（Constrained Baseline、Main 或 High，取对方偏好的那个），由平台硬件编解码。带宽估计在语音拿走自己那份之后，分给各条视频轨道。相机轨道在链路变窄时降低分辨率，从 720p 一直降到 180p，帧率保持每秒 30 帧；链路宽裕几秒后再升回来。屏幕轨道保持尺寸以便文字清晰，改为降低帧率，最低每秒 2 帧。丢失的画面由接收方请求的关键帧修复。`set_muted(true)` 停止发送，但不移除轨道。在 `[package.permissions]` 下声明 `camera`。
+
+对方停止发送某条轨道，或在原处换成另一条时，你持有的 `RemoteAudio` 或 `RemoteVideo` 的 `is_ended()` 变为 true，新轨道作为新的 `Event::Audio` 或 `Event::Video` 到来。
 
 跨互联网通话需要服务器：STUN 告诉设备它的网络对外显示的地址，TURN 在双方无法直接互通时中继通话，支持 UDP 和 TCP。像浏览器的 `iceServers` 那样添加：
 
@@ -258,6 +261,50 @@ let peer = Peer::new(
 五秒内收不到对方的任何数据，状态变为 `Disconnected`；超过 `Config::timeout`（默认 30 秒）则变为 `Failed`。路径断开或设备网络变化（比如 Wi-Fi 切到蜂窝）时，最初发起 offer 的一方会发出 `Event::NegotiationNeeded`。收到后重新调用 `create_offer`：这个 offer 会重启 ICE，通话随之找到新路径。也可以调用 `restart_ice()` 主动请求重启。
 
 这个 crate 在自己的网络线程上运行自带的 WebRTC 协议栈，所以它的 future 不需要异步运行时。加密在 Apple 平台和 Windows 上用系统自带的，其他平台用纯 Rust 实现，所以任何目标都不需要 C 工具链。
+
+## viso-livekit
+
+[LiveKit](https://livekit.io) 服务器上的房间：多人通话、语音房和直播。`viso-rtc` 是两端点对点直连，房间则能容纳服务器允许的任意多位参与者：每位参与者的轨道只发一次，由服务器转发给其他人。客户端用 Rust 写在 `viso-rtc` 和 `viso-net` 之上，底下没有 LiveKit SDK，也没有 C 代码。
+
+```toml [Cargo.toml]
+[dependencies]
+viso-livekit = { version = "0.1", features = ["camera"] }
+```
+
+```rust
+use viso_livekit::{PublishOptions, RemoteTrack, Room, RoomEvent, RoomOptions};
+use viso_rtc::AudioSource;
+
+let room = Room::connect("wss://example.livekit.cloud", &token, RoomOptions::default()).await?;
+let mic = room.publish_audio(AudioSource::Microphone, PublishOptions::default()).await?;
+
+while let Some(event) = room.next_event().await {
+    match event {
+        RoomEvent::ParticipantJoined(who) => show_joined(&who.identity),
+        RoomEvent::TrackSubscribed { track: RemoteTrack::Video(video), .. } => {
+            showing = Some(video.show_as("speaker"));
+        }
+        RoomEvent::ActiveSpeakers(now) => show_speaking(&now),
+        RoomEvent::Data(message) => chat(message.from, message.payload),
+        RoomEvent::Disconnected(why) => break,
+        _ => {}
+    }
+}
+```
+
+```vs
+Video { url: "live:speaker"; playing: true }
+```
+
+token 是你的服务器签发的 JWT：写明房间和参与者、参与者能做什么，用 LiveKit 的 API secret 签名，所以 secret 要留在服务器上。测试和工具里可以开 `token` feature，用 `AccessToken` 生成。
+
+房间事件包括：参与者加入、离开、改名或改 metadata；轨道发布、静音和撤回；谁在说话（最响的在前）；每位参与者的连接质量；数据；以及房间的 metadata。默认轨道一发布就订阅。用 `RoomOptions::default().auto_subscribe(false)` 加入，则只在调用 `room.set_subscribed(sid, true)` 时才订阅。订阅到的轨道就是 `viso-rtc` 的 `RemoteAudio` 或 `RemoteVideo`：声音在设备上播放，画面通过 `show_as` 显示在 `Video` 视图里，也可以用 `frame` 读取。用 `room.set_video_size(sid, width, height)` 告诉服务器视频显示的尺寸，发布方发多层时（浏览器开 simulcast 就是这样），服务器会发送合适的那一层。`room.set_track_enabled(sid, false)` 暂停一条轨道，服务器随即停止发送。
+
+声音可以来自麦克风或你推送的采样；视频可以来自相机（`send_camera`）、共享屏幕（`send_screen`）或你推送的画面，由平台编码为 H.264。`set_muted` 会通知其他参与者；`unpublish` 把轨道撤出房间。`room.send_data(payload, DataOptions::default())` 发给所有人，可靠且有序。加 `.lossy()` 则每条消息只发一次，`.to(identity)` 指定接收的参与者，`.topic(..)` 给消息打标签。
+
+连接断开时，无论是信令还是媒体，房间都会自己恢复：先发出 `ConnectionState::Reconnecting`，重新打开信令、重启 ICE，保留原有的轨道和订阅，再发出 `ConnectionState::Connected`。会话无法恢复时，房间发出带原因的 `RoomEvent::Disconnected`，由你重新加入。
+
+使用 LiveKit 网页客户端（`livekit-client`）的浏览器可以同房。让它们以 H.264 发布视频（`publishDefaults: { videoCodec: "h264" }`），因为本客户端解码的是 H.264；声音和数据无需改动。
 
 ## viso-secure-storage
 

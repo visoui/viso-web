@@ -14,6 +14,7 @@ Platforms: **mac** macOS · **iOS** · **And** Android · **Win** Windows · **L
 |---|---|---|
 | `viso-net` | HTTP, WebSocket and WebTransport client: base URL, interceptors, retries, JSON and ASUN bodies, multipart uploads, streamed downloads, cancellation, mocks | mac · iOS · And · Win · Lin · Web |
 | `viso-rtc` | Calls over WebRTC: peer connections carrying voice, video and data channels, to other apps and browsers | mac · iOS · And · Win · Lin |
+| `viso-livekit` | LiveKit rooms: group calls, voice rooms and live streams through a LiveKit server, shared with browsers on LiveKit's web client | mac · iOS · And · Win · Lin |
 | `viso-secure-storage` | Small secrets (tokens, passwords, keys) in the OS credential store, scoped to the app | mac · iOS · And · Win · Lin |
 | `viso-connectivity` | Current connection types (Wi-Fi, cellular, ethernet…) and a watch for changes | mac · iOS · And · Win · Lin · Web |
 | `viso-network` | The Wi-Fi network's name, BSSID, addresses, subnet mask and gateway | mac · iOS · And · Win · Lin |
@@ -235,7 +236,9 @@ Video { url: "live:far"; playing: true }      // the other side
 
 `show_as` shows the other side's track in every `Video` whose `url` is `live:<name>`, for as long as you keep the `Showing` it returns. A view opened before the call waits for the track, and the next call's track shown under the same name replaces it. Pictures are shown in step with the call's sound. To draw them yourself, take each one with `RemoteVideo::frame`.
 
-Video is sent as H.264 (Constrained Baseline, Main or High, whichever the other side accepts), encoded and decoded by the platform's hardware. The bandwidth estimate is shared among the video tracks after the voice takes its share. A camera track lowers its resolution as the path narrows, from 720p down to 180p, keeping 30 frames a second, and raises it again once the path has had room for a few seconds. A screen track keeps its size so text stays sharp, and lowers its frame rate instead, down to 2 a second. A lost picture is repaired by a keyframe the receiver asks for. `set_muted(true)` stops sending without removing the track. Name `camera` under `[package.permissions]`.
+Video is sent as H.264 (Constrained Baseline, Main or High, whichever the other side prefers), encoded and decoded by the platform's hardware. The bandwidth estimate is shared among the video tracks after the voice takes its share. A camera track lowers its resolution as the path narrows, from 720p down to 180p, keeping 30 frames a second, and raises it again once the path has had room for a few seconds. A screen track keeps its size so text stays sharp, and lowers its frame rate instead, down to 2 a second. A lost picture is repaired by a keyframe the receiver asks for. `set_muted(true)` stops sending without removing the track. Name `camera` under `[package.permissions]`.
+
+When the other side stops sending a track, or sends another one in its place, the `RemoteAudio` or `RemoteVideo` you hold reports `is_ended()`, and a replacement arrives as a new `Event::Audio` or `Event::Video`.
 
 Calls across the internet need servers: STUN tells the device the address its network shows the world, and TURN relays the call where neither side can reach the other directly, over UDP or TCP. Add them as a browser's `iceServers`:
 
@@ -258,6 +261,50 @@ let peer = Peer::new(
 If nothing arrives from the other side for five seconds, the state becomes `Disconnected`; once `Config::timeout` (30 seconds by default) passes, it becomes `Failed`. When the path is lost or the device's networks change, for example Wi-Fi to cellular, the side that made the first offer emits `Event::NegotiationNeeded`. Answer it with a new `create_offer`: the offer restarts ICE and the call finds a new path. You can also ask for a restart yourself with `restart_ice()`.
 
 The crate runs its own WebRTC stack on its own network thread, so its futures don't need an async runtime. It uses the system's crypto on Apple platforms and Windows and pure Rust elsewhere, so no C toolchain is needed on any target.
+
+## viso-livekit
+
+Rooms on a [LiveKit](https://livekit.io) server: group calls, voice rooms and live streams. Where `viso-rtc` connects two sides peer to peer, a room holds as many participants as the server allows. Each participant sends its tracks once, and the server forwards them to the others. The client is written in Rust on `viso-rtc` and `viso-net`, with no LiveKit SDK or C code underneath.
+
+```toml [Cargo.toml]
+[dependencies]
+viso-livekit = { version = "0.1", features = ["camera"] }
+```
+
+```rust
+use viso_livekit::{PublishOptions, RemoteTrack, Room, RoomEvent, RoomOptions};
+use viso_rtc::AudioSource;
+
+let room = Room::connect("wss://example.livekit.cloud", &token, RoomOptions::default()).await?;
+let mic = room.publish_audio(AudioSource::Microphone, PublishOptions::default()).await?;
+
+while let Some(event) = room.next_event().await {
+    match event {
+        RoomEvent::ParticipantJoined(who) => show_joined(&who.identity),
+        RoomEvent::TrackSubscribed { track: RemoteTrack::Video(video), .. } => {
+            showing = Some(video.show_as("speaker"));
+        }
+        RoomEvent::ActiveSpeakers(now) => show_speaking(&now),
+        RoomEvent::Data(message) => chat(message.from, message.payload),
+        RoomEvent::Disconnected(why) => break,
+        _ => {}
+    }
+}
+```
+
+```vs
+Video { url: "live:speaker"; playing: true }
+```
+
+The token is a JWT your server issues. It names the room and the participant, says what the participant may do, and is signed with your LiveKit API secret, so keep the secret on your server. For tests and tools, the `token` feature builds one with `AccessToken`.
+
+Room events cover participants joining, leaving, and changing their name or metadata; tracks being published, muted and unpublished; who is speaking, loudest first; each participant's connection quality; data; and the room's metadata. By default, tracks are subscribed to as soon as they're published. Join with `RoomOptions::default().auto_subscribe(false)` to subscribe only when you call `room.set_subscribed(sid, true)`. A subscribed track is a `viso-rtc` `RemoteAudio` or `RemoteVideo`: its sound plays on the device, and its pictures show in a `Video` view through `show_as` or can be read with `frame`. Call `room.set_video_size(sid, width, height)` with the size a video is shown at, and the server sends the layer that fits when the publisher sends several (as browsers do with simulcast). `room.set_track_enabled(sid, false)` pauses a track so the server stops sending it.
+
+Publish sound from the microphone or from samples you push. Publish video from the camera (`send_camera`), a shared screen (`send_screen`), or pictures you push. The platform encodes the video as H.264. `set_muted` tells the other participants; `unpublish` takes the track out of the room. `room.send_data(payload, DataOptions::default())` sends to everyone, reliably and in order. Add `.lossy()` to send each message only once, `.to(identity)` to address particular participants, and `.topic(..)` to label the message.
+
+When the connection drops, whether the signal or the media, the room resumes by itself. It emits `ConnectionState::Reconnecting`, reopens the signal, restarts ICE, and keeps its tracks and subscriptions, then emits `ConnectionState::Connected`. If the session can't be resumed, the room emits `RoomEvent::Disconnected` with the reason, and you join again.
+
+Browsers on LiveKit's web client (`livekit-client`) can share the room. Have them publish video as H.264 (`publishDefaults: { videoCodec: "h264" }`), because H.264 is the codec this client decodes. Their sound and data need no changes.
 
 ## viso-secure-storage
 
