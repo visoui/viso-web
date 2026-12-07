@@ -4,8 +4,28 @@ import visoGrammar from "./viso.tmLanguage.json";
 const REPO = "https://github.com/visoui/viso";
 const SITE = "https://viso.im";
 
-type Lang = "en" | "zh";
+type Lang = "en" | "zh" | "de" | "es" | "fr" | "ja" | "ko" | "pt";
 type Item = [path: string, en: string, zh: string];
+
+/** The languages beside English and Chinese, each under its own prefix. */
+const MORE: { code: Lang; label: string; lang: string }[] = [
+  { code: "de", label: "Deutsch", lang: "de-DE" },
+  { code: "es", label: "Español", lang: "es-ES" },
+  { code: "fr", label: "Français", lang: "fr-FR" },
+  { code: "ja", label: "日本語", lang: "ja-JP" },
+  { code: "ko", label: "한국어", lang: "ko-KR" },
+  { code: "pt", label: "Português", lang: "pt-BR" },
+];
+
+/** Every locale's prefix and `hreflang`, English first. */
+const ALL: { prefix: string; hreflang: string }[] = [
+  { prefix: "", hreflang: "en" },
+  { prefix: "zh/", hreflang: "zh-CN" },
+  ...MORE.map((m) => ({ prefix: `${m.code}/`, hreflang: m.lang })),
+];
+
+/** The path prefix of `lang`'s pages: none for English. */
+const prefixOf = (lang: Lang) => (lang === "en" ? "" : `/${lang}`);
 
 /** A sidebar group whose links carry the locale prefix. */
 function group(
@@ -15,7 +35,7 @@ function group(
   items: Item[],
   collapsed?: boolean,
 ): DefaultTheme.SidebarItem {
-  const prefix = lang === "zh" ? "/zh" : "";
+  const prefix = prefixOf(lang);
   return {
     text: lang === "zh" ? zh : en,
     collapsed,
@@ -27,7 +47,7 @@ function group(
 }
 
 function sidebar(lang: Lang): DefaultTheme.Sidebar {
-  const p = lang === "zh" ? "/zh" : "";
+  const p = prefixOf(lang);
   return {
     [`${p}/guide/`]: [
       group(lang, "Getting Started", "开始", [
@@ -138,7 +158,7 @@ function sidebar(lang: Lang): DefaultTheme.Sidebar {
 }
 
 function nav(lang: Lang): DefaultTheme.NavItem[] {
-  const p = lang === "zh" ? "/zh" : "";
+  const p = prefixOf(lang);
   const t = (en: string, zh: string) => (lang === "zh" ? zh : en);
   return [
     {
@@ -204,22 +224,23 @@ export default defineConfig({
     ["meta", { name: "twitter:card", content: "summary_large_image" }],
   ],
 
-  // Each page names its other-language twin, so search engines serve the right one.
+  // Each page names its other-language twins, so search engines serve the right one.
   transformHead({ pageData }) {
     const rel = pageData.relativePath
       .replace(/(^|\/)index\.md$/, "$1")
       .replace(/\.md$/, "");
-    const base = rel.startsWith("zh/") ? rel.slice(3) : rel;
+    const own = ALL.find((l) => l.prefix && rel.startsWith(l.prefix));
+    const base = own ? rel.slice(own.prefix.length) : rel;
     const en = `${SITE}/${base}`;
-    const zh = `${SITE}/zh/${base}`;
     return [
-      ["link", { rel: "alternate", hreflang: "en", href: en }],
-      ["link", { rel: "alternate", hreflang: "zh-CN", href: zh }],
+      ...ALL.map(
+        (l): [string, Record<string, string>] => [
+          "link",
+          { rel: "alternate", hreflang: l.hreflang, href: `${SITE}/${l.prefix}${base}` },
+        ],
+      ),
       ["link", { rel: "alternate", hreflang: "x-default", href: en }],
-      [
-        "meta",
-        { property: "og:url", content: rel.startsWith("zh/") ? zh : en },
-      ],
+      ["meta", { property: "og:url", content: `${SITE}/${rel}` }],
     ];
   },
 
@@ -280,6 +301,25 @@ export default defineConfig({
         },
       },
     },
+    ...Object.fromEntries(
+      MORE.map((m) => [
+        m.code,
+        {
+          label: m.label,
+          lang: m.lang,
+          link: `/${m.code}/`,
+          themeConfig: {
+            nav: nav(m.code),
+            sidebar: sidebar(m.code),
+            footer: {
+              message:
+                "The rendering core is released under MPL-2.0; everything else under MIT or Apache-2.0.",
+              copyright: "Copyright © 2026 The Viso Authors",
+            },
+          },
+        },
+      ]),
+    ),
   },
 
   themeConfig: {

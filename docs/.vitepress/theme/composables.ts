@@ -3,12 +3,18 @@ import { useData, withBase } from 'vitepress'
 
 export type Lang = 'en' | 'zh'
 
-/** The page's language, and a picker for `{ en, zh }` strings. */
+/** The locales whose pages live under a prefix of their own. */
+const PREFIXED = ['zh', 'de', 'es', 'fr', 'ja', 'ko', 'pt']
+
+/** The page's language, and a picker for `{ en, zh }` strings (English
+ * outside Chinese); `link` keeps a path in the page's locale. */
 export function useLang() {
   const { lang } = useData()
-  const current = computed<Lang>(() => (lang.value.startsWith('zh') ? 'zh' : 'en'))
+  const code = computed(() => lang.value.slice(0, 2))
+  const current = computed<Lang>(() => (code.value === 'zh' ? 'zh' : 'en'))
   const t = <T,>(v: { en: T; zh: T }) => v[current.value]
-  const link = (path: string) => withBase(current.value === 'zh' ? `/zh${path}` : path)
+  const link = (path: string) =>
+    withBase(PREFIXED.includes(code.value) ? `/${code.value}${path}` : path)
   return { lang: current, t, link }
 }
 
