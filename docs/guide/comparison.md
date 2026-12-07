@@ -9,10 +9,10 @@ Each framework was asked to do the same thing in the way its own users would wri
 | | |
 |---|---|
 | Machine | Apple silicon Mac, macOS 27.2 |
-| Display | external, 165 Hz, 1× scale |
+| Display | 165 Hz, 2560x1600, 1× scale |
 | Build | release: opt-level 3, thin LTO, one codegen unit, symbols stripped, the system allocator |
 | Runs | 3 runs per framework and scene, interleaved; tables show the minimum and the median |
-| Versions | Viso `aee9b41b` (UI) and `60b62ba6` (rendering), Makepad `2b6b6b996`, Rune `f3713f11d`, NSH `9c7c67df3` |
+| Versions | Viso `aee9b41b` (UI) and `b95b1751` (rendering), Makepad `2b6b6b996`, Rune `f3713f11d`, NSH `9c7c67df3` |
 
 Each app calls the same small harness once per update or frame, on the thread that builds the UI. It reads the process's and the thread's CPU time, wall time and peak memory, then prints one line. Process CPU counts every thread the framework runs: rendering, compositing and text included. The window stays frontmost and the machine otherwise idle.
 
@@ -75,28 +75,28 @@ What a frame costs when the whole scene changes every frame, paced by the displa
 
 | Scene | Viso | Makepad | Rune | NSH |
 |---|---:|---:|---:|---:|
-| `rects` | 162.1 | 164.2 | 139.7 | 15.6 |
-| `text` | 161.3 | 162.9 | 54.9 | 90.5 |
-| `paths` | 161.8 | 164.2 | 162.1 | 164.0 |
-| `cubes` | 161.8 | 164.2 | — | — |
+| `rects` | 163.7 | 164.5 | 160.3 | 16.4 |
+| `text` | 164.0 | 164.8 | 81.9 | 88.5 |
+| `paths` | 163.4 | 164.5 | 158.2 | 164.5 |
+| `cubes` | 163.7 | 164.0 | — | — |
 
 ### Process CPU per frame (ms, min / median) {#process-cpu-per-frame}
 
 | Scene | Viso | Makepad | Rune | NSH |
 |---|---:|---:|---:|---:|
-| `rects` | **1.69 / 1.72** | 2.74 / 2.81 | 2.63 / 3.25 | 69.81 / 70.33 |
-| `text` | **3.30 / 3.47** | 4.09 / 4.87 | 10.15 / 10.18 | 10.52 / 10.52 |
-| `paths` | 2.91 / 2.92 | 3.19 / 3.39 | **2.25 / 2.72** | 3.36 / 3.37 |
-| `cubes` | **1.32 / 1.65** | 2.00 / 2.40 | — | — |
+| `rects` | **1.67 / 1.71** | 2.34 / 2.37 | 2.44 / 2.45 | 66.89 / 66.92 |
+| `text` | **3.14 / 3.15** | 4.10 / 4.15 | 9.72 / 9.80 | 10.51 / 10.55 |
+| `paths` | 2.77 / 2.78 | 3.11 / 3.15 | **2.56 / 2.65** | 2.81 / 3.22 |
+| `cubes` | **1.34 / 1.37** | 1.97 / 1.97 | — | — |
 
 ### UI thread CPU per frame (ms, min / median) {#ui-thread-cpu-per-frame}
 
 | Scene | Viso | Makepad | Rune | NSH |
 |---|---:|---:|---:|---:|
-| `rects` | 1.16 / 1.18 | 1.75 / 1.83 | 2.31 / 2.85 | 1.72 / 1.72 |
-| `text` | 2.31 / 2.40 | 3.84 / 4.47 | 9.84 / 9.90 | 0.10 / 0.10 |
-| `paths` | 2.38 / 2.38 | 2.23 / 2.43 | 1.74 / 2.16 | 0.18 / 0.18 |
-| `cubes` | 0.77 / 1.02 | 0.96 / 1.15 | — | — |
+| `rects` | 1.24 / 1.27 | 1.58 / 1.59 | 2.19 / 2.20 | 1.41 / 1.47 |
+| `text` | 2.16 / 2.21 | 3.85 / 3.89 | 9.48 / 9.56 | 0.10 / 0.10 |
+| `paths` | 2.35 / 2.36 | 2.28 / 2.31 | 2.10 / 2.17 | 0.13 / 0.14 |
+| `cubes` | 0.86 / 0.87 | 0.97 / 0.97 | — | — |
 
 ### GPU time per frame (ms) {#gpu-time-per-frame}
 
@@ -104,10 +104,10 @@ Measured from a Metal System Trace.
 
 | Scene | Viso | Makepad | Rune | NSH |
 |---|---:|---:|---:|---:|
-| `rects` | 1.34 | **1.03** | 2.87 | — |
-| `text` | **0.38** | 1.03 | 1.57 | — |
-| `paths` | **0.33** | 0.66 | 1.92 | — |
-| `cubes` | **0.98** | 0.99 | — | — |
+| `rects` | 0.97 | **0.96** | 2.52 | — |
+| `text` | **0.33** | 1.00 | 1.53 | — |
+| `paths` | **0.30** | 0.52 | 1.78 | — |
+| `cubes` | **0.75** | 0.92 | — | — |
 
 ### Launch to first frame (ms, min / median) {#launch-to-first-frame}
 
@@ -115,19 +115,19 @@ From the process starting to its first frame being built.
 
 | Scene | Viso | Makepad | Rune | NSH |
 |---|---:|---:|---:|---:|
-| `rects` | **113** / 138 | 675 / 726 | 123 / **127** | 301 / 335 |
-| `text` | 128 / 139 | 660 / 667 | **120 / 128** | 202 / 214 |
-| `paths` | 141 / 144 | 680 / 685 | **130 / 131** | 220 / 222 |
-| `cubes` | **139 / 143** | 669 / 686 | — | — |
+| `rects` | 129 / 129 | 653 / 655 | **108 / 115** | 296 / 302 |
+| `text` | 129 / 136 | 655 / 661 | **112 / 113** | 208 / 214 |
+| `paths` | 126 / 128 | 654 / 658 | **109 / 109** | 190 / 209 |
+| `cubes` | **124 / 133** | 658 / 659 | — | — |
 
 ### Peak memory (MiB, median) {#peak-memory}
 
 | Scene | Viso | Makepad | Rune | NSH |
 |---|---:|---:|---:|---:|
-| `rects` | **107** | 179 | 127 | 555 |
-| `text` | 151 | 190 | 132 | **122** |
-| `paths` | 113 | 179 | **105** | 125 |
-| `cubes` | **108** | 180 | — | — |
+| `rects` | **107** | 179 | 121 | 548 |
+| `text` | 150 | 190 | 131 | **116** |
+| `paths` | 113 | 179 | **105** | 127 |
+| `cubes` | **107** | 180 | — | — |
 
 ## Binary size
 
@@ -144,11 +144,11 @@ The same release settings, stripped.
 - **Bulk UI updates.** When all 600 cells change at once (`dash-all`), Viso costs the least process CPU: 7.7 ms against 9.8 for Rune, 12.1 for Makepad and 13.6 for NSH, whose 600 native text views are redrawn on the main thread. Makepad cannot keep up with the 30 ms timer there and updates every 42 ms.
 - **An update that changes nothing.** Viso runs every task continuation inside a frame, so a timer that changes no state (`noop`) still costs one frame. That frame draws nothing, but waking the display link and the run loop costs about 0.5 ms. The others skip the frame when nothing changed. This is Viso's weakest number here.
 - **Timers.** Viso delivers a 30 ms timer every 30.3 ms; the others take 30.4–32 ms.
-- **Rendering CPU.** Viso costs the least process CPU in `rects`, `text` and `cubes`; Rune costs the least in `paths`. Rune's `text` updates 2,000 live labels and falls to 55 fps.
-- **GPU time.** Viso's GPU time is lowest in `text`, `paths` and `cubes`. Makepad's is lowest in `rects`, where Viso's partial redraw cannot help because every rectangle moves.
-- **NSH draws on the CPU.** Its canvas is recorded on the engine thread and replayed through CoreGraphics on other threads, so its UI-thread column is low but its process CPU is high: 20,000 rectangles run at 15.6 fps and take 555 MiB. It does no GPU work of its own to trace. Its `text` scene draws the labels on one canvas; 2,000 native text views ran at about 36 fps.
+- **Rendering CPU.** Viso costs the least process CPU in `rects`, `text` and `cubes`; Rune costs the least in `paths`. Rune's `text` updates 2,000 live labels and falls to about 80 fps.
+- **GPU time.** Viso's GPU time is lowest in `text`, `paths` and `cubes`, and level with Makepad's in `rects`, where every rectangle moves and partial redraw cannot help. There the 20,000 small rectangles lie about three deep: Viso draws a run of large opaque quads as opaque cores under blended edges, so the GPU shades only the top core of a pixel, but quads this small have cores too small to pay for the extra pass, and it draws them in one.
+- **NSH draws on the CPU.** Its canvas is recorded on the engine thread and replayed through CoreGraphics on other threads, so its UI-thread column is low but its process CPU is high: 20,000 rectangles run at 16.4 fps and take 548 MiB. It does no GPU work of its own to trace. Its `text` scene draws the labels on one canvas; 2,000 native text views ran at about 36 fps.
 - **Not quite the same pictures.** Rune strokes paths with round joins (a capsule per segment); the others use miter joins. Rune and NSH have no 3D API, so they have no `cubes`.
-- **Startup.** Viso and Rune show their first frame in about 0.13 s, NSH in 0.2–0.3 s and Makepad in about 0.7 s.
+- **Startup.** Rune shows its first frame in about 0.11 s, Viso in 0.13 s, NSH in 0.2–0.3 s and Makepad in about 0.66 s.
 
 The bench apps and scripts are not part of Viso's repository; the numbers above are their raw output.
 
