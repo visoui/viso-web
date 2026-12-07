@@ -13,8 +13,8 @@
 | Crate | 作用 | 平台 |
 |---|---|---|
 | `viso-net` | HTTP、WebSocket 与 WebTransport 客户端：base URL、拦截器、重试、JSON 与 ASUN body、multipart 上传、流式下载、取消、mock | mac · iOS · And · Win · Lin · Web |
-| `viso-rtc` | WebRTC 通话：点对点连接，承载语音、视频和数据通道，可连其他应用和浏览器 | mac · iOS · And · Win · Lin |
-| `viso-livekit` | LiveKit 房间：经 LiveKit 服务器的多人通话、语音房和直播，可与使用 LiveKit 网页客户端的浏览器同房 | mac · iOS · And · Win · Lin |
+| `viso-rtc` | WebRTC 通话：点对点连接，承载语音、视频和数据通道，可连其他应用和浏览器 | mac · iOS · And · Win · Lin · Web |
+| `viso-livekit` | LiveKit 房间：经 LiveKit 服务器的多人通话、语音房和直播，可与使用 LiveKit 网页客户端的浏览器同房 | mac · iOS · And · Win · Lin · Web |
 | `viso-secure-storage` | 把小块机密（token、密码、密钥）存进系统凭据库，按应用隔离 | mac · iOS · And · Win · Lin |
 | `viso-connectivity` | 当前连接类型（Wi-Fi、蜂窝、以太网……）及变化监听 | mac · iOS · And · Win · Lin · Web |
 | `viso-network` | 当前 Wi-Fi 的名称、BSSID、地址、子网掩码与网关 | mac · iOS · And · Win · Lin |
@@ -169,8 +169,8 @@ use viso_rtc::{Delivery, Event, Peer};
 
 let peer = Peer::new(Default::default())?;
 let chat = peer.open_channel("chat", Delivery::Ordered)?;
-signal.send(peer.create_offer()?).await?;
-peer.accept_answer(&signal.answer().await?)?;
+signal.send(peer.create_offer().await?).await?;
+peer.accept_answer(&signal.answer().await?).await?;
 
 while let Some(event) = peer.next_event().await {
     match event {
@@ -212,7 +212,7 @@ let stats = peer.stats();
 if stats.path.is_some_and(|p| p.is_relayed()) { /* 经 TURN 中继 */ }
 ```
 
-添加视频轨道来发送画面。开启 `camera` feature 后，`send_camera` 发送 `CameraView` 所显示的相机拍到的画面，预览和通话共用一次采集；开启 `screen` 后，`send_screen` 通过 `viso-screen-capture` 共享某个显示器或窗口；也可以用 `push` 自己推送 NV12 或 BGRA 画面：
+添加视频轨道来发送画面。开启 `camera` feature 后，`send_camera` 发送 `CameraView` 所显示的相机拍到的画面，预览和通话共用一次采集（在浏览器里则用 `getUserMedia` 为通话打开相机）；开启 `screen` 后，`send_screen` 通过 `viso-screen-capture` 共享某个显示器或窗口；也可以用 `push` 自己推送 NV12 或 BGRA 画面：
 
 ```toml [Cargo.toml]
 [dependencies]
@@ -223,7 +223,7 @@ viso-rtc = { version = "0.1", features = ["camera"] }
 use viso_rtc::{Event, VideoInput};
 
 let camera = peer.add_video(VideoInput::Pictures)?;
-let _tap = camera.send_camera(); // 通话期间一直持有
+let _feed = camera.send_camera(); // 通话期间一直持有
 
 // 在事件里：
 Event::Video(theirs) => showing = Some(theirs.show_as("far")),
@@ -261,6 +261,8 @@ let peer = Peer::new(
 五秒内收不到对方的任何数据，状态变为 `Disconnected`；超过 `Config::timeout`（默认 30 秒）则变为 `Failed`。路径断开或设备网络变化（比如 Wi-Fi 切到蜂窝）时，最初发起 offer 的一方会发出 `Event::NegotiationNeeded`。收到后重新调用 `create_offer`：这个 offer 会重启 ICE，通话随之找到新路径。也可以调用 `restart_ice()` 主动请求重启。
 
 这个 crate 在自己的网络线程上运行自带的 WebRTC 协议栈，所以它的 future 不需要异步运行时。加密在 Apple 平台和 Windows 上用系统自带的，其他平台用纯 Rust 实现，所以任何目标都不需要 C 工具链。
+
+在浏览器里，同一套 API 跑在浏览器自己的 `RTCPeerConnection` 上。浏览器异步生成 SDP，所以 `create_offer`、`accept_offer` 和 `accept_answer` 在所有平台上都是 async。麦克风通过 `getUserMedia` 打开并开启回声消除，你推送的画面会绘制到一个 canvas 上再发出去。对方的声音由每条轨道各自的 `<audio>` 元素播放，所以 Web 上 `read` 只会读到静音；`show_as` 和 `frame` 的用法与原生一致。只要对方支持，Web 上的视频同样优先走 H.264，这样原生应用以及转发给原生应用的服务器都能解码。
 
 ## viso-livekit
 
@@ -305,6 +307,8 @@ token 是你的服务器签发的 JWT：写明房间和参与者、参与者能�
 连接断开时，无论是信令还是媒体，房间都会自己恢复：先发出 `ConnectionState::Reconnecting`，重新打开信令、重启 ICE，保留原有的轨道和订阅，再发出 `ConnectionState::Connected`。会话无法恢复时，房间发出带原因的 `RoomEvent::Disconnected`，由你重新加入。
 
 使用 LiveKit 网页客户端（`livekit-client`）的浏览器可以同房。让它们以 H.264 发布视频（`publishDefaults: { videoCodec: "h264" }`），因为本客户端解码的是 H.264；声音和数据无需改动。
+
+本客户端也能在浏览器里运行：那里的 peer connection 就是浏览器自己的（经 `viso-rtc` 的 Web 后端），房间在页面的事件循环上驱动，所以同一份代码在 Web 构建里也能入房。
 
 ## viso-secure-storage
 

@@ -13,8 +13,8 @@ Platforms: **mac** macOS · **iOS** · **And** Android · **Win** Windows · **L
 | Crate | What it does | Platforms |
 |---|---|---|
 | `viso-net` | HTTP, WebSocket and WebTransport client: base URL, interceptors, retries, JSON and ASUN bodies, multipart uploads, streamed downloads, cancellation, mocks | mac · iOS · And · Win · Lin · Web |
-| `viso-rtc` | Calls over WebRTC: peer connections carrying voice, video and data channels, to other apps and browsers | mac · iOS · And · Win · Lin |
-| `viso-livekit` | LiveKit rooms: group calls, voice rooms and live streams through a LiveKit server, shared with browsers on LiveKit's web client | mac · iOS · And · Win · Lin |
+| `viso-rtc` | Calls over WebRTC: peer connections carrying voice, video and data channels, to other apps and browsers | mac · iOS · And · Win · Lin · Web |
+| `viso-livekit` | LiveKit rooms: group calls, voice rooms and live streams through a LiveKit server, shared with browsers on LiveKit's web client | mac · iOS · And · Win · Lin · Web |
 | `viso-secure-storage` | Small secrets (tokens, passwords, keys) in the OS credential store, scoped to the app | mac · iOS · And · Win · Lin |
 | `viso-connectivity` | Current connection types (Wi-Fi, cellular, ethernet…) and a watch for changes | mac · iOS · And · Win · Lin · Web |
 | `viso-network` | The Wi-Fi network's name, BSSID, addresses, subnet mask and gateway | mac · iOS · And · Win · Lin |
@@ -169,8 +169,8 @@ use viso_rtc::{Delivery, Event, Peer};
 
 let peer = Peer::new(Default::default())?;
 let chat = peer.open_channel("chat", Delivery::Ordered)?;
-signal.send(peer.create_offer()?).await?;
-peer.accept_answer(&signal.answer().await?)?;
+signal.send(peer.create_offer().await?).await?;
+peer.accept_answer(&signal.answer().await?).await?;
 
 while let Some(event) = peer.next_event().await {
     match event {
@@ -212,7 +212,7 @@ let stats = peer.stats();
 if stats.path.is_some_and(|p| p.is_relayed()) { /* through TURN */ }
 ```
 
-Add a video track to send pictures. With the `camera` feature, `send_camera` sends what the camera shown by a `CameraView` captures, so the preview and the call share one capture. With `screen`, `send_screen` shares a display or window through `viso-screen-capture`. Otherwise push NV12 or BGRA pictures yourself with `push`:
+Add a video track to send pictures. With the `camera` feature, `send_camera` sends what the camera shown by a `CameraView` captures, so the preview and the call share one capture; in the browser it opens the camera for the call with `getUserMedia`. With `screen`, `send_screen` shares a display or window through `viso-screen-capture`. Otherwise push NV12 or BGRA pictures yourself with `push`:
 
 ```toml [Cargo.toml]
 [dependencies]
@@ -223,7 +223,7 @@ viso-rtc = { version = "0.1", features = ["camera"] }
 use viso_rtc::{Event, VideoInput};
 
 let camera = peer.add_video(VideoInput::Pictures)?;
-let _tap = camera.send_camera(); // keep it for the call
+let _feed = camera.send_camera(); // keep it for the call
 
 // Among the events:
 Event::Video(theirs) => showing = Some(theirs.show_as("far")),
@@ -261,6 +261,8 @@ let peer = Peer::new(
 If nothing arrives from the other side for five seconds, the state becomes `Disconnected`; once `Config::timeout` (30 seconds by default) passes, it becomes `Failed`. When the path is lost or the device's networks change, for example Wi-Fi to cellular, the side that made the first offer emits `Event::NegotiationNeeded`. Answer it with a new `create_offer`: the offer restarts ICE and the call finds a new path. You can also ask for a restart yourself with `restart_ice()`.
 
 The crate runs its own WebRTC stack on its own network thread, so its futures don't need an async runtime. It uses the system's crypto on Apple platforms and Windows and pure Rust elsewhere, so no C toolchain is needed on any target.
+
+In the browser, the same API runs on the browser's own `RTCPeerConnection`. The browser makes descriptions asynchronously, which is why `create_offer`, `accept_offer` and `accept_answer` are async on every target. The microphone opens through `getUserMedia` with echo cancellation, and pictures you push are drawn into a canvas the call sends. The other side's sound plays through an `<audio>` element per track, so `read` returns silence on the web; `show_as` and `frame` work as they do natively. Video goes as H.264 there too wherever the other side accepts it, so native apps, and servers forwarding to them, can decode it.
 
 ## viso-livekit
 
@@ -305,6 +307,8 @@ Publish sound from the microphone or from samples you push. Publish video from t
 When the connection drops, whether the signal or the media, the room resumes by itself. It emits `ConnectionState::Reconnecting`, reopens the signal, restarts ICE, and keeps its tracks and subscriptions, then emits `ConnectionState::Connected`. If the session can't be resumed, the room emits `RoomEvent::Disconnected` with the reason, and you join again.
 
 Browsers on LiveKit's web client (`livekit-client`) can share the room. Have them publish video as H.264 (`publishDefaults: { videoCodec: "h264" }`), because H.264 is the codec this client decodes. Their sound and data need no changes.
+
+The client runs in the browser too. Its peer connections there are the browser's own, through `viso-rtc`'s web backend, and the room is driven on the page's event loop, so the same code joins from a web build.
 
 ## viso-secure-storage
 
