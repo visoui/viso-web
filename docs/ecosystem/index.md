@@ -157,6 +157,7 @@ location = "Tags a note with where you wrote it"
 | `viso-auth` | `biometrics` (Face ID's reason) | Android `USE_BIOMETRIC` |
 | `viso-net` | `network` (Android release builds) | |
 | `viso-push` | `notifications`, to show what arrives | APNs entitlement, background mode, FCM receiver, web worker |
+| `viso-call` | `microphone`, and `camera` for video calls | iOS VoIP and audio background modes and push entitlement, Android Telecom permissions and services |
 | `viso-background` | | iOS background modes, Android job service, web worker. Your app's `ios/Info.plist` lists its task ids. |
 | `viso-file-picker`, `viso-share` | none | System pickers and share sheets run outside the app |
 

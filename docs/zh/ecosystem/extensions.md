@@ -45,7 +45,8 @@
 |---|---|---|
 | `viso-share` | 系统分享面板，可分享文本、URL、文件 | mac · iOS · And · Win · Lin · Web |
 | `viso-file-picker` | 原生打开/保存对话框、照片与视频选择器，不需要权限 | mac · iOS · And · Win · Lin · Web |
-| `viso-local-notification` | 显示、替换、撤回本地通知，申请权限 | mac · iOS · And · Win · Lin · Web |
+| `viso-call` | 系统通话界面：来电在锁屏响铃，显示在系统通话界面和通话记录里（CallKit、Telecom）；应用关闭时 VoIP 推送也能响铃 | iOS · And · mac · Win · Lin · Web |
+| `viso-local-notification` | 显示、替换、撤回带按钮的本地通知，接收用户的响应，申请权限 | mac · iOS · And · Win · Lin · Web |
 | `viso-auth` | 生物识别：Touch ID、Face ID、Optic ID、Windows Hello、BiometricPrompt、fprintd、WebAuthn | mac · iOS · And · Win · Lin · Web |
 | `viso-auth-web` | 通过系统托管的浏览器会话完成 OAuth 与 SSO | iOS |
 | `viso-open` | 用对应的应用打开 URI（`https:`、`tel:`、`mailto:`、`file:`……） | mac · iOS · And · Win · Lin |
@@ -309,6 +310,59 @@ token 是你的服务器签发的 JWT：写明房间和参与者、参与者能�
 使用 LiveKit 网页客户端（`livekit-client`）的浏览器可以同房。让它们用本客户端能解码的编码发布视频：H.264 到处都能用（`publishDefaults: { videoCodec: "h264" }`），AV1 和 H.265 在设备能解码时可用。也可以发布 AV1，并把 H.264 设为备用（`backupCodec: { codec: "h264" }`，`livekit-client` 只有在 `dynacast: true` 时才会用它）。声音和数据无需改动。
 
 本客户端也能在浏览器里运行：那里的 peer connection 就是浏览器自己的（经 `viso-rtc` 的 Web 后端），房间在页面的事件循环上驱动，所以同一份代码在 Web 构建里也能入房。
+
+## viso-call
+
+让应用的通话像系统自带的电话一样响铃和显示：锁屏上、系统通话界面里、系统通话记录里都有。用户在那里的操作（接听、拒接、挂断、静音、保持、拨号盘）会以 `CallEvent` 回到应用。这个插件只负责响铃和显示，声音和视频走 `viso-rtc` 或 `viso-livekit`。
+
+```rust
+use viso_call::{CallEvent, CallId, Calls, Config, EndReason, Handle, IncomingCall};
+
+// 放在应用的 `new` 里，这样推送带来的来电也能收到。
+let calls = Calls::new(Config::new("Chat"));
+let mut events = calls.events();
+
+// 信令说有来电：交给系统响铃。
+let id = CallId::new();
+calls
+    .report_incoming(IncomingCall::new(id.clone(), Handle::generic("ada")).name("Ada"))
+    .await?;
+loop {
+    match events.next().await {
+        CallEvent::Answered(id) => {
+            join_room(&id).await;
+            calls.connected(&id)?;
+        }
+        CallEvent::AudioStarted => start_sound(),
+        CallEvent::AudioStopped => stop_sound(),
+        CallEvent::Declined(_) | CallEvent::Missed(_) | CallEvent::Ended(_) => break,
+        _ => {}
+    }
+}
+// 对方挂断了。
+calls.end(&id, EndReason::RemoteEnded);
+```
+
+把你知道的通话状态告诉系统：来电（`report_incoming`）、去电（`start_outgoing`）、正在接通或已接通（`connecting`、`connected`）、对方结束（`end`）。应用自己的按钮走 `answer`、`hang_up`、`set_muted`、`set_held`，系统界面就能保持同步。每个变化只到一次，顺序合理：通话不再响铃后的接听会被丢弃，响铃时结束会报成 `Declined`。收到 `AudioStarted` 时打开通话音频，收到 `AudioStopped` 时关闭。
+
+应用没在运行时，来电也可以经推送到达：推送一到系统就响铃，应用起来后 `CallEvent::Pushed` 会带着推送的 JSON 告诉它。服务器把通话放在 `viso_call` 下：
+
+```json
+{"viso_call": {"id": "6ba7b810-9dad-11d1-80b4-00c04fd430c8",
+               "handle": "ada", "kind": "generic", "name": "Ada", "video": false},
+ "room": "…"}
+```
+
+| 平台 | 响铃方式 | 推送 |
+|---|---|---|
+| iOS | CallKit：系统通话界面、锁屏、最近通话 | PushKit VoIP 推送（`calls.push_token()`） |
+| Android | Telecom（自管理通话）加全屏来电通知 | FCM 数据消息，经 `viso-push` |
+| macOS · Linux | 带接听、拒接按钮的紧急通知 | 应用自己的 |
+| Windows · Web | 不带按钮的紧急通知，通话由应用自己显示 | 应用自己的 |
+
+iOS 上由 CallKit 激活音频会话，`viso-audio` 的流会等它激活。从最近通话或联系人回拨会以 `CallEvent::Dial` 到达。Android 上通话期间有前台服务保住应用和它的麦克风、摄像头，接听会在锁屏之上打开应用；应用没起来结束它时，推送来的来电最多响一分钟，然后以 `Missed` 到达。桌面和 Web 上通知只负责响铃：通话由应用自己显示，停止响铃后通知就撤回。
+
+插件自带 iOS 的 VoIP 与音频后台模式和推送 entitlement，以及 Android 的 Telecom 权限与服务。应用在 `[package.permissions]` 下写上 `microphone`（视频通话再加 `camera`）。测试时用 `Calls::mock`，它立即执行请求并扮演用户。
 
 ## viso-secure-storage
 
@@ -601,11 +655,34 @@ notifier.withdraw("reminder");
 
 相同的 id 会替换已有的通知。macOS 与 iOS 上，只有从 bundle 启动的应用才能发通知，单独的可执行文件会返回 `Unsupported`，不会崩溃。
 
+通知可以带按钮，`notifier.responses()` 告诉你用户怎么处理了它：点开、选了某个按钮，或者划掉。
+
+```rust
+use viso_local_notification::{Notification, Response};
+
+let mut responses = notifier.responses();
+notifier
+    .notify(
+        Notification::new("call", "Ada", "Incoming call")
+            .foreground_action("answer", "Answer")
+            .action("decline", "Decline")
+            .urgent(true),
+    )
+    .await?;
+match responses.next().await {
+    Response::Action { action, .. } if action == "answer" => answer(),
+    Response::Action { .. } | Response::Dismissed { .. } => decline(),
+    Response::Opened { .. } => show_call(),
+}
+```
+
+`foreground_action` 会把应用切到前台，普通的 `action` 不会。macOS、iOS 和 Linux 会显示按钮；Windows 和 Web 只回报点开和划掉；Android 目前显示不带按钮的通知。紧急通知在苹果系统上是 time-sensitive（只有带 `com.apple.developer.usernotifications.time-sensitive` entitlement 的应用才能穿透专注模式），在 Linux 上是 critical，在 Web 上会一直留着。
+
 ## 其他插件速览 {#other-plugins-at-a-glance}
 
 | Crate | 入口 |
 |---|---|
-| `viso-audio` | `viso_audio::play(&Config::default(), \|frames\| ..)`、`capture(..)`、`Mixer`、`Sound`、`record(..)`、`request_permission()` |
+| `viso-audio` | `viso_audio::play(&Config::default(), \|frames\| ..)`、`capture(..)`、`Mixer`、`Sound`、`record(..)`、`request_permission()`；通话的 `routes()` 与 `set_route(&route)`（听筒、扬声器、耳机） |
 | `viso-auth` | `Authenticator::new().availability()`、`.authenticate("unlock your notes")`、`Prompt::new(..).biometrics_only()` |
 | `viso-background` | `viso_background::tasks! { "com.example.sync" => sync }`、`Scheduler::new().schedule(&Request::new(..).every(..))` |
 | `viso-battery` | `Battery::new().level()`、`.state()`、`.is_in_power_save_mode()`、`.watch_state(..)` |

@@ -157,6 +157,7 @@ location = "Tags a note with where you wrote it"
 | `viso-auth` | `biometrics`（Face ID 的理由） | Android `USE_BIOMETRIC` |
 | `viso-net` | `network`（Android release 构建） | |
 | `viso-push` | `notifications`，用来显示推送 | APNs entitlement、后台模式、FCM receiver、Web worker |
+| `viso-call` | `microphone`，视频通话再加 `camera` | iOS VoIP 与音频后台模式和推送 entitlement、Android Telecom 权限与服务 |
 | `viso-background` | | iOS 后台模式、Android job service、Web worker；任务 id 列在应用自己的 `ios/Info.plist` 里 |
 | `viso-file-picker`、`viso-share` | 不需要 | 系统选择器和分享面板运行在应用之外 |
 

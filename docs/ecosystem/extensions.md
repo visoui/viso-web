@@ -45,7 +45,8 @@ Platforms: **mac** macOS · **iOS** · **And** Android · **Win** Windows · **L
 |---|---|---|
 | `viso-share` | The system share sheet, with text, URLs and files | mac · iOS · And · Win · Lin · Web |
 | `viso-file-picker` | Native open and save dialogs, plus photo and video pickers. No permission needed | mac · iOS · And · Win · Lin · Web |
-| `viso-local-notification` | Show, replace and withdraw local notifications, and ask permission | mac · iOS · And · Win · Lin · Web |
+| `viso-call` | The system's call UI: calls ring on the lock screen and show in the system's call screen and log (CallKit, Telecom); VoIP pushes ring them while the app is closed | iOS · And · mac · Win · Lin · Web |
+| `viso-local-notification` | Show, replace and withdraw local notifications with action buttons, hear the user's responses, and ask permission | mac · iOS · And · Win · Lin · Web |
 | `viso-auth` | Biometric checks: Touch ID, Face ID, Optic ID, Windows Hello, BiometricPrompt, fprintd, WebAuthn | mac · iOS · And · Win · Lin · Web |
 | `viso-auth-web` | OAuth and SSO through a system-managed browser session | iOS |
 | `viso-open` | Open a URI (`https:`, `tel:`, `mailto:`, `file:`…) in the app that handles it | mac · iOS · And · Win · Lin |
@@ -309,6 +310,59 @@ When the connection drops, whether the signal or the media, the room resumes by 
 Browsers on LiveKit's web client (`livekit-client`) can share the room. Have them publish video in a codec this client decodes: H.264 works everywhere (`publishDefaults: { videoCodec: "h264" }`), while AV1 and H.265 work where the device decodes them. Alternatively, publish AV1 with H.264 as the backup (`backupCodec: { codec: "h264" }`, which `livekit-client` only honors with `dynacast: true`). Their sound and data need no changes.
 
 The client runs in the browser too. Its peer connections there are the browser's own, through `viso-rtc`'s web backend, and the room is driven on the page's event loop, so the same code joins from a web build.
+
+## viso-call
+
+Your app's calls ring and show as the device's own: on the lock screen, in the system's call screen and in its call log. What the user does there (answer, decline, hang up, mute, hold, the keypad) comes back to the app as a `CallEvent`. The plugin only rings and shows calls; the sound and video go through `viso-rtc` or `viso-livekit`.
+
+```rust
+use viso_call::{CallEvent, CallId, Calls, Config, EndReason, Handle, IncomingCall};
+
+// In the app's `new`, so a call a push rang is heard.
+let calls = Calls::new(Config::new("Chat"));
+let mut events = calls.events();
+
+// Your signaling says a call comes in: the system rings it.
+let id = CallId::new();
+calls
+    .report_incoming(IncomingCall::new(id.clone(), Handle::generic("ada")).name("Ada"))
+    .await?;
+loop {
+    match events.next().await {
+        CallEvent::Answered(id) => {
+            join_room(&id).await;
+            calls.connected(&id)?;
+        }
+        CallEvent::AudioStarted => start_sound(),
+        CallEvent::AudioStopped => stop_sound(),
+        CallEvent::Declined(_) | CallEvent::Missed(_) | CallEvent::Ended(_) => break,
+        _ => {}
+    }
+}
+// The other side hung up.
+calls.end(&id, EndReason::RemoteEnded);
+```
+
+Tell the system what you know of each call: one coming in (`report_incoming`), one you place (`start_outgoing`), one reaching the other side or connected (`connecting`, `connected`), one the other side ended (`end`). Your own buttons go through `answer`, `hang_up`, `set_muted` and `set_held`, so the system's screen stays in step. Each change arrives once and in order: an answer to a call no longer ringing is dropped, and ending a call while it rings is reported as `Declined`. Open the call's audio on `AudioStarted` and close it on `AudioStopped`.
+
+A call can also arrive by push while the app isn't running. The system rings it as the push arrives, and `CallEvent::Pushed` tells the app once it's up, with the push's JSON. Your server puts the call under `viso_call`:
+
+```json
+{"viso_call": {"id": "6ba7b810-9dad-11d1-80b4-00c04fd430c8",
+               "handle": "ada", "kind": "generic", "name": "Ada", "video": false},
+ "room": "…"}
+```
+
+| Platform | Rings with | Pushes |
+|---|---|---|
+| iOS | CallKit: the system's call screen, the lock screen, Recents | PushKit VoIP pushes (`calls.push_token()`) |
+| Android | Telecom (self-managed calls) and a full-screen call notification | FCM data messages, through `viso-push` |
+| macOS · Linux | an urgent notification with Answer and Decline | your app's own |
+| Windows · Web | an urgent notification without buttons; the app shows the call | your app's own |
+
+On iOS, CallKit activates the audio session, and `viso-audio` streams wait until it does. A call back from Recents or a contact arrives as `CallEvent::Dial`. On Android, a foreground service keeps the app, its microphone and camera running during a call, and answering opens the app over the lock screen. A pushed call rings for at most a minute while the app isn't up to end it, and then arrives as `Missed`. On the desktop and the web, the notification only rings: your app shows the call, and the notification is withdrawn once the call stops ringing.
+
+The plugin carries the VoIP and audio background modes and the push entitlement for iOS, and the Telecom permissions and services for Android. Name `microphone` (and `camera` for video calls) under `[package.permissions]`. `Calls::mock` carries out requests at once and plays the user, for tests.
 
 ## viso-secure-storage
 
@@ -601,11 +655,34 @@ notifier.withdraw("reminder");
 
 The same id replaces a notification. On macOS and iOS, notifications only work in an app run from its bundle. A bare executable answers `Unsupported` instead of crashing.
 
+A notification can carry buttons, and `notifier.responses()` tells you what the user did with it: opened it, chose an action, or dismissed it.
+
+```rust
+use viso_local_notification::{Notification, Response};
+
+let mut responses = notifier.responses();
+notifier
+    .notify(
+        Notification::new("call", "Ada", "Incoming call")
+            .foreground_action("answer", "Answer")
+            .action("decline", "Decline")
+            .urgent(true),
+    )
+    .await?;
+match responses.next().await {
+    Response::Action { action, .. } if action == "answer" => answer(),
+    Response::Action { .. } | Response::Dismissed { .. } => decline(),
+    Response::Opened { .. } => show_call(),
+}
+```
+
+A `foreground_action` brings the app forward; a plain `action` is handled without it. macOS, iOS and Linux show the buttons. Windows and the web report only opened and dismissed. Android shows the notification without buttons for now. An urgent notification is time-sensitive on Apple's systems (it breaks through a Focus only for an app with the `com.apple.developer.usernotifications.time-sensitive` entitlement), critical on Linux, and stays up on the web.
+
 ## Other plugins at a glance
 
 | Crate | Entry point |
 |---|---|
-| `viso-audio` | `viso_audio::play(&Config::default(), \|frames\| ..)`, `capture(..)`, `Mixer`, `Sound`, `record(..)`, `request_permission()` |
+| `viso-audio` | `viso_audio::play(&Config::default(), \|frames\| ..)`, `capture(..)`, `Mixer`, `Sound`, `record(..)`, `request_permission()`; a call's `routes()` and `set_route(&route)` (earpiece, speaker, headset) |
 | `viso-auth` | `Authenticator::new().availability()`, `.authenticate("unlock your notes")`, `Prompt::new(..).biometrics_only()` |
 | `viso-background` | `viso_background::tasks! { "com.example.sync" => sync }`, `Scheduler::new().schedule(&Request::new(..).every(..))` |
 | `viso-battery` | `Battery::new().level()`, `.state()`, `.is_in_power_save_mode()`, `.watch_state(..)` |
