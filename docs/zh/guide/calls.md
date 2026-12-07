@@ -130,6 +130,8 @@ match events.next().await {
 
 推送一到系统就响铃，这时你的代码还没运行。应用起来后，`CallEvent::Pushed` 会告诉它这通电话，它再连上你的服务器去接听。在 macOS、Windows、Linux 和 Web 上，来电以紧急通知响铃，通话由应用自己显示。
 
+在 Android 上，应用进入后台后也只能靠推送响铃。在较新的 Android 版本上（至少 Android 16），没有通话进行中的应用离开屏幕（屏幕熄灭、别的应用切到前台，或通话在应用处于后台时结束）大约 5 秒后，系统会切断它的网络并关闭它的 socket。信令连接随之断开，在应用回到前台之前重连都会失败。`viso-call` 的前台服务在通话期间保住网络，通话结束时随之停止。收到 `Application::on_lifecycle` 的 `Lifecycle::Resumed` 时立即重连，不要等重试间隔走完；示例的 driver 就是这样做的。
+
 ## 把状态交给视图
 
 通话状态放在 Rust 里，跑在单独的线程上，所以无论 UI 在做什么，信令和响铃都照常进行。示例的 driver 同时等待所有来源：视图发来的命令、socket、`calls.events()`、peer 的事件和每秒一次的计时。它发布一个带版本号的 `Status` 记录。视图通过一个 task 读取它，这个 task 在版本号超过视图手上的那个时立即返回：

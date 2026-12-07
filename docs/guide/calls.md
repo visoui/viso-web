@@ -130,6 +130,8 @@ When the app isn't running at all, a push has to wake it. Send a VoIP push (iOS,
 
 The system rings as the push arrives, before your code runs. Once the app is up, `CallEvent::Pushed` tells it of the call, and it connects to your server to accept it. On macOS, Windows, Linux and the web, the call rings as an urgent notification while your app shows it.
 
+A push is also the only way to ring an app in the background on Android. On recent Android versions (16, at least), about 5 seconds after an app with no call under way leaves the screen (the screen turns off, another app comes to the front, or a call ends while the app is behind), the system cuts its network and closes its sockets. Your signaling connection drops, and reconnecting fails until the app is back in front. `viso-call`'s foreground service keeps the network for as long as a call is under way and stops when the call ends. Reconnect when `Application::on_lifecycle` receives `Lifecycle::Resumed` rather than waiting out your retry delay; the example's driver does this.
+
 ## Feeding the views
 
 The call's state lives in Rust, on a thread of its own, so signaling and ringing go on whatever the UI is doing. The example's driver waits on everything at once: commands from the views, the socket, `calls.events()`, the peer's events and a one-second tick. It publishes a `Status` record with a version number. The views read it through a task that finishes as soon as the version moves past the one they have:
