@@ -297,7 +297,7 @@ How a release build (`release` or `shipping`; `dev` never converts) converts the
 |---|---|---|---|
 | `convert` | bool | `true` | `false` ships the files as written, decoded on the device |
 | `quality` | string | `"high"` | `lossless`, `high`, `balanced` or `compact`: how much look the build may trade for bytes |
-| `svg` | string | `"vector"` | `vector` ships paths; `raster` rasterizes SVGs at build time so the device links no SVG parser |
+| `svg` | string | `"vector"` | `vector` ships paths; `raster` rasterizes SVGs at build time so the device links no SVG parser; a `tint` recolors either the same way |
 | `svg_scale` | number | `2` (`1` on a board) | pixels per document unit for a rasterized SVG |
 | `fit` | bool | `true` | on a board with a display size, scale down images larger than they can show |
 

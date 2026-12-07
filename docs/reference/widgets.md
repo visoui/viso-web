@@ -1014,7 +1014,7 @@ SegmentedControl {
 
 Assets come from `asset("…")`, which the compiler checks against the project's `assets/` folder. See [Assets](/guide/assets).
 
-`ImageFit` is `contain`, `cover`, `fill` or `tile`. A media widget's `tint` multiplies its pixels, so a white icon takes the tint's color.
+`ImageFit` is `contain`, `cover`, `fill` or `tile`. An `Image`'s, `Video`'s or `CameraView`'s `tint` multiplies its pixels, so a white icon takes the tint's color. An `Svg`'s `tint` paints it in the tint's color, each pixel keeping its own transparency, whether the build ships it as paths or as an image.
 
 ### Image
 

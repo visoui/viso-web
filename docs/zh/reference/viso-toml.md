@@ -297,7 +297,7 @@ release 构建（`release` 或 `shipping`；`dev` 从不转换）如何把 `asse
 |---|---|---|---|
 | `convert` | bool | `true` | `false` 时原样发布文件，在设备上解码 |
 | `quality` | string | `"high"` | `lossless`、`high`、`balanced` 或 `compact`：构建可以用多少画质换体积 |
-| `svg` | string | `"vector"` | `vector` 发布路径；`raster` 在构建期光栅化 SVG，设备上不链接 SVG 解析器 |
+| `svg` | string | `"vector"` | `vector` 发布路径；`raster` 在构建期光栅化 SVG，设备上不链接 SVG 解析器；两者的 `tint` 着色相同 |
 | `svg_scale` | number | `2`（板卡上 `1`） | 光栅化 SVG 每个文档单位的像素数 |
 | `fit` | bool | `true` | 在有显示尺寸的板卡上，把超出显示所需的大图预先缩小 |
 

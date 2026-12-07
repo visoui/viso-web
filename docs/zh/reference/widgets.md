@@ -1017,7 +1017,7 @@ SegmentedControl {
 
 资源用 `asset("…")` 引用，编译器会检查它在项目的 `assets/` 目录里确实存在。见[资源](/zh/guide/assets)。
 
-`ImageFit` 有 `contain`、`cover`、`fill` 和 `tile`。媒体 widget 的 `tint` 与像素相乘，所以白色图标会变成 tint 的颜色。
+`ImageFit` 有 `contain`、`cover`、`fill` 和 `tile`。`Image`、`Video`、`CameraView` 的 `tint` 与像素相乘，所以白色图标会变成 tint 的颜色。`Svg` 的 `tint` 把它画成 tint 的颜色，各像素保留原有的透明度；构建无论以路径还是以图像发布它都一样。
 
 ### Image
 

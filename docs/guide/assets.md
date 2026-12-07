@@ -117,6 +117,9 @@ Svg(asset("icons/close.svg")) {
 }
 ```
 
+A build that ships SVGs as images (`images.svg = "raster"` in `Viso.toml`) colors them
+the same way.
+
 ::: tip
 Draw icons in one color and color them with `tint` from the theme, so one file works
 in light and dark mode. Leave `tint` out of a many-colored picture: it keeps its colors
