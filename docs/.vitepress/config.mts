@@ -83,6 +83,7 @@ function sidebar(lang: Lang): DefaultTheme.Sidebar {
         ],
         ["guide/rust-integration", "Rust Integration", "与 Rust 集成"],
         ["guide/native-widgets", "Native Widgets", "原生控件"],
+        ["guide/calls", "Build a Call App", "做一个通话应用"],
         ["guide/shaders", "Custom Shaders", "自定义着色器"],
         ["guide/game", "Game Profile", "游戏开发"],
         ["guide/game-world", "Building Worlds", "搭建世界"],
