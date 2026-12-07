@@ -105,8 +105,9 @@ read or decoded.
 
 ## SVG icons
 
-`Svg` draws vector art at any size, crisp at any scale. `tint` multiplies each fill and
-stroke, so a white icon takes any color:
+`Svg` draws vector art at any size, crisp at any scale. `tint` paints every fill and
+stroke in its color, each keeping its own transparency, so a one-color icon takes any
+color, whatever color it was drawn in:
 
 ```vs
 Svg(asset("icons/close.svg")) {
@@ -117,8 +118,9 @@ Svg(asset("icons/close.svg")) {
 ```
 
 ::: tip
-Draw icons in white (or black for dark marks) and color them with `tint` from the
-theme, so one file works in light and dark mode.
+Draw icons in one color and color them with `tint` from the theme, so one file works
+in light and dark mode. Leave `tint` out of a many-colored picture: it keeps its colors
+only without one.
 :::
 
 ## Choosing between assets
