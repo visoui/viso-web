@@ -71,7 +71,7 @@ candidate 可能比对方的描述先到。先把它们存起来，等 `accept_o
 
 ## STUN 与 TURN
 
-同一台机器或同一个网络里，双方用本地地址就能直连，不需要额外的服务器。跨互联网时，每一方都需要一台 STUN 服务器来得知自己的公网地址。有些网络（严格的 NAT、公司防火墙）之间根本连不通，这时通话改走 TURN 服务器中转媒体。TURN 要提供 UDP，并在 443 端口提供 TCP，给只放行网页流量的网络用：
+同一台机器或同一个网络里，双方用本地地址就能直连，不需要额外的服务器。跨互联网时，每一方都需要一台 STUN 服务器来得知自己的公网地址。有些网络（严格的 NAT、公司防火墙）之间根本连不通，这时通话改走 TURN 服务器中转媒体。TURN 要提供 UDP，并在 443 端口提供 TLS，给只放行网页流量的网络用：
 
 ```rust
 use viso_rtc::{Config, IceServer};
@@ -80,12 +80,12 @@ let config = Config::new()
     .ice_server(IceServer::new("stun:stun.l.google.com:19302"))
     .ice_server(
         IceServer::new("turn:turn.example.com:3478")
-            .url("turn:turn.example.com:443?transport=tcp")
+            .url("turns:turn.example.com:443")
             .credentials("ada", "secret"),
     );
 ```
 
-浏览器还支持 `turns:`（TLS 上的 TURN）；原生应用暂不支持 TURN 的 TLS，会改用该服务器的其他 URL。服务器列表只放在一个地方：示例的信令服务器在 `welcome` 里把它发给每个客户端，换 TURN 服务器不用更新应用。TURN 凭据应由你的服务器给每个用户发短期有效的，不要在应用里写死密码。`peer.stats().path` 能告诉你通话是直连还是中转。
+`turns:` 服务器要像网站一样有对应域名的证书：原生应用按系统校验网站的方式校验它，浏览器也一样。有些防火墙会检查 443 端口上的流量，只放行 TLS，所以在 443 上用 TLS 比用普通 TCP 能穿过更多网络。服务器列表只放在一个地方：示例的信令服务器在 `welcome` 里把它发给每个客户端，换 TURN 服务器不用更新应用。TURN 凭据应由你的服务器给每个用户发短期有效的，不要在应用里写死密码。`peer.stats().path` 能告诉你通话是直连还是中转。
 
 ## 响铃
 

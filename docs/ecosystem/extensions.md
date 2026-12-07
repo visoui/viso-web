@@ -257,7 +257,7 @@ let peer = Peer::new(
 )?;
 ```
 
-`IcePolicy::Relay` sends everything through TURN, so the other side never learns the device's own addresses. `turns:` (TURN over TLS) isn't supported yet; a server's other URLs are used instead.
+`IcePolicy::Relay` sends everything through TURN, so the other side never learns the device's own addresses. `turns:` (TURN over TLS) checks the server's certificate as the system checks a website's. Native apps carry TLS on ARM64 and x86-64 CPUs; on other CPUs a server's other URLs are used instead.
 
 If nothing arrives from the other side for five seconds, the state becomes `Disconnected`; once `Config::timeout` (30 seconds by default) passes, it becomes `Failed`. When the path is lost or the device's networks change, for example Wi-Fi to cellular, the side that made the first offer emits `Event::NegotiationNeeded`. Answer it with a new `create_offer`: the offer restarts ICE and the call finds a new path. You can also ask for a restart yourself with `restart_ice()`.
 

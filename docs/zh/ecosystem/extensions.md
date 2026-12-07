@@ -257,7 +257,7 @@ let peer = Peer::new(
 )?;
 ```
 
-`IcePolicy::Relay` 让所有流量都走 TURN，对方永远拿不到设备自己的地址。`turns:`（基于 TLS 的 TURN）暂不支持，会改用该服务器的其他 URL。
+`IcePolicy::Relay` 让所有流量都走 TURN，对方永远拿不到设备自己的地址。`turns:`（基于 TLS 的 TURN）按系统校验网站的方式校验服务器证书。原生应用在 ARM64 和 x86-64 CPU 上支持 TLS；其他 CPU 上会改用该服务器的其他 URL。
 
 五秒内收不到对方的任何数据，状态变为 `Disconnected`；超过 `Config::timeout`（默认 30 秒）则变为 `Failed`。路径断开或设备网络变化（比如 Wi-Fi 切到蜂窝）时，最初发起 offer 的一方会发出 `Event::NegotiationNeeded`。收到后重新调用 `create_offer`：这个 offer 会重启 ICE，通话随之找到新路径。也可以调用 `restart_ice()` 主动请求重启。
 
