@@ -13,7 +13,7 @@ Platforms: **mac** macOS · **iOS** · **And** Android · **Win** Windows · **L
 | Crate | What it does | Platforms |
 |---|---|---|
 | `viso-net` | HTTP, WebSocket and WebTransport client: base URL, interceptors, retries, JSON and ASUN bodies, multipart uploads, streamed downloads, cancellation, mocks | mac · iOS · And · Win · Lin · Web |
-| `viso-rtc` | Calls over WebRTC: peer connections and data channels, to other apps and browsers | mac · iOS · And · Win · Lin |
+| `viso-rtc` | Calls over WebRTC: peer connections carrying voice, video and data channels, to other apps and browsers | mac · iOS · And · Win · Lin |
 | `viso-secure-storage` | Small secrets (tokens, passwords, keys) in the OS credential store, scoped to the app | mac · iOS · And · Win · Lin |
 | `viso-connectivity` | Current connection types (Wi-Fi, cellular, ethernet…) and a watch for changes | mac · iOS · And · Win · Lin · Web |
 | `viso-network` | The Wi-Fi network's name, BSSID, addresses, subnet mask and gateway | mac · iOS · And · Win · Lin |
@@ -156,7 +156,7 @@ Android release builds only allow HTTPS. Dev builds also allow plain HTTP, so yo
 
 ## viso-rtc
 
-A peer-to-peer connection to another app or a browser over WebRTC, carrying voice and data channels. Your app does the signaling, for example over a `viso-net` WebSocket to your own server: it passes one side's offer to the other, the answer back, and each side's candidates as they are found.
+A peer-to-peer connection to another app or a browser over WebRTC, carrying voice, video and data channels. Your app does the signaling, for example over a `viso-net` WebSocket to your own server: it passes one side's offer to the other, the answer back, and each side's candidates as they are found.
 
 ```toml [Cargo.toml]
 [dependencies]
@@ -211,6 +211,32 @@ let stats = peer.stats();
 if stats.path.is_some_and(|p| p.is_relayed()) { /* through TURN */ }
 ```
 
+Add a video track to send pictures. With the `camera` feature, `send_camera` sends what the camera shown by a `CameraView` captures, so the preview and the call share one capture. With `screen`, `send_screen` shares a display or window through `viso-screen-capture`. Otherwise push NV12 or BGRA pictures yourself with `push`:
+
+```toml [Cargo.toml]
+[dependencies]
+viso-rtc = { version = "0.1", features = ["camera"] }
+```
+
+```rust
+use viso_rtc::{Event, VideoInput};
+
+let camera = peer.add_video(VideoInput::Pictures)?;
+let _tap = camera.send_camera(); // keep it for the call
+
+// Among the events:
+Event::Video(theirs) => showing = Some(theirs.show_as("far")),
+```
+
+```vs
+CameraView { facing: CameraFacing::front }   // the preview, and what is sent
+Video { url: "live:far"; playing: true }      // the other side
+```
+
+`show_as` shows the other side's track in every `Video` whose `url` is `live:<name>`, for as long as you keep the `Showing` it returns. A view opened before the call waits for the track, and the next call's track shown under the same name replaces it. Pictures are shown in step with the call's sound. To draw them yourself, take each one with `RemoteVideo::frame`.
+
+Video is sent as H.264 (Constrained Baseline, Main or High, whichever the other side accepts), encoded and decoded by the platform's hardware. The bandwidth estimate is shared among the video tracks after the voice takes its share. A camera track lowers its resolution as the path narrows, from 720p down to 180p, keeping 30 frames a second, and raises it again once the path has had room for a few seconds. A screen track keeps its size so text stays sharp, and lowers its frame rate instead, down to 2 a second. A lost picture is repaired by a keyframe the receiver asks for. `set_muted(true)` stops sending without removing the track. Name `camera` under `[package.permissions]`.
+
 Calls across the internet need servers: STUN tells the device the address its network shows the world, and TURN relays the call where neither side can reach the other directly, over UDP or TCP. Add them as a browser's `iceServers`:
 
 ```rust
@@ -231,7 +257,7 @@ let peer = Peer::new(
 
 If nothing arrives from the other side for five seconds, the state becomes `Disconnected`; once `Config::timeout` (30 seconds by default) passes, it becomes `Failed`. When the path is lost or the device's networks change, for example Wi-Fi to cellular, the side that made the first offer emits `Event::NegotiationNeeded`. Answer it with a new `create_offer`: the offer restarts ICE and the call finds a new path. You can also ask for a restart yourself with `restart_ice()`.
 
-The crate runs its own WebRTC stack on its own network thread, so its futures don't need an async runtime. It uses the system's crypto on Apple platforms and Windows and pure Rust elsewhere, so no C toolchain is needed on any target. Video is coming next.
+The crate runs its own WebRTC stack on its own network thread, so its futures don't need an async runtime. It uses the system's crypto on Apple platforms and Windows and pure Rust elsewhere, so no C toolchain is needed on any target.
 
 ## viso-secure-storage
 
@@ -352,6 +378,8 @@ export component Camera {
     }
 }
 ```
+
+`viso_camera::tap` lends your code each picture a playing camera captures, on the CPU, while the views keep showing it; `viso-rtc`'s `send_camera` uses it to send the camera into a call. It hands BGRA rows on macOS, iOS and Windows, NV12 planes or BGRA rows on Linux, NV12 planes on Android 10 and later, and nothing on the web. Keep the returned `Tap` for as long as you want pictures.
 
 Pausing releases the camera, and playing asks for it again. `viso_camera::permission()` and `request_permission()` let you check or ask ahead of time. See [`CameraView`](/reference/widgets#cameraview) for all its properties.
 
@@ -541,7 +569,7 @@ The same id replaces a notification. On macOS and iOS, notifications only work i
 | `viso-pty` | `spawn(&Command::new("bash"), cols, rows)` → a `Pty` to write, resize and kill, and an `Output` to read |
 | `viso-screen-capture` | `sources()`, `start(&source, CaptureOptions, on_frame)`, `request_permission()` |
 | `viso-sensors` | `watch_accelerometer(SensorInterval::NORMAL, \|e\| ..)`, `watch_gyroscope`, `watch_light`, … |
-| `viso-video` | `VideoDecoder::open(path)`, `.seek(..)`, `.next_frame()`; `VideoEncoder::create(..)`, `.push(picture, pts)` |
+| `viso-video` | `VideoDecoder::open(path)`, `.seek(..)`, `.next_frame()`; `VideoEncoder::create(..)`, `.push(picture, pts)`; `StreamEncoder::set_bitrate(..)` |
 | `viso-xr-remote` | `RemoteHost::bind(addr)` on the desktop, `RemoteClient` on the headset |
 
 Each crate's documentation lists per-platform notes such as minimum Android API 26, entitlements, and what happens without a desktop session bus. Several crates have a default `desktop` feature for Linux's D-Bus services. Turn it off for embedded boards without a session bus.

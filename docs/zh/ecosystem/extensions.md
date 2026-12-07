@@ -13,7 +13,7 @@
 | Crate | 作用 | 平台 |
 |---|---|---|
 | `viso-net` | HTTP、WebSocket 与 WebTransport 客户端：base URL、拦截器、重试、JSON 与 ASUN body、multipart 上传、流式下载、取消、mock | mac · iOS · And · Win · Lin · Web |
-| `viso-rtc` | WebRTC 通话：点对点连接与数据通道，可连其他应用和浏览器 | mac · iOS · And · Win · Lin |
+| `viso-rtc` | WebRTC 通话：点对点连接，承载语音、视频和数据通道，可连其他应用和浏览器 | mac · iOS · And · Win · Lin |
 | `viso-secure-storage` | 把小块机密（token、密码、密钥）存进系统凭据库，按应用隔离 | mac · iOS · And · Win · Lin |
 | `viso-connectivity` | 当前连接类型（Wi-Fi、蜂窝、以太网……）及变化监听 | mac · iOS · And · Win · Lin · Web |
 | `viso-network` | 当前 Wi-Fi 的名称、BSSID、地址、子网掩码与网关 | mac · iOS · And · Win · Lin |
@@ -156,7 +156,7 @@ Android 的 release 构建只允许 HTTPS。dev 构建也允许明文 HTTP，方
 
 ## viso-rtc
 
-通过 WebRTC 与另一个应用或浏览器建立点对点连接，承载语音和数据通道。信令由你的应用负责，例如通过 `viso-net` 的 WebSocket 连到你自己的服务器：把一方的 offer 交给另一方，把 answer 传回来，再把双方陆续找到的 candidate 互相转交。
+通过 WebRTC 与另一个应用或浏览器建立点对点连接，承载语音、视频和数据通道。信令由你的应用负责，例如通过 `viso-net` 的 WebSocket 连到你自己的服务器：把一方的 offer 交给另一方，把 answer 传回来，再把双方陆续找到的 candidate 互相转交。
 
 ```toml [Cargo.toml]
 [dependencies]
@@ -211,6 +211,32 @@ let stats = peer.stats();
 if stats.path.is_some_and(|p| p.is_relayed()) { /* 经 TURN 中继 */ }
 ```
 
+添加视频轨道来发送画面。开启 `camera` feature 后，`send_camera` 发送 `CameraView` 所显示的相机拍到的画面，预览和通话共用一次采集；开启 `screen` 后，`send_screen` 通过 `viso-screen-capture` 共享某个显示器或窗口；也可以用 `push` 自己推送 NV12 或 BGRA 画面：
+
+```toml [Cargo.toml]
+[dependencies]
+viso-rtc = { version = "0.1", features = ["camera"] }
+```
+
+```rust
+use viso_rtc::{Event, VideoInput};
+
+let camera = peer.add_video(VideoInput::Pictures)?;
+let _tap = camera.send_camera(); // 通话期间一直持有
+
+// 在事件里：
+Event::Video(theirs) => showing = Some(theirs.show_as("far")),
+```
+
+```vs
+CameraView { facing: CameraFacing::front }   // 预览，也是发出去的画面
+Video { url: "live:far"; playing: true }      // 对方的画面
+```
+
+`show_as` 把对方的轨道显示在所有 `url` 为 `live:<名字>` 的 `Video` 里，只要你还持有它返回的 `Showing`。通话前就打开的视图会等这条轨道；下一次通话用同一个名字显示的轨道会接替它。画面与通话的声音同步显示。想自己绘制时，用 `RemoteVideo::frame` 逐帧取画面。
+
+视频以 H.264 发送（Constrained Baseline、Main 或 High，取对方接受的那个），由平台硬件编解码。带宽估计在语音拿走自己那份之后，分给各条视频轨道。相机轨道在链路变窄时降低分辨率，从 720p 一直降到 180p，帧率保持每秒 30 帧；链路宽裕几秒后再升回来。屏幕轨道保持尺寸以便文字清晰，改为降低帧率，最低每秒 2 帧。丢失的画面由接收方请求的关键帧修复。`set_muted(true)` 停止发送，但不移除轨道。在 `[package.permissions]` 下声明 `camera`。
+
 跨互联网通话需要服务器：STUN 告诉设备它的网络对外显示的地址，TURN 在双方无法直接互通时中继通话，支持 UDP 和 TCP。像浏览器的 `iceServers` 那样添加：
 
 ```rust
@@ -231,7 +257,7 @@ let peer = Peer::new(
 
 五秒内收不到对方的任何数据，状态变为 `Disconnected`；超过 `Config::timeout`（默认 30 秒）则变为 `Failed`。路径断开或设备网络变化（比如 Wi-Fi 切到蜂窝）时，最初发起 offer 的一方会发出 `Event::NegotiationNeeded`。收到后重新调用 `create_offer`：这个 offer 会重启 ICE，通话随之找到新路径。也可以调用 `restart_ice()` 主动请求重启。
 
-这个 crate 在自己的网络线程上运行自带的 WebRTC 协议栈，所以它的 future 不需要异步运行时。加密在 Apple 平台和 Windows 上用系统自带的，其他平台用纯 Rust 实现，所以任何目标都不需要 C 工具链。视频会陆续加上。
+这个 crate 在自己的网络线程上运行自带的 WebRTC 协议栈，所以它的 future 不需要异步运行时。加密在 Apple 平台和 Windows 上用系统自带的，其他平台用纯 Rust 实现，所以任何目标都不需要 C 工具链。
 
 ## viso-secure-storage
 
@@ -352,6 +378,8 @@ export component Camera {
     }
 }
 ```
+
+`viso_camera::tap` 把正在播放的相机拍到的每一帧在 CPU 上借给你的代码，视图照常显示；`viso-rtc` 的 `send_camera` 就是用它把相机画面送进通话。macOS、iOS 和 Windows 上给 BGRA 行，Linux 上给 NV12 平面或 BGRA 行，Android 10 及以上给 NV12 平面，Web 上不给画面。想要画面多久，就持有返回的 `Tap` 多久。
 
 暂停时释放相机，播放时重新申请。`viso_camera::permission()` 与 `request_permission()` 可以提前查询或申请权限。`CameraView` 的全部属性见 [widget 参考](/zh/reference/widgets#cameraview)。
 
@@ -541,7 +569,7 @@ notifier.withdraw("reminder");
 | `viso-pty` | `spawn(&Command::new("bash"), cols, rows)` → 可写入、调整大小、结束的 `Pty`，以及用来读取的 `Output` |
 | `viso-screen-capture` | `sources()`、`start(&source, CaptureOptions, on_frame)`、`request_permission()` |
 | `viso-sensors` | `watch_accelerometer(SensorInterval::NORMAL, \|e\| ..)`、`watch_gyroscope`、`watch_light`…… |
-| `viso-video` | `VideoDecoder::open(path)`、`.seek(..)`、`.next_frame()`；`VideoEncoder::create(..)`、`.push(picture, pts)` |
+| `viso-video` | `VideoDecoder::open(path)`、`.seek(..)`、`.next_frame()`；`VideoEncoder::create(..)`、`.push(picture, pts)`；`StreamEncoder::set_bitrate(..)` |
 | `viso-xr-remote` | 桌面端 `RemoteHost::bind(addr)`，头显端 `RemoteClient` |
 
 各 crate 的文档写有各平台的细节，比如最低 Android API 26、所需 entitlement、没有桌面 session bus 时的行为。有几个 crate 带默认开启的 `desktop` feature，用于 Linux 的 D-Bus 服务；没有 session bus 的嵌入式板子上可以关掉它。
