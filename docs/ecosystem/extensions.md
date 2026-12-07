@@ -156,7 +156,7 @@ Android release builds only allow HTTPS. Dev builds also allow plain HTTP, so yo
 
 ## viso-rtc
 
-A peer-to-peer connection to another app or a browser over WebRTC, carrying data channels. Your app does the signaling, for example over a `viso-net` WebSocket to your own server: it passes one side's offer to the other, the answer back, and each side's candidates as they are found.
+A peer-to-peer connection to another app or a browser over WebRTC, carrying voice and data channels. Your app does the signaling, for example over a `viso-net` WebSocket to your own server: it passes one side's offer to the other, the answer back, and each side's candidates as they are found.
 
 ```toml [Cargo.toml]
 [dependencies]
@@ -186,6 +186,20 @@ The other side calls `accept_offer`, sends back the answer it returns, and passe
 
 `Delivery::Ordered` delivers every message in order, `Unordered` delivers every message as soon as it arrives, and `Unreliable` sends each message once and never resends it. `send` waits for the channel to open and for buffer room. A message can be up to 256 KiB, the same as in browsers. Dropping the last clone of a `Peer` closes the call and tells the other side.
 
+Add a track to send voice, from the microphone or from samples your app pushes with `push`:
+
+```rust
+use viso_rtc::{AudioSource, Event};
+
+let mic = peer.add_audio(AudioSource::Microphone)?;
+mic.set_muted(true);
+
+// Among the events:
+Event::Audio(theirs) => show_speaking(theirs.level()),
+```
+
+The other side's tracks play on the device as they arrive, mixed together. Keep the `RemoteAudio` to mute it, change its volume, or show a speaking indicator from `level()`; call `read` to take the sound yourself instead of playing it. Voice is sent as Opus at 48 kHz with in-band FEC and DTX, and echo is cancelled where the platform supports it. A jitter buffer keeps the delay just above the path's jitter, between 20 and 200 ms: it speeds up or slows down speech imperceptibly to stay on target, and conceals a lost packet or recovers it from the next one. On loopback, a voice is heard about 60 ms after it's spoken. Name `microphone` under `[package.permissions]`; the user is asked when the microphone opens. A track added after the call is set up emits `Event::NegotiationNeeded`.
+
 Calls across the internet need servers: STUN tells the device the address its network shows the world, and TURN relays the call where neither side can reach the other directly, over UDP or TCP. Add them as a browser's `iceServers`:
 
 ```rust
@@ -206,7 +220,7 @@ let peer = Peer::new(
 
 If nothing arrives from the other side for five seconds, the state becomes `Disconnected`; once `Config::timeout` (30 seconds by default) passes, it becomes `Failed`. When the path is lost or the device's networks change, for example Wi-Fi to cellular, the side that made the first offer emits `Event::NegotiationNeeded`. Answer it with a new `create_offer`: the offer restarts ICE and the call finds a new path. You can also ask for a restart yourself with `restart_ice()`.
 
-The crate runs its own WebRTC stack on its own network thread, so its futures don't need an async runtime. It uses the system's crypto on Apple platforms and Windows and pure Rust elsewhere, so no C toolchain is needed on any target. Voice and video are coming next.
+The crate runs its own WebRTC stack on its own network thread, so its futures don't need an async runtime. It uses the system's crypto on Apple platforms and Windows and pure Rust elsewhere, so no C toolchain is needed on any target. Video is coming next.
 
 ## viso-secure-storage
 

@@ -156,7 +156,7 @@ Android 的 release 构建只允许 HTTPS。dev 构建也允许明文 HTTP，方
 
 ## viso-rtc
 
-通过 WebRTC 与另一个应用或浏览器建立点对点连接，承载数据通道。信令由你的应用负责，例如通过 `viso-net` 的 WebSocket 连到你自己的服务器：把一方的 offer 交给另一方，把 answer 传回来，再把双方陆续找到的 candidate 互相转交。
+通过 WebRTC 与另一个应用或浏览器建立点对点连接，承载语音和数据通道。信令由你的应用负责，例如通过 `viso-net` 的 WebSocket 连到你自己的服务器：把一方的 offer 交给另一方，把 answer 传回来，再把双方陆续找到的 candidate 互相转交。
 
 ```toml [Cargo.toml]
 [dependencies]
@@ -186,6 +186,20 @@ chat.send("hello").await?;
 
 `Delivery::Ordered` 按顺序送达每条消息，`Unordered` 每条消息一到就交付，`Unreliable` 每条消息只发一次、不重传。`send` 会等通道打开、等缓冲有空间。单条消息最大 256 KiB，与浏览器一致。最后一个 `Peer` 克隆被 drop 时通话关闭，并通知对方。
 
+添加一条音轨即可发送语音，来源可以是麦克风，也可以是应用用 `push` 推入的采样：
+
+```rust
+use viso_rtc::{AudioSource, Event};
+
+let mic = peer.add_audio(AudioSource::Microphone)?;
+mic.set_muted(true);
+
+// 在事件中：
+Event::Audio(theirs) => show_speaking(theirs.level()),
+```
+
+对方的音轨一到就在设备上播放，多条混音输出。保留 `RemoteAudio` 就能对它静音、调音量，或用 `level()` 显示说话指示；调用 `read` 则改由你自己取声音，不再自动播放。语音以 48 kHz 的 Opus 发送，开启带内 FEC 和 DTX，平台支持时会做回声消除。抖动缓冲把延迟控制在略高于路径抖动的水平（20 到 200 ms 之间）：它会以听不出来的方式加快或放慢语音来贴合目标，丢包时做隐藏，或者用下一个包把它恢复出来。在本机回环上，说出的话约 60 ms 后就能听到。在 `[package.permissions]` 下声明 `microphone`，麦克风打开时会询问用户。通话建立后再添加的音轨会触发 `Event::NegotiationNeeded`。
+
 跨互联网通话需要服务器：STUN 告诉设备它的网络对外显示的地址，TURN 在双方无法直接互通时中继通话，支持 UDP 和 TCP。像浏览器的 `iceServers` 那样添加：
 
 ```rust
@@ -206,7 +220,7 @@ let peer = Peer::new(
 
 五秒内收不到对方的任何数据，状态变为 `Disconnected`；超过 `Config::timeout`（默认 30 秒）则变为 `Failed`。路径断开或设备网络变化（比如 Wi-Fi 切到蜂窝）时，最初发起 offer 的一方会发出 `Event::NegotiationNeeded`。收到后重新调用 `create_offer`：这个 offer 会重启 ICE，通话随之找到新路径。也可以调用 `restart_ice()` 主动请求重启。
 
-这个 crate 在自己的网络线程上运行自带的 WebRTC 协议栈，所以它的 future 不需要异步运行时。加密在 Apple 平台和 Windows 上用系统自带的，其他平台用纯 Rust 实现，所以任何目标都不需要 C 工具链。语音和视频会陆续加上。
+这个 crate 在自己的网络线程上运行自带的 WebRTC 协议栈，所以它的 future 不需要异步运行时。加密在 Apple 平台和 Windows 上用系统自带的，其他平台用纯 Rust 实现，所以任何目标都不需要 C 工具链。视频会陆续加上。
 
 ## viso-secure-storage
 
