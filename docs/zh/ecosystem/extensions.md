@@ -186,7 +186,27 @@ chat.send("hello").await?;
 
 `Delivery::Ordered` 按顺序送达每条消息，`Unordered` 每条消息一到就交付，`Unreliable` 每条消息只发一次、不重传。`send` 会等通道打开、等缓冲有空间。单条消息最大 256 KiB，与浏览器一致。最后一个 `Peer` 克隆被 drop 时通话关闭，并通知对方。
 
-这个 crate 在自己的网络线程上运行自带的 WebRTC 协议栈，所以它的 future 不需要异步运行时。加密在 Apple 平台和 Windows 上用系统自带的，其他平台用纯 Rust 实现，所以任何目标都不需要 C 工具链。同一网络内的设备之间现在就能通话。跨 NAT 通话所需的 STUN 与 TURN，以及语音和视频，会陆续加上。
+跨互联网通话需要服务器：STUN 告诉设备它的网络对外显示的地址，TURN 在双方无法直接互通时中继通话，支持 UDP 和 TCP。像浏览器的 `iceServers` 那样添加：
+
+```rust
+use viso_rtc::{Config, IcePolicy, IceServer, Peer};
+
+let peer = Peer::new(
+    Config::new()
+        .ice_server(IceServer::new("stun:stun.example.com"))
+        .ice_server(
+            IceServer::new("turn:turn.example.com")
+                .url("turn:turn.example.com?transport=tcp")
+                .credentials("user", "secret"),
+        ),
+)?;
+```
+
+`IcePolicy::Relay` 让所有流量都走 TURN，对方永远拿不到设备自己的地址。`turns:`（基于 TLS 的 TURN）暂不支持，会改用该服务器的其他 URL。
+
+五秒内收不到对方的任何数据，状态变为 `Disconnected`；超过 `Config::timeout`（默认 30 秒）则变为 `Failed`。路径断开或设备网络变化（比如 Wi-Fi 切到蜂窝）时，最初发起 offer 的一方会发出 `Event::NegotiationNeeded`。收到后重新调用 `create_offer`：这个 offer 会重启 ICE，通话随之找到新路径。也可以调用 `restart_ice()` 主动请求重启。
+
+这个 crate 在自己的网络线程上运行自带的 WebRTC 协议栈，所以它的 future 不需要异步运行时。加密在 Apple 平台和 Windows 上用系统自带的，其他平台用纯 Rust 实现，所以任何目标都不需要 C 工具链。语音和视频会陆续加上。
 
 ## viso-secure-storage
 

@@ -186,7 +186,27 @@ The other side calls `accept_offer`, sends back the answer it returns, and passe
 
 `Delivery::Ordered` delivers every message in order, `Unordered` delivers every message as soon as it arrives, and `Unreliable` sends each message once and never resends it. `send` waits for the channel to open and for buffer room. A message can be up to 256 KiB, the same as in browsers. Dropping the last clone of a `Peer` closes the call and tells the other side.
 
-The crate runs its own WebRTC stack on its own network thread, so its futures don't need an async runtime. It uses the system's crypto on Apple platforms and Windows and pure Rust elsewhere, so no C toolchain is needed on any target. Calls between devices on the same network work today. STUN and TURN, for calls across NATs, and voice and video are coming next.
+Calls across the internet need servers: STUN tells the device the address its network shows the world, and TURN relays the call where neither side can reach the other directly, over UDP or TCP. Add them as a browser's `iceServers`:
+
+```rust
+use viso_rtc::{Config, IcePolicy, IceServer, Peer};
+
+let peer = Peer::new(
+    Config::new()
+        .ice_server(IceServer::new("stun:stun.example.com"))
+        .ice_server(
+            IceServer::new("turn:turn.example.com")
+                .url("turn:turn.example.com?transport=tcp")
+                .credentials("user", "secret"),
+        ),
+)?;
+```
+
+`IcePolicy::Relay` sends everything through TURN, so the other side never learns the device's own addresses. `turns:` (TURN over TLS) isn't supported yet; a server's other URLs are used instead.
+
+If nothing arrives from the other side for five seconds, the state becomes `Disconnected`; once `Config::timeout` (30 seconds by default) passes, it becomes `Failed`. When the path is lost or the device's networks change, for example Wi-Fi to cellular, the side that made the first offer emits `Event::NegotiationNeeded`. Answer it with a new `create_offer`: the offer restarts ICE and the call finds a new path. You can also ask for a restart yourself with `restart_ice()`.
+
+The crate runs its own WebRTC stack on its own network thread, so its futures don't need an async runtime. It uses the system's crypto on Apple platforms and Windows and pure Rust elsewhere, so no C toolchain is needed on any target. Voice and video are coming next.
 
 ## viso-secure-storage
 
