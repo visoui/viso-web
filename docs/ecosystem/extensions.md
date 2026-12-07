@@ -200,6 +200,17 @@ Event::Audio(theirs) => show_speaking(theirs.level()),
 
 The other side's tracks play on the device as they arrive, mixed together. Keep the `RemoteAudio` to mute it, change its volume, or show a speaking indicator from `level()`; call `read` to take the sound yourself instead of playing it. Voice is sent as Opus at 48 kHz with in-band FEC and DTX, and echo is cancelled where the platform supports it. A jitter buffer keeps the delay just above the path's jitter, between 20 and 200 ms: it speeds up or slows down speech imperceptibly to stay on target, and conceals a lost packet or recovers it from the next one. On loopback, a voice is heard about 60 ms after it's spoken. Name `microphone` under `[package.permissions]`; the user is asked when the microphone opens. A track added after the call is set up emits `Event::NegotiationNeeded`.
 
+The voice bitrate follows the path: it drops when the other side reports loss or a growing queue, down to 16 kbit/s, and climbs back as the path clears, up to `Config::max_audio_bitrate` (32 kbit/s by default, at most 64). `peer.stats()` reports how the call is doing, updated every second: round trip, loss in each direction, bitrates, jitter, the jitter buffer delay, the path (whether each end is a host, server-reflexive, or relayed address, and whether it goes over TCP), and the codecs. `Event::Quality` fires when the path gets better or worse (`Good`, `Poor`, `Bad`), so the call UI can show a signal indicator:
+
+```rust
+use viso_rtc::{Event, Quality};
+
+Event::Quality(Quality::Bad) => show_banner("Poor connection"),
+// ...
+let stats = peer.stats();
+if stats.path.is_some_and(|p| p.is_relayed()) { /* through TURN */ }
+```
+
 Calls across the internet need servers: STUN tells the device the address its network shows the world, and TURN relays the call where neither side can reach the other directly, over UDP or TCP. Add them as a browser's `iceServers`:
 
 ```rust

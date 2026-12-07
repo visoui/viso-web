@@ -200,6 +200,17 @@ Event::Audio(theirs) => show_speaking(theirs.level()),
 
 对方的音轨一到就在设备上播放，多条混音输出。保留 `RemoteAudio` 就能对它静音、调音量，或用 `level()` 显示说话指示；调用 `read` 则改由你自己取声音，不再自动播放。语音以 48 kHz 的 Opus 发送，开启带内 FEC 和 DTX，平台支持时会做回声消除。抖动缓冲把延迟控制在略高于路径抖动的水平（20 到 200 ms 之间）：它会以听不出来的方式加快或放慢语音来贴合目标，丢包时做隐藏，或者用下一个包把它恢复出来。在本机回环上，说出的话约 60 ms 后就能听到。在 `[package.permissions]` 下声明 `microphone`，麦克风打开时会询问用户。通话建立后再添加的音轨会触发 `Event::NegotiationNeeded`。
 
+语音码率随路径变化：对方报告丢包或排队变长时降低，最低 16 kbit/s；路径恢复后逐步回升，最高到 `Config::max_audio_bitrate`（默认 32 kbit/s，最多 64）。`peer.stats()` 每秒更新一次通话状况：往返时延、双向丢包、码率、抖动、抖动缓冲延迟、路径（两端各是本机地址、服务器反射地址还是中继地址，以及是否走 TCP）和编解码器。路径变好或变差时会发出 `Event::Quality`（`Good`、`Poor`、`Bad`），方便通话界面显示信号指示：
+
+```rust
+use viso_rtc::{Event, Quality};
+
+Event::Quality(Quality::Bad) => show_banner("网络不佳"),
+// ...
+let stats = peer.stats();
+if stats.path.is_some_and(|p| p.is_relayed()) { /* 经 TURN 中继 */ }
+```
+
 跨互联网通话需要服务器：STUN 告诉设备它的网络对外显示的地址，TURN 在双方无法直接互通时中继通话，支持 UDP 和 TCP。像浏览器的 `iceServers` 那样添加：
 
 ```rust
