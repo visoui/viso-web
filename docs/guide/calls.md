@@ -71,7 +71,7 @@ A candidate can arrive before the other side's description does. Keep those cand
 
 ## STUN and TURN
 
-On one machine or one network, the two sides reach each other directly through their local addresses, with no extra servers. Across the internet, each side needs a STUN server to learn its public address. Some networks (strict NATs, corporate firewalls) can't reach each other at all, and their calls go through a TURN server that relays the media. Offer TURN over UDP and TCP, and over TLS on port 443 for the strictest networks:
+On one machine or one network, the two sides reach each other directly through their local addresses, with no extra servers. Across the internet, each side needs a STUN server to learn its public address. Some networks (strict NATs, corporate firewalls) can't reach each other at all, and their calls go through a TURN server that relays the media. Offer TURN over UDP, and over TCP on port 443 for networks that only let web traffic out:
 
 ```rust
 use viso_rtc::{Config, IceServer};
@@ -80,13 +80,12 @@ let config = Config::new()
     .ice_server(IceServer::new("stun:stun.l.google.com:19302"))
     .ice_server(
         IceServer::new("turn:turn.example.com:3478")
-            .url("turn:turn.example.com:3478?transport=tcp")
-            .url("turns:turn.example.com:443")
+            .url("turn:turn.example.com:443?transport=tcp")
             .credentials("ada", "secret"),
     );
 ```
 
-Keep the server list in one place: the example's signaling server sends it to each client in its `welcome`, so a change of TURN server needs no app update. Give each user short-lived TURN credentials from your server rather than shipping a fixed password. `peer.stats().path` tells you whether a call is direct or relayed.
+Browsers also take `turns:` (TURN over TLS). Native apps don't carry TLS to TURN yet and use a server's other URLs. Keep the server list in one place: the example's signaling server sends it to each client in its `welcome`, so a change of TURN server needs no app update. Give each user short-lived TURN credentials from your server rather than shipping a fixed password. `peer.stats().path` tells you whether a call is direct or relayed.
 
 ## Ringing
 
