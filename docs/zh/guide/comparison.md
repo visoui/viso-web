@@ -12,7 +12,7 @@ Viso 和另外三个 Rust UI 框架的对比：[Makepad](https://github.com/make
 | 显示器 | 165 Hz，2560x1600, 1× scale |
 | 构建 | release：opt-level 3、thin LTO、一个 codegen unit、去掉符号、系统分配器 |
 | 次数 | 每个框架每个场景跑 3 次，交错进行；表中是最小值和中位数 |
-| 版本 | Viso `aee9b41b`（UI）和 `b95b1751`（渲染）、Makepad `2b6b6b996`、Rune `f3713f11d`、NSH `9c7c67df3` |
+| 版本 | Viso `b95b1751`、Makepad `2b6b6b996`、Rune `f3713f11d`、NSH `9c7c67df3` |
 
 每个应用在构建 UI 的线程上，每次更新或每帧调用同一个小 harness 一次。它读取进程和该线程的 CPU 时间、墙钟时间和内存峰值，最后打印一行结果。进程 CPU 包括框架跑的所有线程：渲染、合成和文字都算在内。测量时窗口保持在最前，机器上没有别的负载。
 

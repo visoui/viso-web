@@ -12,7 +12,7 @@ Each framework was asked to do the same thing in the way its own users would wri
 | Display | 165 Hz, 2560x1600, 1× scale |
 | Build | release: opt-level 3, thin LTO, one codegen unit, symbols stripped, the system allocator |
 | Runs | 3 runs per framework and scene, interleaved; tables show the minimum and the median |
-| Versions | Viso `aee9b41b` (UI) and `b95b1751` (rendering), Makepad `2b6b6b996`, Rune `f3713f11d`, NSH `9c7c67df3` |
+| Versions | Viso `b95b1751` , Makepad `2b6b6b996`, Rune `f3713f11d`, NSH `9c7c67df3` |
 
 Each app calls the same small harness once per update or frame, on the thread that builds the UI. It reads the process's and the thread's CPU time, wall time and peak memory, then prints one line. Process CPU counts every thread the framework runs: rendering, compositing and text included. The window stays frontmost and the machine otherwise idle.
 

@@ -1,5 +1,6 @@
 import { defineConfig, type DefaultTheme } from "vitepress";
 import visoGrammar from "./viso.tmLanguage.json";
+import { LABELS, THEME_LABELS } from "./labels";
 
 const REPO = "https://github.com/visoui/viso";
 const SITE = "https://viso.im";
@@ -27,6 +28,10 @@ const ALL: { prefix: string; hreflang: string }[] = [
 /** The path prefix of `lang`'s pages: none for English. */
 const prefixOf = (lang: Lang) => (lang === "en" ? "" : `/${lang}`);
 
+/** A nav or sidebar label in `lang`, English where it has no translation. */
+const label = (lang: Lang, en: string, zh: string) =>
+  lang === "zh" ? zh : lang === "en" ? en : (LABELS[lang]?.[en] ?? en);
+
 /** A sidebar group whose links carry the locale prefix. */
 function group(
   lang: Lang,
@@ -37,10 +42,10 @@ function group(
 ): DefaultTheme.SidebarItem {
   const prefix = prefixOf(lang);
   return {
-    text: lang === "zh" ? zh : en,
+    text: label(lang, en, zh),
     collapsed,
     items: items.map(([path, ten, tzh]) => ({
-      text: lang === "zh" ? tzh : ten,
+      text: label(lang, ten, tzh),
       link: `${prefix}/${path}`,
     })),
   };
@@ -159,7 +164,7 @@ function sidebar(lang: Lang): DefaultTheme.Sidebar {
 
 function nav(lang: Lang): DefaultTheme.NavItem[] {
   const p = prefixOf(lang);
-  const t = (en: string, zh: string) => (lang === "zh" ? zh : en);
+  const t = (en: string, zh: string) => label(lang, en, zh);
   return [
     {
       text: t("Guide", "指南"),
@@ -311,6 +316,16 @@ export default defineConfig({
           themeConfig: {
             nav: nav(m.code),
             sidebar: sidebar(m.code),
+            outline: { label: THEME_LABELS[m.code].outline, level: [2, 3] },
+            docFooter: {
+              prev: THEME_LABELS[m.code].prev,
+              next: THEME_LABELS[m.code].next,
+            },
+            lastUpdated: { text: THEME_LABELS[m.code].lastUpdated },
+            returnToTopLabel: THEME_LABELS[m.code].returnToTop,
+            sidebarMenuLabel: THEME_LABELS[m.code].sidebarMenu,
+            darkModeSwitchLabel: THEME_LABELS[m.code].darkMode,
+            langMenuLabel: THEME_LABELS[m.code].langMenu,
             footer: {
               message:
                 "The rendering core is released under MPL-2.0; everything else under MIT or Apache-2.0.",
