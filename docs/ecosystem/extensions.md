@@ -12,7 +12,7 @@ Platforms: **mac** macOS · **iOS** · **And** Android · **Win** Windows · **L
 
 | Crate | What it does | Platforms |
 |---|---|---|
-| `viso-net` | HTTP and WebSocket client: base URL, interceptors, retries, JSON and ASUN bodies, multipart uploads, streamed downloads, cancellation, mocks | mac · iOS · And · Win · Lin · Web |
+| `viso-net` | HTTP, WebSocket and WebTransport client: base URL, interceptors, retries, JSON and ASUN bodies, multipart uploads, streamed downloads, cancellation, mocks | mac · iOS · And · Win · Lin · Web |
 | `viso-secure-storage` | Small secrets (tokens, passwords, keys) in the OS credential store, scoped to the app | mac · iOS · And · Win · Lin |
 | `viso-connectivity` | Current connection types (Wi-Fi, cellular, ethernet…) and a watch for changes | mac · iOS · And · Win · Lin · Web |
 | `viso-network` | The Wi-Fi network's name, BSSID, addresses, subnet mask and gateway | mac · iOS · And · Win · Lin |
@@ -104,6 +104,33 @@ socket.send("hello").await?;
 ```
 
 A non-2xx status fails with `Error::Status` and leaves the response there to read. Dropping the future cancels the request. `viso_net::Mock` answers tests without a server.
+
+### WebTransport
+
+The `webtransport` feature adds WebTransport sessions over HTTP/3: streams both ways, streams one way, and datagrams. In the browser it uses the page's own `WebTransport`. No other platform's network stack has one, so everywhere else the crate carries QUIC itself, which adds about 1.6 MiB to a release build, and trusts servers as the system does.
+
+```toml [Cargo.toml]
+[dependencies]
+viso-net = { version = "0.1", features = ["webtransport"] }
+```
+
+```rust
+let session = api.webtransport("/game").bearer(token()).connect().await?;
+
+let (mut send, recv) = session.open_bi().await?;
+send.write(b"join").await?;
+send.finish()?;
+let welcome = recv.read_to_end(64 << 10).await?;
+
+session.send_datagram(&position)?;
+while let Some(datagram) = session.receive_datagram().await? {
+    show(datagram);
+}
+```
+
+A datagram arrives whole or not at all, in any order, so it suits state the next one replaces, such as positions in a game. Clones of a session share it: one task can read datagrams while another takes the streams the server opens with `accept_bi` and `accept_uni`. Once the session closes, those return `None` and sending fails with `Error::SessionClosed`. A stream the other side resets fails with `Error::Reset` and its code.
+
+For a dev server with a self-signed certificate, pass the certificate's SHA-256 hash with `.certificate_hash(hash)`. The browser accepts such a certificate only if it is valid for at most two weeks. The browser sends none of the app's headers and reports a refused session only as `Error::Connect`. A `Mock` client does not carry sessions.
 
 To call it from `.vs`, wrap it in a native task that needs `network.http`. This one is from the OpenStreetMap example:
 

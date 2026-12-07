@@ -12,7 +12,7 @@
 
 | Crate | 作用 | 平台 |
 |---|---|---|
-| `viso-net` | HTTP 与 WebSocket 客户端：base URL、拦截器、重试、JSON 与 ASUN body、multipart 上传、流式下载、取消、mock | mac · iOS · And · Win · Lin · Web |
+| `viso-net` | HTTP、WebSocket 与 WebTransport 客户端：base URL、拦截器、重试、JSON 与 ASUN body、multipart 上传、流式下载、取消、mock | mac · iOS · And · Win · Lin · Web |
 | `viso-secure-storage` | 把小块机密（token、密码、密钥）存进系统凭据库，按应用隔离 | mac · iOS · And · Win · Lin |
 | `viso-connectivity` | 当前连接类型（Wi-Fi、蜂窝、以太网……）及变化监听 | mac · iOS · And · Win · Lin · Web |
 | `viso-network` | 当前 Wi-Fi 的名称、BSSID、地址、子网掩码与网关 | mac · iOS · And · Win · Lin |
@@ -104,6 +104,33 @@ socket.send("hello").await?;
 ```
 
 非 2xx 状态码会以 `Error::Status` 失败，响应仍然可读。drop 掉 future 即取消请求。测试时用 `viso_net::Mock` 应答，不需要真实服务器。
+
+### WebTransport
+
+开启 `webtransport` feature 后可以建立 WebTransport 会话，走 HTTP/3，提供双向流、单向流和 datagram。浏览器里用页面自带的 `WebTransport`。其他平台的系统网络栈都没有 WebTransport，所以 crate 自带 QUIC，release 构建大约多 1.6 MiB；服务器证书按系统的信任来校验。
+
+```toml [Cargo.toml]
+[dependencies]
+viso-net = { version = "0.1", features = ["webtransport"] }
+```
+
+```rust
+let session = api.webtransport("/game").bearer(token()).connect().await?;
+
+let (mut send, recv) = session.open_bi().await?;
+send.write(b"join").await?;
+send.finish()?;
+let welcome = recv.read_to_end(64 << 10).await?;
+
+session.send_datagram(&position)?;
+while let Some(datagram) = session.receive_datagram().await? {
+    show(datagram);
+}
+```
+
+datagram 要么完整到达，要么丢失，顺序也不保证，适合发下一条就会覆盖上一条的状态，比如游戏里的位置。会话 clone 之后共用同一个连接：一个 task 读 datagram，另一个用 `accept_bi` 和 `accept_uni` 接服务器打开的流。会话关闭后，这些方法返回 `None`，发送会以 `Error::SessionClosed` 失败。对方 reset 的流会以 `Error::Reset` 失败，并带上错误码。
+
+开发用的服务器如果是自签名证书，用 `.certificate_hash(hash)` 传入证书的 SHA-256 哈希。浏览器只接受有效期不超过两周的这类证书。浏览器不会发送 app 设置的请求头，会话被拒绝时也只报 `Error::Connect`。`Mock` 客户端不承载会话。
 
 要在 `.vs` 里调用，把它包成一个需要 `network.http` 的 native task。下面摘自 OpenStreetMap 示例：
 
