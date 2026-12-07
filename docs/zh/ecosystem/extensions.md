@@ -13,6 +13,7 @@
 | Crate | 作用 | 平台 |
 |---|---|---|
 | `viso-net` | HTTP、WebSocket 与 WebTransport 客户端：base URL、拦截器、重试、JSON 与 ASUN body、multipart 上传、流式下载、取消、mock | mac · iOS · And · Win · Lin · Web |
+| `viso-rtc` | WebRTC 通话：点对点连接与数据通道，可连其他应用和浏览器 | mac · iOS · And · Win · Lin |
 | `viso-secure-storage` | 把小块机密（token、密码、密钥）存进系统凭据库，按应用隔离 | mac · iOS · And · Win · Lin |
 | `viso-connectivity` | 当前连接类型（Wi-Fi、蜂窝、以太网……）及变化监听 | mac · iOS · And · Win · Lin · Web |
 | `viso-network` | 当前 Wi-Fi 的名称、BSSID、地址、子网掩码与网关 | mac · iOS · And · Win · Lin |
@@ -152,6 +153,40 @@ network = "Loads the map and looks up places"
 ::: tip 提示
 Android 的 release 构建只允许 HTTPS。dev 构建也允许明文 HTTP，方便连接本机上的服务器。
 :::
+
+## viso-rtc
+
+通过 WebRTC 与另一个应用或浏览器建立点对点连接，承载数据通道。信令由你的应用负责，例如通过 `viso-net` 的 WebSocket 连到你自己的服务器：把一方的 offer 交给另一方，把 answer 传回来，再把双方陆续找到的 candidate 互相转交。
+
+```toml [Cargo.toml]
+[dependencies]
+viso-rtc = "0.1"
+```
+
+```rust
+use viso_rtc::{Delivery, Event, Peer};
+
+let peer = Peer::new(Default::default())?;
+let chat = peer.open_channel("chat", Delivery::Ordered)?;
+signal.send(peer.create_offer()?).await?;
+peer.accept_answer(&signal.answer().await?)?;
+
+while let Some(event) = peer.next_event().await {
+    match event {
+        Event::Candidate(candidate) => signal.send(candidate).await?,
+        Event::Channel(theirs) => read(theirs),
+        Event::State(state) => show(state),
+        _ => {}
+    }
+}
+chat.send("hello").await?;
+```
+
+另一方调用 `accept_offer`，把返回的 answer 发回来，并把你的 candidate 交给 `add_candidate`。浏览器的 `RTCPeerConnection` 可以直接作为另一方：把它的 `candidate` 字符串交给 `add_candidate`，把你的 candidate 交给它的 `addIceCandidate`，并带上 `sdpMLineIndex: 0`。
+
+`Delivery::Ordered` 按顺序送达每条消息，`Unordered` 每条消息一到就交付，`Unreliable` 每条消息只发一次、不重传。`send` 会等通道打开、等缓冲有空间。单条消息最大 256 KiB，与浏览器一致。最后一个 `Peer` 克隆被 drop 时通话关闭，并通知对方。
+
+这个 crate 在自己的网络线程上运行自带的 WebRTC 协议栈，所以它的 future 不需要异步运行时。加密在 Apple 平台和 Windows 上用系统自带的，其他平台用纯 Rust 实现，所以任何目标都不需要 C 工具链。同一网络内的设备之间现在就能通话。跨 NAT 通话所需的 STUN 与 TURN，以及语音和视频，会陆续加上。
 
 ## viso-secure-storage
 

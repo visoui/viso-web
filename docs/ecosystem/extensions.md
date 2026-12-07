@@ -13,6 +13,7 @@ Platforms: **mac** macOS · **iOS** · **And** Android · **Win** Windows · **L
 | Crate | What it does | Platforms |
 |---|---|---|
 | `viso-net` | HTTP, WebSocket and WebTransport client: base URL, interceptors, retries, JSON and ASUN bodies, multipart uploads, streamed downloads, cancellation, mocks | mac · iOS · And · Win · Lin · Web |
+| `viso-rtc` | Calls over WebRTC: peer connections and data channels, to other apps and browsers | mac · iOS · And · Win · Lin |
 | `viso-secure-storage` | Small secrets (tokens, passwords, keys) in the OS credential store, scoped to the app | mac · iOS · And · Win · Lin |
 | `viso-connectivity` | Current connection types (Wi-Fi, cellular, ethernet…) and a watch for changes | mac · iOS · And · Win · Lin · Web |
 | `viso-network` | The Wi-Fi network's name, BSSID, addresses, subnet mask and gateway | mac · iOS · And · Win · Lin |
@@ -152,6 +153,40 @@ network = "Loads the map and looks up places"
 ::: tip
 Android release builds only allow HTTPS. Dev builds also allow plain HTTP, so you can reach a server on your machine.
 :::
+
+## viso-rtc
+
+A peer-to-peer connection to another app or a browser over WebRTC, carrying data channels. Your app does the signaling, for example over a `viso-net` WebSocket to your own server: it passes one side's offer to the other, the answer back, and each side's candidates as they are found.
+
+```toml [Cargo.toml]
+[dependencies]
+viso-rtc = "0.1"
+```
+
+```rust
+use viso_rtc::{Delivery, Event, Peer};
+
+let peer = Peer::new(Default::default())?;
+let chat = peer.open_channel("chat", Delivery::Ordered)?;
+signal.send(peer.create_offer()?).await?;
+peer.accept_answer(&signal.answer().await?)?;
+
+while let Some(event) = peer.next_event().await {
+    match event {
+        Event::Candidate(candidate) => signal.send(candidate).await?,
+        Event::Channel(theirs) => read(theirs),
+        Event::State(state) => show(state),
+        _ => {}
+    }
+}
+chat.send("hello").await?;
+```
+
+The other side calls `accept_offer`, sends back the answer it returns, and passes your candidates to `add_candidate`. A browser's `RTCPeerConnection` works as the other side: pass its `candidate` strings to `add_candidate`, and pass yours to its `addIceCandidate` with `sdpMLineIndex: 0`.
+
+`Delivery::Ordered` delivers every message in order, `Unordered` delivers every message as soon as it arrives, and `Unreliable` sends each message once and never resends it. `send` waits for the channel to open and for buffer room. A message can be up to 256 KiB, the same as in browsers. Dropping the last clone of a `Peer` closes the call and tells the other side.
+
+The crate runs its own WebRTC stack on its own network thread, so its futures don't need an async runtime. It uses the system's crypto on Apple platforms and Windows and pure Rust elsewhere, so no C toolchain is needed on any target. Calls between devices on the same network work today. STUN and TURN, for calls across NATs, and voice and video are coming next.
 
 ## viso-secure-storage
 
