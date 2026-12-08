@@ -24,6 +24,7 @@
 | `viso-updater` | 桌面应用从签名的更新源自行更新：检查、下载、校验、替换已安装的应用、重启 | mac · Win · Lin |
 | `viso-crash` | 崩溃报告：panic、原生崩溃、未捕获的 Objective-C 与 Java 异常、卡死，附带应用最近记下的几行；下次启动时发送，或交给应用处理 | mac · iOS · And · Win · Lin |
 | `viso-iap` | 应用内购买：商品、购买、交易、恢复购买和订阅状态，附带交给服务端校验的凭证；StoreKit 2 与 Play Billing | mac · iOS · And |
+| `viso-calendar` | 用户的日历和提醒事项：读取、新增、修改和删除事件（包括重复事件）和提醒事项；EventKit 与 CalendarContract | mac · iOS · And |
 
 ### 媒体与设备 {#media-and-devices}
 
@@ -801,6 +802,37 @@ fn main() {
 每份报告还带有应用版本、用 `breadcrumb` 记下（或开启 `log` feature 后经 `log` 输出）的最近 50 行，以及用 `set_tag` 设置的标签。报告以 multipart 表单发送，minidump 放在 `upload_file_minidump` 字段，Breakpad、Crashpad 和 Sentry 的服务端都读这个字段。`Crashes::send_all(url)` 由应用决定何时发送（比如用户同意之后），`Crashes::reports()` 列出所有报告。调用帧要用 `viso package` 在每个安装包旁边保留的符号文件来还原，见[调试符号](/zh/guide/packaging#debug-symbols)。
 
 桌面上原生崩溃由一个监视进程写出，也就是应用自己的程序再启动一次，所以 `install` 必须最先调用。iOS 通过 MetricKit 在之后某次启动时告知崩溃。Android 11 及以上会记录原生崩溃和 ANR，在下次启动时读取。Web 上不保存报告。在 `.vs` 里，`viso::crash` 库（`dsl` feature）提供 `reports`、`send`、`discard`、`breadcrumb` 和 `set_tag`。
+
+## viso-calendar
+
+用户的日历和提醒事项：用户授权后，可以读取日历事件和提醒事项，也可以新增、修改和删除。Apple 平台用 EventKit，Android 用日历 provider（`CalendarContract`）。
+
+```rust
+use std::time::{Duration, SystemTime};
+use viso_calendar::{Alarm, Event, Kind, Span, Store, When};
+
+let store = Store::new();
+if store.request_permission(Kind::Events).await?.is_granted() {
+    let now = SystemTime::now();
+    let week = store.events(now, now + Duration::from_secs(7 * 86_400), &[] as &[&str]).await?;
+    let start = now + Duration::from_secs(3600);
+    let mut event = Event::new("Dentist", When::at(start, start + Duration::from_secs(1800)));
+    event.alarms.push(Alarm::minutes_before(30));
+    store.save_event(&event, Span::This).await?;
+}
+```
+
+| 调用 | 返回 |
+|---|---|
+| `permission(kind)`、`request_permission(kind)` | 用户对 `Kind::Events` 或 `Kind::Reminders` 的授权状态；还没决定时，request 会询问用户 |
+| `calendars(kind)` | 每个 `Calendar`：名称、颜色、所属账户、是否可写、是否为默认日历 |
+| `events(from, to, calendars)` | 两个时刻之间的事件；重复事件的每次发生都单独列出 |
+| `save_event(event, span)`、`remove_event(event, span)` | 新增事件（`id` 为空），或修改、删除已有事件；对重复事件的某一次发生，`Span::This` 只改这一次，`Span::Future` 改这一次及之后各次 |
+| `reminders(filter, calendars)`、`save_reminder(r)`、`remove_reminder(r)` | Apple 的提醒事项：未完成、已完成或全部；可设截止日期或时刻、优先级、完成时间 |
+
+事件的 `When` 可以是某个时区里两个时刻之间的一段时间，也可以是整天（`Day`）。`Recurrence` 支持按天、周、月、年重复，可以设间隔、星期几和结束条件。`Recurrence` 表达不了的规则，只要修改事件时没有改动重复设置，就会原样保留。在 Android 上，本地日历里的事件，或者还没同步过的新事件，单独修改某一次发生时，这一次会脱离原系列，成为一个独立事件，因为日历 provider 只认服务器上已有的系列的例外。Android 没有提醒事项。Windows、Linux 和 Web 没有日历，所有调用都返回 `Unsupported`。在 `[package.permissions]` 里声明 `calendars` 和 `reminders`。
+
+在 `.vs` 里，`viso::calendar` 库（`dsl` feature）提供 `request_permission`、`calendars`、`events`、`save_event`、`remove_event`、`reminders`、`save_reminder` 和 `remove_reminder`。时间都是自 epoch 起的毫秒数，`now()` 读取当前的墙上时间。`.vs` 不能自己构造原生记录，所以用 `new_event`、`edit_event`、`set_alarms`、`set_repeat`、`new_reminder`、`edit_reminder` 和 `set_completed` 来构造。测试里用 `Store::mock`，把日历存在内存里。
 
 ## viso-iap
 

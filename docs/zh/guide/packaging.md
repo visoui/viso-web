@@ -133,6 +133,8 @@ network = "Syncs notes with your account"
 |---|---|
 | `camera`、`microphone`、`location`、`photos`、`contacts`、`bluetooth`、`notifications` | Apple 平台上的 Info.plist 用途说明和 entitlement，Android 上的 `<uses-permission>`，Windows MSIX 里的 capability |
 | `biometrics` | iOS 上 Face ID 的说明，Android 上的 `USE_BIOMETRIC`；Touch ID 和 Windows Hello 不需要 |
+| `calendars` | Apple 平台上日历的用途说明和 entitlement，Android 上的 `READ_CALENDAR` 和 `WRITE_CALENDAR`，MSIX 里的 `appointments` |
+| `reminders` | Apple 平台上提醒事项的用途说明；Android 和 Windows 没有提醒事项 |
 | `network` | Android 上的 `INTERNET`、MSIX 里的 capability；release 构建只有声明了它才能联网 |
 
 ### 打开应用的链接 {#links-that-open-the-app}

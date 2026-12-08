@@ -98,6 +98,8 @@ Each permission the app asks for, with the reason the system shows. The reason m
 |---|---|
 | `camera`, `microphone`, `location`, `photos`, `contacts`, `bluetooth`, `notifications` | Info.plist usage strings and entitlements on Apple platforms, `<uses-permission>` on Android, MSIX capabilities |
 | `biometrics` | `NSFaceIDUsageDescription` on iOS, `USE_BIOMETRIC` on Android |
+| `calendars` | `NSCalendarsFullAccessUsageDescription` and the older `NSCalendarsUsageDescription` with the calendars entitlement on Apple platforms, `READ_CALENDAR` and `WRITE_CALENDAR` on Android, `appointments` in an MSIX |
+| `reminders` | `NSRemindersFullAccessUsageDescription` and `NSRemindersUsageDescription` on Apple platforms; nothing elsewhere |
 | `network` | `INTERNET` and `ACCESS_NETWORK_STATE` on Android, `internetClient` in an MSIX; a release build reaches the network only when it declares it |
 
 ```toml

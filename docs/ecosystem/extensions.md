@@ -24,6 +24,7 @@ Platforms: **mac** macOS · **iOS** · **And** Android · **Win** Windows · **L
 | `viso-updater` | Self-updates for desktop apps from a signed feed: check, download, verify, replace the installed app, restart | mac · Win · Lin |
 | `viso-crash` | Crash reports: panics, native crashes, uncaught Objective-C and Java exceptions and hangs, with the last lines the app kept; sent at a later launch or handed to the app | mac · iOS · And · Win · Lin |
 | `viso-iap` | In-app purchases: products, purchases, transactions, restores and subscription status, with the proof the app's server checks; StoreKit 2 and Play Billing | mac · iOS · And |
+| `viso-calendar` | The user's calendars and reminders: read, add, change and remove events, repeating ones too, and reminders; EventKit and CalendarContract | mac · iOS · And |
 
 ### Media and devices
 
@@ -801,6 +802,37 @@ fn main() {
 Each report also carries the app's version, the last 50 lines kept with `breadcrumb` (or logged through `log`, with the `log` feature), and the tags set with `set_tag`. It is sent as a multipart form with the minidump as `upload_file_minidump`, the field Breakpad, Crashpad and Sentry servers read. `Crashes::send_all(url)` sends them when the app chooses, for example once the user agrees, and `Crashes::reports()` lists them. The frames are named with the symbols `viso package` keeps beside each package; see [Debug symbols](/guide/packaging#debug-symbols).
 
 On a desktop a native crash is written by a monitor, the app's own program started a second time, which is why `install` comes first. iOS tells of a crash through MetricKit at a later launch. Android 11 and later records native crashes and ANRs, which are read at the next launch. The web keeps no reports. In `.vs`, the `viso::crash` library (`dsl` feature) has `reports`, `send`, `discard`, `breadcrumb` and `set_tag`.
+
+## viso-calendar
+
+The user's calendars and reminders: read events and reminders, and add, change and remove them once the user allows it. Apple platforms use EventKit, Android the calendar provider (`CalendarContract`).
+
+```rust
+use std::time::{Duration, SystemTime};
+use viso_calendar::{Alarm, Event, Kind, Span, Store, When};
+
+let store = Store::new();
+if store.request_permission(Kind::Events).await?.is_granted() {
+    let now = SystemTime::now();
+    let week = store.events(now, now + Duration::from_secs(7 * 86_400), &[] as &[&str]).await?;
+    let start = now + Duration::from_secs(3600);
+    let mut event = Event::new("Dentist", When::at(start, start + Duration::from_secs(1800)));
+    event.alarms.push(Alarm::minutes_before(30));
+    store.save_event(&event, Span::This).await?;
+}
+```
+
+| Call | Answers |
+|---|---|
+| `permission(kind)`, `request_permission(kind)` | where the user's leave for `Kind::Events` or `Kind::Reminders` stands; the request asks while it is undecided |
+| `calendars(kind)` | each `Calendar`: title, color, account, whether it is writable and the default |
+| `events(from, to, calendars)` | the events between two instants, each occurrence of a repeating one on its own |
+| `save_event(event, span)`, `remove_event(event, span)` | add an event (an empty `id`) or change or remove one; for an occurrence of a repeating event, `Span::This` takes it alone and `Span::Future` takes it and the later ones |
+| `reminders(filter, calendars)`, `save_reminder(r)`, `remove_reminder(r)` | Apple's reminders: incomplete, completed or all; a due day or instant, a priority, a completion time |
+
+An event's `When` is a span between two instants in a time zone, or whole `Day`s. `Recurrence` covers daily, weekly, monthly and yearly repeats, with an interval, weekdays and an end. A rule it cannot express is kept when the event is changed and its recurrence is left alone. On Android, in a local calendar or before a new event syncs, an occurrence changed alone becomes an event of its own, because the provider keeps exceptions only to series its server knows. Android has no reminders store. Windows, Linux and the web keep no calendars, so every call fails with `Unsupported`. Name `calendars` and `reminders` under `[package.permissions]`.
+
+In `.vs`, the `viso::calendar` library (`dsl` feature) has `request_permission`, `calendars`, `events`, `save_event`, `remove_event`, `reminders`, `save_reminder` and `remove_reminder`. Times are milliseconds since the epoch, and `now()` reads the wall clock. `.vs` cannot build native records, so `new_event`, `edit_event`, `set_alarms`, `set_repeat`, `new_reminder`, `edit_reminder` and `set_completed` build them. `Store::mock` keeps the calendars in memory for tests.
 
 ## viso-iap
 

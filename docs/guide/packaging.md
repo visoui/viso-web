@@ -133,6 +133,8 @@ network = "Syncs notes with your account"
 |---|---|
 | `camera`, `microphone`, `location`, `photos`, `contacts`, `bluetooth`, `notifications` | Info.plist usage strings and entitlements on Apple platforms, `<uses-permission>` on Android, capabilities in a Windows MSIX |
 | `biometrics` | Face ID's reason on iOS, `USE_BIOMETRIC` on Android; Touch ID and Windows Hello ask without one |
+| `calendars` | the calendars' reasons and entitlement on Apple platforms, `READ_CALENDAR` and `WRITE_CALENDAR` on Android, `appointments` in an MSIX |
+| `reminders` | the reminders' reasons on Apple platforms; Android and Windows keep no reminders |
 | `network` | `INTERNET` on Android, a capability in an MSIX; a release build reaches the network only when it declares it |
 
 ### Links that open the app

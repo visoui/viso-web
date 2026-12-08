@@ -98,6 +98,8 @@ source = "assets/icon_ios.png"       # 不透明：iOS 不显示透明
 |---|---|
 | `camera`、`microphone`、`location`、`photos`、`contacts`、`bluetooth`、`notifications` | Apple 平台上的 Info.plist 用途说明和 entitlement，Android 上的 `<uses-permission>`，MSIX capability |
 | `biometrics` | iOS 上的 `NSFaceIDUsageDescription`，Android 上的 `USE_BIOMETRIC` |
+| `calendars` | Apple 平台上的 `NSCalendarsFullAccessUsageDescription`、旧版的 `NSCalendarsUsageDescription` 和日历 entitlement，Android 上的 `READ_CALENDAR` 和 `WRITE_CALENDAR`，MSIX 里的 `appointments` |
+| `reminders` | Apple 平台上的 `NSRemindersFullAccessUsageDescription` 和 `NSRemindersUsageDescription`；其他平台不需要 |
 | `network` | Android 上的 `INTERNET` 和 `ACCESS_NETWORK_STATE`，MSIX 里的 `internetClient`；release 构建只有声明了它才能联网 |
 
 ```toml
