@@ -49,6 +49,7 @@ impl Application for App {
 | `build(&mut self, cx: &mut BuildCx)` | to build the window's content |
 | `window_config(&self) -> WindowConfig` | for the launch window's title, size and so on |
 | `on_open_url(&mut self, cx: &mut EventCx, url: &str)` | for each link that opens the app (see [Navigation](/guide/navigation)) |
+| `on_open_files(&mut self, cx: &mut EventCx, paths: &[PathBuf])` | for files of the app's [document types](/guide/packaging#files-that-open-the-app) it is asked to open |
 | `on_lifecycle(&mut self, cx: &mut EventCx, event: Lifecycle)` | on `Suspended`, `Resumed` and `LowMemory` |
 | `menu(&self)`, `on_menu_command(&mut self, cx: &mut EventCx, command)` | for the app's menu bar (see [Menus, Tray & Icons](/guide/desktop)) |
 | `on_tray(&mut self, cx: &mut EventCx, event: TrayEvent)` | for clicks on the tray icon |

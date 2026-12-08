@@ -1,6 +1,6 @@
 # Building and packaging
 
-`viso build` makes something that runs; `viso package` makes something that ships — optimized, with its name, version and icon, signed. This page covers both: build profiles, the metadata a package needs, permissions and deep links, signing on each platform, and the manifest every build leaves behind.
+`viso build` makes something that runs; `viso package` makes something that ships — optimized, with its name, version and icon, signed. This page covers both: build profiles, the metadata a package needs, permissions and deep links, document types, signing on each platform, and the manifest every build leaves behind.
 
 ## `viso build`
 
@@ -143,6 +143,34 @@ fn on_open_url(&mut self, cx: &mut viso::ui::EventCx<'_>, url: &str) {
 ```
 
 See [Navigation](/guide/navigation) for routing a link to a page.
+
+### Files that open the app
+
+```toml [Viso.toml]
+[[package.documents]]
+name = "Notes Document"     # what the system calls such files
+extensions = ["note"]
+owned = true                # a kind of the app's own, declared by it
+
+[[package.documents]]
+name = "Markdown"
+extensions = ["md", "markdown"]
+role = "viewer"             # "editor" (the default) opens and saves them
+```
+
+A file of one of these kinds then opens the app from Finder or Explorer, an "Open With" menu, or a drop on its Dock icon. Each type becomes `CFBundleDocumentTypes` on Apple platforms (with an exported type declaration for an `owned` one, `<bundle id>.<extension>`), an `ACTION_VIEW` intent filter on Android, a file type association in an MSIX, and `MimeType=` in the Linux `.desktop` entry, beside a shared-mime-info file (`<name>.xml`, for `~/.local/share/mime/packages/`) naming the extensions the system does not know. `mime` gives the MIME types; common extensions (`txt`, `md`, `json`, `pdf`, `png`, …) have theirs already.
+
+The app receives the files in `Application::on_open_files`, in order with its links:
+
+```rust
+fn on_open_files(&mut self, cx: &mut viso::ui::EventCx<'_>, paths: &[std::path::PathBuf]) {
+    for path in paths {
+        // read it, open a window for it
+    }
+}
+```
+
+Each path is absolute and readable. On iOS and Android it is a copy the system made in the app's own storage, so saving it writes the copy. On Windows and Linux a second start of the app hands its files to the instance already running; a Windows build not installed from an MSIX adds itself to "Open with" for its extensions when it starts.
 
 ### What linked packages declare
 

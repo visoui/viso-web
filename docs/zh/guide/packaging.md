@@ -1,6 +1,6 @@
 # 构建与打包
 
-`viso build` 产出能运行的东西；`viso package` 产出能发布的东西——经过优化，带上名字、版本和图标，并且签好名。本页两者都讲：构建 profile、包需要的元数据、权限和深链接、各平台的签名，以及每次构建留下的清单。
+`viso build` 产出能运行的东西；`viso package` 产出能发布的东西——经过优化，带上名字、版本和图标，并且签好名。本页两者都讲：构建 profile、包需要的元数据、权限、深链接和文档类型、各平台的签名，以及每次构建留下的清单。
 
 ## `viso build`
 
@@ -143,6 +143,34 @@ fn on_open_url(&mut self, cx: &mut viso::ui::EventCx<'_>, url: &str) {
 ```
 
 把链接路由到某个页面，见[导航](/zh/guide/navigation)。
+
+### 打开应用的文件 {#files-that-open-the-app}
+
+```toml [Viso.toml]
+[[package.documents]]
+name = "Notes Document"     # 系统对这类文件的称呼
+extensions = ["note"]
+owned = true                # 应用自己的文件类型，由它向系统声明
+
+[[package.documents]]
+name = "Markdown"
+extensions = ["md", "markdown"]
+role = "viewer"             # "editor"（默认）表示能打开也能保存
+```
+
+这样在 Finder 或资源管理器里双击、从「打开方式」选择、或者把文件拖到 Dock 图标上，都会用这个应用打开。每个类型都会变成平台能读懂的形式：Apple 平台上的 `CFBundleDocumentTypes`（`owned` 的类型另有一个导出类型声明，标识符是 `<bundle id>.<扩展名>`），Android 上的 `ACTION_VIEW` intent filter，MSIX 里的文件类型关联，Linux `.desktop` 条目里的 `MimeType=`，旁边再附一个 shared-mime-info 文件（`<name>.xml`，放到 `~/.local/share/mime/packages/`），声明系统不认识的扩展名。`mime` 写 MIME 类型；常见的扩展名（`txt`、`md`、`json`、`pdf`、`png`……）已经自带。
+
+应用在 `Application::on_open_files` 里收到这些文件，和链接按到达顺序排在一起：
+
+```rust
+fn on_open_files(&mut self, cx: &mut viso::ui::EventCx<'_>, paths: &[std::path::PathBuf]) {
+    for path in paths {
+        // read it, open a window for it
+    }
+}
+```
+
+每个路径都是绝对路径，可以直接读。iOS 和 Android 上它是系统复制到应用自己存储里的副本，保存时写的是这份副本。Windows 和 Linux 上，应用第二次启动时会把文件转给已经在运行的实例；没有从 MSIX 安装的 Windows 构建，启动时会把自己加到这些扩展名的「打开方式」列表里。
 
 ### 链接的 package 能声明什么 {#what-linked-packages-declare}
 

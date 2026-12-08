@@ -121,6 +121,25 @@ schemes = ["notes"]
 hosts = ["notes.example.com"]
 ```
 
+### `[[package.documents]]`
+
+打开应用的一种文件，每种一个表；见[打包](/zh/guide/packaging#files-that-open-the-app)。
+
+| Key | 类型 | 默认值 | 含义 |
+|---|---|---|---|
+| `name` | string | 必填 | 系统对这类文件的称呼，1 到 60 个字符 |
+| `extensions` | array of strings | 必填 | 小写，不带点：字母、数字、`-`、`_`、`+`；每个扩展名只能属于一个类型 |
+| `mime` | array of strings | `[]` | 小写 MIME 类型，如 `text/markdown`；常见扩展名的已经内置 |
+| `role` | string | `"editor"` | `editor` 能打开也能保存；`viewer` 只显示 |
+| `owned` | bool | `false` | 这是应用自己的文件类型，由它向系统声明 |
+
+```toml
+[[package.documents]]
+name = "Notes Document"
+extensions = ["note"]
+owned = true
+```
+
 ### `[package.macos]`
 
 | Key | 类型 | 默认值 | 含义 |
@@ -425,6 +444,11 @@ network = "Syncs notes with your account"
 
 [package.links]
 schemes = ["notes"]
+
+[[package.documents]]
+name = "Notes Document"
+extensions = ["note"]
+owned = true
 
 [package.android]
 keystore = "signing/release.jks"

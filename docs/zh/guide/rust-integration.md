@@ -49,6 +49,7 @@ impl Application for App {
 | `build(&mut self, cx: &mut BuildCx)` | 构建窗口内容 |
 | `window_config(&self) -> WindowConfig` | 启动窗口的标题、尺寸等 |
 | `on_open_url(&mut self, cx: &mut EventCx, url: &str)` | 每个打开应用的链接（见 [导航](/zh/guide/navigation)） |
+| `on_open_files(&mut self, cx: &mut EventCx, paths: &[PathBuf])` | 每次被要求打开应用[文档类型](/zh/guide/packaging#files-that-open-the-app)的文件 |
 | `on_lifecycle(&mut self, cx: &mut EventCx, event: Lifecycle)` | `Suspended`、`Resumed` 与 `LowMemory` |
 | `menu(&self)`、`on_menu_command(&mut self, cx: &mut EventCx, command)` | 应用菜单栏（见 [菜单、托盘与图标](/zh/guide/desktop)） |
 | `on_tray(&mut self, cx: &mut EventCx, event: TrayEvent)` | 托盘图标被点击 |

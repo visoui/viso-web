@@ -121,6 +121,25 @@ schemes = ["notes"]
 hosts = ["notes.example.com"]
 ```
 
+### `[[package.documents]]`
+
+A kind of file that opens the app, one table each; see [Packaging](/guide/packaging#files-that-open-the-app).
+
+| Key | Type | Default | Meaning |
+|---|---|---|---|
+| `name` | string | required | what the system calls such files, 1 to 60 characters |
+| `extensions` | array of strings | required | lowercase, without the dot: letters, digits, `-`, `_`, `+`; each in one type only |
+| `mime` | array of strings | `[]` | lowercase MIME types such as `text/markdown`; a common extension's is known already |
+| `role` | string | `"editor"` | `editor` opens and saves them; `viewer` only shows them |
+| `owned` | bool | `false` | the kind is the app's own, which it declares to the system |
+
+```toml
+[[package.documents]]
+name = "Notes Document"
+extensions = ["note"]
+owned = true
+```
+
 ### `[package.macos]`
 
 | Key | Type | Default | Meaning |
@@ -425,6 +444,11 @@ network = "Syncs notes with your account"
 
 [package.links]
 schemes = ["notes"]
+
+[[package.documents]]
+name = "Notes Document"
+extensions = ["note"]
+owned = true
 
 [package.android]
 keystore = "signing/release.jks"
