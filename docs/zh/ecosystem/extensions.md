@@ -34,7 +34,7 @@
 | `viso-battery` | 电量、充电状态、省电模式及变化监听 | mac · iOS · And · Win · Lin |
 | `viso-brightness` | 屏幕亮度：系统亮度、应用自己的亮度、保持屏幕常亮 | mac · iOS · And · Win · Lin · Web |
 | `viso-device` | 设备与系统信息，每个平台一个结构体 | mac · iOS · And · Win · Lin |
-| `viso-video` | 逐帧精确的视频解码，以及硬件编码，输出 H.264/HEVC 的 MP4 文件或 H.264/HEVC/AV1 的数据包流 | mac · iOS · And · Win · Lin |
+| `viso-video` | 逐帧精确的视频解码，以及硬件编码，输出 H.264/HEVC 的 MP4 文件或 H.264/HEVC/AV1 的数据包流；VP8 流用软件解码 | mac · iOS · And · Win · Lin |
 | `viso-screen-capture` | 把一个显示器或窗口作为 BGRA 帧流捕获 | mac · Win · Lin (X11) · Web |
 | `viso-midi` | MIDI 端口：列出、打开、接收与发送 | mac · iOS · Win · Lin |
 | `viso-xr-remote` | XR 头显远程渲染：桌面端绘制画面并串流，头显回传追踪数据 | 桌面端主机 · Lin / And 头显 |
@@ -237,7 +237,7 @@ Video { url: "live:far"; playing: true }      // 对方的画面
 
 `show_as` 把对方的轨道显示在所有 `url` 为 `live:<名字>` 的 `Video` 里，只要你还持有它返回的 `Showing`。通话前就打开的视图会等这条轨道；下一次通话用同一个名字显示的轨道会接替它。画面与通话的声音同步显示。想自己绘制时，用 `RemoteVideo::frame` 逐帧取画面。
 
-视频走双方共有的最好的编码：先 AV1，再 H.265，最后 H.264。每一方按从好到差的顺序提供自己能解码的编码，发送方从对方的列表里取第一个自己能编码的。AV1 和 H.265 只在平台有对应的硬件编码器时才算数；H.264 到处都能用（Constrained Baseline、Main 或 High，取对方偏好的那个）。所以两个方向用的编码可能不同。`Config::video_codecs` 可以缩小或重排这个列表，`peer.add_video_in(input, codecs)` 把单条轨道限定在其中几种。编解码由平台完成，有硬件就走硬件。带宽估计在语音拿走自己那份之后，分给各条视频轨道。相机轨道在链路变窄时降低分辨率，从 720p 一直降到 180p，帧率保持每秒 30 帧；链路宽裕几秒后再升回来。屏幕轨道保持尺寸以便文字清晰，改为降低帧率，最低每秒 2 帧。丢失的画面由接收方请求的关键帧修复。`set_muted(true)` 停止发送，但不移除轨道。在 `[package.permissions]` 下声明 `camera`。
+视频走双方共有的最好的编码：先 AV1，再 H.265，再 H.264，最后 VP8。每一方按从好到差的顺序提供自己能解码的编码，发送方从对方的列表里取第一个自己能编码的。AV1 和 H.265 只在平台有对应的硬件编码器时才算数；H.264 到处都能用（Constrained Baseline、Main 或 High，取对方偏好的那个）。所以两个方向用的编码可能不同。VP8 只收不发：在所有平台上用软件解码，供发 VP8 的浏览器使用，原生端从不发送。`Config::video_codecs` 可以缩小或重排这个列表，`peer.add_video_in(input, codecs)` 把单条轨道限定在其中几种。编解码由平台完成，有硬件就走硬件。带宽估计在语音拿走自己那份之后，分给各条视频轨道。相机轨道在链路变窄时降低分辨率，从 720p 一直降到 180p，帧率保持每秒 30 帧；链路宽裕几秒后再升回来。屏幕轨道保持尺寸以便文字清晰，改为降低帧率，最低每秒 2 帧。丢失的画面由接收方请求的关键帧修复。`set_muted(true)` 停止发送，但不移除轨道。在 `[package.permissions]` 下声明 `camera`。
 
 对方停止发送某条轨道，或在原处换成另一条时，你持有的 `RemoteAudio` 或 `RemoteVideo` 的 `is_ended()` 变为 true，新轨道作为新的 `Event::Audio` 或 `Event::Video` 到来。
 
@@ -263,7 +263,7 @@ let peer = Peer::new(
 
 这个 crate 在自己的网络线程上运行自带的 WebRTC 协议栈，所以它的 future 不需要异步运行时。加密在 Apple 平台和 Windows 上用系统自带的，其他平台用纯 Rust 实现，所以任何目标都不需要 C 工具链。
 
-在浏览器里，同一套 API 跑在浏览器自己的 `RTCPeerConnection` 上。浏览器异步生成 SDP，所以 `create_offer`、`accept_offer` 和 `accept_answer` 在所有平台上都是 async。麦克风通过 `getUserMedia` 打开并开启回声消除，你推送的画面会绘制到一个 canvas 上再发出去。对方的声音由每条轨道各自的 `<audio>` 元素播放，所以 Web 上 `read` 只会读到静音；`show_as` 和 `frame` 的用法与原生一致。浏览器按同样的顺序（AV1、H.265、H.264）提供它具备的编码，并发送对方列表里第一个它能发的。
+在浏览器里，同一套 API 跑在浏览器自己的 `RTCPeerConnection` 上。浏览器异步生成 SDP，所以 `create_offer`、`accept_offer` 和 `accept_answer` 在所有平台上都是 async。麦克风通过 `getUserMedia` 打开并开启回声消除，你推送的画面会绘制到一个 canvas 上再发出去。对方的声音由每条轨道各自的 `<audio>` 元素播放，所以 Web 上 `read` 只会读到静音；`show_as` 和 `frame` 的用法与原生一致。浏览器按同样的顺序（AV1、H.265、H.264、VP8）提供它具备的编码，并发送对方列表里第一个它能发的。
 
 ## viso-livekit
 
@@ -307,7 +307,7 @@ token 是你的服务器签发的 JWT：写明房间和参与者、参与者能�
 
 连接断开时，无论是信令还是媒体，房间都会自己恢复：先发出 `ConnectionState::Reconnecting`，重新打开信令、重启 ICE，保留原有的轨道和订阅，再发出 `ConnectionState::Connected`。会话无法恢复时，房间发出带原因的 `RoomEvent::Disconnected`，由你重新加入。
 
-使用 LiveKit 网页客户端（`livekit-client`）的浏览器可以同房。让它们用本客户端能解码的编码发布视频：H.264 到处都能用（`publishDefaults: { videoCodec: "h264" }`），AV1 和 H.265 在设备能解码时可用。也可以发布 AV1，并把 H.264 设为备用（`backupCodec: { codec: "h264" }`，`livekit-client` 只有在 `dynacast: true` 时才会用它）。声音和数据无需改动。
+使用 LiveKit 网页客户端（`livekit-client`）的浏览器不用改设置就能同房：它们默认发布的 VP8 在所有平台上用软件解码。H.264 也到处都能用（`publishDefaults: { videoCodec: "h264" }`），AV1 和 H.265 在设备能解码时可用。也可以发布 AV1，并把 H.264 设为备用（`backupCodec: { codec: "h264" }`，`livekit-client` 只有在 `dynacast: true` 时才会用它）。声音和数据无需改动。
 
 本客户端也能在浏览器里运行：那里的 peer connection 就是浏览器自己的（经 `viso-rtc` 的 Web 后端），房间在页面的事件循环上驱动，所以同一份代码在 Web 构建里也能入房。
 
