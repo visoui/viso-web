@@ -25,6 +25,7 @@ Platforms: **mac** macOS · **iOS** · **And** Android · **Win** Windows · **L
 | `viso-crash` | Crash reports: panics, native crashes, uncaught Objective-C and Java exceptions and hangs, with the last lines the app kept; sent at a later launch or handed to the app | mac · iOS · And · Win · Lin |
 | `viso-iap` | In-app purchases: products, purchases, transactions, restores and subscription status, with the proof the app's server checks; StoreKit 2 and Play Billing | mac · iOS · And |
 | `viso-calendar` | The user's calendars and reminders: read, add, change and remove events, repeating ones too, and reminders; EventKit and CalendarContract | mac · iOS · And |
+| `viso-sqlite` | A local SQLite database: migrations by `user_version`, typed rows and transactions, each call on the database's own thread; rusqlite | mac · iOS · And · Win · Lin |
 
 ### Media and devices
 
@@ -883,6 +884,44 @@ if store.request_permission(Kind::Events).await?.is_granted() {
 An event's `When` is a span between two instants in a time zone, or whole `Day`s. `Recurrence` covers daily, weekly, monthly and yearly repeats, with an interval, weekdays and an end. A rule it cannot express is kept when the event is changed and its recurrence is left alone. On Android, in a local calendar or before a new event syncs, an occurrence changed alone becomes an event of its own, because the provider keeps exceptions only to series its server knows. Android has no reminders store. Windows, Linux and the web keep no calendars, so every call fails with `Unsupported`. Name `calendars` and `reminders` under `[package.permissions]`.
 
 In `.vs`, the `viso::calendar` library (`dsl` feature) has `request_permission`, `calendars`, `events`, `save_event`, `remove_event`, `reminders`, `save_reminder` and `remove_reminder`. Times are milliseconds since the epoch, and `now()` reads the wall clock. `.vs` cannot build native records, so `new_event`, `edit_event`, `set_alarms`, `set_repeat`, `new_reminder`, `edit_reminder` and `set_completed` build them. `Store::mock` keeps the calendars in memory for tests.
+
+## viso-sqlite
+
+A local SQLite database, as a file under the app's data folder. Each call runs on the database's own thread and answers later, so the UI never waits for the disk. SQLite comes from rusqlite, compiled into the app from its C sources, so every platform has the same version.
+
+```rust
+use viso_sqlite::{Database, FromRow, Result, Row, params};
+
+struct Note {
+    id: i64,
+    title: String,
+}
+
+impl FromRow for Note {
+    fn from_row(row: &Row<'_>) -> Result<Self> {
+        Ok(Note { id: row.get("id")?, title: row.get("title")? })
+    }
+}
+
+let db = Database::open("notes.db", &[
+    "CREATE TABLE note (id INTEGER PRIMARY KEY, title TEXT NOT NULL)",
+    "ALTER TABLE note ADD COLUMN done INTEGER NOT NULL DEFAULT 0",
+])
+.await?;
+db.insert("INSERT INTO note (title) VALUES (?)", params!["Groceries"]).await?;
+let notes: Vec<Note> = db.query("SELECT id, title FROM note ORDER BY id", params![]).await?;
+```
+
+| Call | Answers |
+|---|---|
+| `Database::open(path, migrations)`, `Database::in_memory(migrations)` | the database, brought to the last migration: a file under the app's `databases/` folder, or one in memory for tests |
+| `execute(sql, params)`, `insert(sql, params)`, `execute_batch(sql)` | the rows changed; the new row's id; nothing |
+| `query::<T>(sql, params)`, `query_one::<T>(sql, params)` | the rows as `T`s; the first, if any |
+| `transaction(body)` | what the body answers. Its `Ok` commits, and its `Err` or a panic rolls back |
+
+`user_version` counts the migrations a database has had. `open` runs each one it lacks in a transaction of its own, so a migration never runs twice, and one that fails leaves the database as it was. A row reads as a type of the app's own that implements `FromRow`, a tuple such as `(String, Option<i64>)`, or one column's type such as `i64`. The process keeps one connection to each file, in WAL mode with foreign keys on, and caches its prepared statements. `Database::call` hands over rusqlite's own connection for anything else. On the web every call fails with `Unsupported`.
+
+In `.vs`, the `viso::sqlite` library (`dsl` feature) has the tasks `open`, `execute`, `insert`, `execute_many`, `query` and `query_one`, which name a database by its path. Parameters are `Value`s such as `Value::text(title)` and `Value::int(3)`. A `Row`'s columns are read by index with `text`, `int`, `real` and `is_null`.
 
 ## viso-iap
 

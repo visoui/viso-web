@@ -25,6 +25,7 @@
 | `viso-crash` | 崩溃报告：panic、原生崩溃、未捕获的 Objective-C 与 Java 异常、卡死，附带应用最近记下的几行；下次启动时发送，或交给应用处理 | mac · iOS · And · Win · Lin |
 | `viso-iap` | 应用内购买：商品、购买、交易、恢复购买和订阅状态，附带交给服务端校验的凭证；StoreKit 2 与 Play Billing | mac · iOS · And |
 | `viso-calendar` | 用户的日历和提醒事项：读取、新增、修改和删除事件（包括重复事件）和提醒事项；EventKit 与 CalendarContract | mac · iOS · And |
+| `viso-sqlite` | 本地 SQLite 数据库：按 `user_version` 迁移、类型化的行和事务，每次调用都在数据库自己的线程上执行；rusqlite | mac · iOS · And · Win · Lin |
 
 ### 媒体与设备 {#media-and-devices}
 
@@ -883,6 +884,44 @@ if store.request_permission(Kind::Events).await?.is_granted() {
 事件的 `When` 可以是某个时区里两个时刻之间的一段时间，也可以是整天（`Day`）。`Recurrence` 支持按天、周、月、年重复，可以设间隔、星期几和结束条件。`Recurrence` 表达不了的规则，只要修改事件时没有改动重复设置，就会原样保留。在 Android 上，本地日历里的事件，或者还没同步过的新事件，单独修改某一次发生时，这一次会脱离原系列，成为一个独立事件，因为日历 provider 只认服务器上已有的系列的例外。Android 没有提醒事项。Windows、Linux 和 Web 没有日历，所有调用都返回 `Unsupported`。在 `[package.permissions]` 里声明 `calendars` 和 `reminders`。
 
 在 `.vs` 里，`viso::calendar` 库（`dsl` feature）提供 `request_permission`、`calendars`、`events`、`save_event`、`remove_event`、`reminders`、`save_reminder` 和 `remove_reminder`。时间都是自 epoch 起的毫秒数，`now()` 读取当前的墙上时间。`.vs` 不能自己构造原生记录，所以用 `new_event`、`edit_event`、`set_alarms`、`set_repeat`、`new_reminder`、`edit_reminder` 和 `set_completed` 来构造。测试里用 `Store::mock`，把日历存在内存里。
+
+## viso-sqlite
+
+本地 SQLite 数据库，存成应用数据目录下的一个文件。每次调用都在数据库自己的线程上执行，稍后返回结果，界面不会等磁盘。SQLite 用的是 rusqlite，从 C 源码编进应用，所以各个平台上的版本都一样。
+
+```rust
+use viso_sqlite::{Database, FromRow, Result, Row, params};
+
+struct Note {
+    id: i64,
+    title: String,
+}
+
+impl FromRow for Note {
+    fn from_row(row: &Row<'_>) -> Result<Self> {
+        Ok(Note { id: row.get("id")?, title: row.get("title")? })
+    }
+}
+
+let db = Database::open("notes.db", &[
+    "CREATE TABLE note (id INTEGER PRIMARY KEY, title TEXT NOT NULL)",
+    "ALTER TABLE note ADD COLUMN done INTEGER NOT NULL DEFAULT 0",
+])
+.await?;
+db.insert("INSERT INTO note (title) VALUES (?)", params!["Groceries"]).await?;
+let notes: Vec<Note> = db.query("SELECT id, title FROM note ORDER BY id", params![]).await?;
+```
+
+| 调用 | 返回 |
+|---|---|
+| `Database::open(path, migrations)`、`Database::in_memory(migrations)` | 迁移到最后一版的数据库：应用 `databases/` 目录下的文件，或者测试用的内存数据库 |
+| `execute(sql, params)`、`insert(sql, params)`、`execute_batch(sql)` | 改动的行数；新行的 id；无 |
+| `query::<T>(sql, params)`、`query_one::<T>(sql, params)` | 读成 `T` 的所有行；第一行（可能没有） |
+| `transaction(body)` | body 的返回值。返回 `Ok` 就提交，返回 `Err` 或 panic 就回滚 |
+
+`user_version` 记录数据库做过几次迁移。`open` 会把缺的迁移逐个执行，每个都在单独的事务里，所以同一次迁移不会执行两遍，失败的迁移也会让数据库保持原样。行可以读成实现了 `FromRow` 的自定义类型，也可以读成 `(String, Option<i64>)` 这样的元组，或者 `i64` 这样的单列类型。每个文件在进程里只有一个连接，用 WAL 模式、打开外键约束，并缓存预编译语句。其他用法可以通过 `Database::call` 直接拿 rusqlite 的连接。Web 上所有调用都返回 `Unsupported`。
+
+`.vs` 里，`viso::sqlite` 库（`dsl` feature）提供 `open`、`execute`、`insert`、`execute_many`、`query` 和 `query_one` 这几个 task，用路径指定数据库。参数是 `Value`，比如 `Value::text(title)`、`Value::int(3)`。`Row` 的列用 `text`、`int`、`real`、`is_null` 按下标读取。
 
 ## viso-iap
 
