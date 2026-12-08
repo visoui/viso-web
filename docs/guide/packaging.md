@@ -199,6 +199,7 @@ A package your app links — a plugin from the [extensions](/ecosystem/extension
 some-plugin/
 ├── android/java/…            Java compiled into the APK
 ├── android/manifest.xml      joins the Android manifest
+├── android/res/…             Android resources linked into the APK
 ├── android/maven.txt         Android libraries from Maven the APK takes in
 ├── ios/Info.plist            merges into the iOS Info.plist
 ├── ios/entitlements.plist    entitlements the iOS app is signed with
@@ -231,6 +232,17 @@ A package can carry an extension only for apps that turn on one of its features.
 [package.metadata.viso.extensions]
 VisoNotificationService = { feature = "images" }
 ```
+
+#### Android resources
+
+A package's `android/res/` holds Android resources laid out the usual way: `values/`, `layout/`, `xml/`, `drawable/` and so on. Viso compiles them with `aapt2` and links them into the APK with the app's own. All packages share one resource namespace, so a resource that a later package defines again replaces the earlier one, and the app's own replace everyone's. Prefix your names (`viso_widget_title`). Manifest fragments refer to them as usual (`@xml/viso_widget_info`). For your Java to read them, name the Java package of their `R` class in `Cargo.toml`:
+
+```toml
+[package.metadata.viso.android]
+namespace = "dev.viso.widget"
+```
+
+Your Java then reads `dev.viso.widget.R.layout.viso_widget`. That `R` holds every resource the app has.
 
 #### Android libraries
 

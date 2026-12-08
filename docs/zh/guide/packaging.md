@@ -199,6 +199,7 @@ fn on_open_files(&mut self, cx: &mut viso::ui::EventCx<'_>, paths: &[std::path::
 some-plugin/
 ├── android/java/…            Java compiled into the APK
 ├── android/manifest.xml      joins the Android manifest
+├── android/res/…             Android resources linked into the APK
 ├── android/maven.txt         Android libraries from Maven the APK takes in
 ├── ios/Info.plist            merges into the iOS Info.plist
 ├── ios/entitlements.plist    entitlements the iOS app is signed with
@@ -231,6 +232,17 @@ package 也可以让某个扩展只在应用打开它的某个 feature 时才带
 [package.metadata.viso.extensions]
 VisoNotificationService = { feature = "images" }
 ```
+
+#### Android 资源 {#android-resources}
+
+package 的 `android/res/` 按 Android 的惯例存放资源：`values/`、`layout/`、`xml/`、`drawable/` 等。Viso 用 `aapt2` 编译这些资源，和应用自己的资源一起链接进 APK。所有 package 共用一个资源命名空间：后面的 package 重新定义同名资源会覆盖前面的，应用自己的又覆盖所有 package 的。资源名请加前缀（如 `viso_widget_title`）。manifest 片段照常引用它们（`@xml/viso_widget_info`）。要在 Java 里读取，就在 `Cargo.toml` 里写明它们的 `R` 类所在的 Java 包：
+
+```toml
+[package.metadata.viso.android]
+namespace = "dev.viso.widget"
+```
+
+这样 Java 里就能用 `dev.viso.widget.R.layout.viso_widget`。这个 `R` 包含应用的全部资源。
 
 #### Android 库 {#android-libraries}
 
