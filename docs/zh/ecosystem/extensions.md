@@ -22,6 +22,7 @@
 | `viso-background` | 应用挂起或关闭时由系统运行的后台任务 | iOS · And · mac（运行期间）· Web |
 | `viso-push` | 推送通知：经 APNs、FCM、Web Push 获取设备 token、接收消息 | mac · iOS · And · Web |
 | `viso-updater` | 桌面应用从签名的更新源自行更新：检查、下载、校验、替换已安装的应用、重启 | mac · Win · Lin |
+| `viso-crash` | 崩溃报告：panic、原生崩溃、未捕获的 Objective-C 与 Java 异常、卡死，附带应用最近记下的几行；下次启动时发送，或交给应用处理 | mac · iOS · And · Win · Lin |
 
 ### 媒体与设备 {#media-and-devices}
 
@@ -726,6 +727,30 @@ match responses.next().await {
 ```
 
 `foreground_action` 会把应用切到前台，普通的 `action` 不会。macOS、iOS 和 Linux 会显示按钮；Windows 和 Web 只回报点开和划掉；Android 目前显示不带按钮的通知。紧急通知在苹果系统上是 time-sensitive（只有带 `com.apple.developer.usernotifications.time-sensitive` entitlement 的应用才能穿透专注模式），在 Linux 上是 critical，在 Web 上会一直留着。
+
+## viso-crash
+
+崩溃报告。在 `main` 里最先调用 `install`，之后的每次崩溃都会在应用的数据目录里留下一份报告，之后某次启动时发到你的服务器，或交给应用自己处理。
+
+```rust
+fn main() {
+    viso_crash::install(
+        viso_crash::Config::new().send_to("https://crash.example.com/notes"),
+    );
+    viso::run::<App>();
+}
+```
+
+| 崩溃 | 报告里有什么 |
+|---|---|
+| Rust panic | 消息、位置、线程和回溯；能捕获原生崩溃的平台上还有一份 minidump |
+| 原生崩溃 | 桌面上是所有线程的 minidump；iOS 和 Android 上是系统的记录：MetricKit 的诊断或 tombstone，以及崩溃线程的调用帧 |
+| 未捕获的异常 | macOS、iOS 上的 Objective-C 异常，Android 上的 Java 异常：名称、原因和调用栈 |
+| 卡死 | Android 的 ANR 及其 traces，或 MetricKit 记录的卡死 |
+
+每份报告还带有应用版本、用 `breadcrumb` 记下（或开启 `log` feature 后经 `log` 输出）的最近 50 行，以及用 `set_tag` 设置的标签。报告以 multipart 表单发送，minidump 放在 `upload_file_minidump` 字段，Breakpad、Crashpad 和 Sentry 的服务端都读这个字段。`Crashes::send_all(url)` 由应用决定何时发送（比如用户同意之后），`Crashes::reports()` 列出所有报告。调用帧要用 `viso package` 在每个安装包旁边保留的符号文件来还原，见[调试符号](/zh/guide/packaging#debug-symbols)。
+
+桌面上原生崩溃由一个监视进程写出，也就是应用自己的程序再启动一次，所以 `install` 必须最先调用。iOS 通过 MetricKit 在之后某次启动时告知崩溃。Android 11 及以上会记录原生崩溃和 ANR，在下次启动时读取。Web 上不保存报告。在 `.vs` 里，`viso::crash` 库（`dsl` feature）提供 `reports`、`send`、`discard`、`breadcrumb` 和 `set_tag`。
 
 ## 其他插件速览 {#other-plugins-at-a-glance}
 

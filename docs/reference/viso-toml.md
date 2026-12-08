@@ -36,7 +36,7 @@ the rest of Viso.toml                    manifest
 Viso's defaults                          default
 ```
 
-The environment variables are `VISO_PROFILE`, `VISO_OPT_LEVEL`, `VISO_SOURCE_MAPS` and `VISO_STRIP`; one that does not parse is an error (`C0010`). `viso config show` lists every key with its value and the layer it came from; see [`viso config`](/reference/cli#viso-config).
+The environment variables are `VISO_PROFILE`, `VISO_OPT_LEVEL`, `VISO_SOURCE_MAPS`, `VISO_STRIP` and `VISO_SYMBOLS`; one that does not parse is an error (`C0010`). `viso config show` lists every key with its value and the layer it came from; see [`viso config`](/reference/cli#viso-config).
 
 ::: info Not in Viso.toml
 The target is never configuration — it is always the command's argument. Your default simulator or emulator lives in `.viso/local.toml` on your machine, and secrets such as signing passwords come from the environment.
@@ -221,6 +221,7 @@ How a profile builds. `<name>` is `dev`, `release` or `shipping` — there are n
 | `opt_level` | integer or string | `0` | `3` | `"s"` | `0`, `1`, `2`, `3`, `"s"` (or `"size"`) |
 | `source_maps` | bool | `true` | `false` | `false` | keep debug info |
 | `strip` | bool | `false` | `false` | `true` | strip symbols |
+| `symbols` | bool | `false` | `true` | `true` | `viso package` keeps the program's debug symbols in `symbols/` beside the package; see [Debug symbols](/guide/packaging#debug-symbols) |
 
 ```toml
 [profile.release]

@@ -166,7 +166,7 @@ package.name                      my_app       Viso.toml:2:8
 package.version                   (unset)      default
 ```
 
-每个 key 独立解析，取第一个设置了它的层：命令行 flag、`VISO_*` 环境变量（`VISO_PROFILE`、`VISO_OPT_LEVEL`、`VISO_SOURCE_MAPS`、`VISO_STRIP`）、`Viso.toml` 的 `[profile.<name>]`、`Viso.toml` 的其余部分、Viso 的默认值。见 [Viso.toml 参考](/zh/reference/viso-toml)。
+每个 key 独立解析，取第一个设置了它的层：命令行 flag、`VISO_*` 环境变量（`VISO_PROFILE`、`VISO_OPT_LEVEL`、`VISO_SOURCE_MAPS`、`VISO_STRIP`、`VISO_SYMBOLS`）、`Viso.toml` 的 `[profile.<name>]`、`Viso.toml` 的其余部分、Viso 的默认值。见 [Viso.toml 参考](/zh/reference/viso-toml)。
 
 ## viso upgrade
 

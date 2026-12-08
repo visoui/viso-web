@@ -469,6 +469,7 @@ The CLI's own codes are named by what failed. Each maps to exactly one exit code
 | PACKAGE_UPDATE_KEY | 6 | The update signing key is not the project's. |
 | PACKAGE_UPDATE_UNSIGNED | 6 | The package carries no update entry: no update signing key is set. |
 | PACKAGE_UPDATE_FEED | 6 | The update feed cannot be made from the entries given. |
+| PACKAGE_SYMBOLS | 6 | The package keeps no debug symbols: no tool splits them off the program. |
 | EXPORT_HTML_DYNAMIC_REQUIRED | 1 | `--static` was asked for, but the view changes while it runs. |
 | EXPORT_HTML_GPU_ONLY_NODE | 1 | A node only the Viso renderer can draw has no HTML form. |
 | EXPORT_SOLID_GPU_ONLY_NODE | 1 | A node only the Viso renderer can draw has no SolidJS form. |

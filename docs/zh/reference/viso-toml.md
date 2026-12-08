@@ -36,7 +36,7 @@ the rest of Viso.toml                    manifest
 Viso's defaults                          default
 ```
 
-环境变量有 `VISO_PROFILE`、`VISO_OPT_LEVEL`、`VISO_SOURCE_MAPS` 和 `VISO_STRIP`；无法解析的值是错误（`C0010`）。`viso config show` 列出每个 key 的值和来源层；见 [`viso config`](/zh/reference/cli#viso-config)。
+环境变量有 `VISO_PROFILE`、`VISO_OPT_LEVEL`、`VISO_SOURCE_MAPS`、`VISO_STRIP` 和 `VISO_SYMBOLS`；无法解析的值是错误（`C0010`）。`viso config show` 列出每个 key 的值和来源层；见 [`viso config`](/zh/reference/cli#viso-config)。
 
 ::: info 说明
 不在 Viso.toml 里的东西：target 永远不是配置——它总是命令的参数。你默认的模拟器放在本机的 `.viso/local.toml` 里，签名密码等 secret 来自环境变量。
@@ -221,6 +221,7 @@ publisher = "CN=Example Ltd, O=Example Ltd, C=US"
 | `opt_level` | integer or string | `0` | `3` | `"s"` | `0`、`1`、`2`、`3`、`"s"`（或 `"size"`） |
 | `source_maps` | bool | `true` | `false` | `false` | 保留调试信息 |
 | `strip` | bool | `false` | `false` | `true` | 去掉符号 |
+| `symbols` | bool | `false` | `true` | `true` | `viso package` 把程序的调试符号保留在安装包旁边的 `symbols/` 里；见[调试符号](/zh/guide/packaging#debug-symbols) |
 
 ```toml
 [profile.release]

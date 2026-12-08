@@ -22,6 +22,7 @@ Platforms: **mac** macOS · **iOS** · **And** Android · **Win** Windows · **L
 | `viso-background` | Background tasks the OS runs while the app is suspended or closed | iOS · And · mac (while running) · Web |
 | `viso-push` | Push notifications: the device token and incoming messages over APNs, FCM and Web Push | mac · iOS · And · Web |
 | `viso-updater` | Self-updates for desktop apps from a signed feed: check, download, verify, replace the installed app, restart | mac · Win · Lin |
+| `viso-crash` | Crash reports: panics, native crashes, uncaught Objective-C and Java exceptions and hangs, with the last lines the app kept; sent at a later launch or handed to the app | mac · iOS · And · Win · Lin |
 
 ### Media and devices
 
@@ -726,6 +727,30 @@ match responses.next().await {
 ```
 
 A `foreground_action` brings the app forward; a plain `action` is handled without it. macOS, iOS and Linux show the buttons. Windows and the web report only opened and dismissed. Android shows the notification without buttons for now. An urgent notification is time-sensitive on Apple's systems (it breaks through a Focus only for an app with the `com.apple.developer.usernotifications.time-sensitive` entitlement), critical on Linux, and stays up on the web.
+
+## viso-crash
+
+Crash reports. Call `install` first in `main`. Every crash after it leaves a report in the app's data folder, which a later launch sends to your server or hands to the app.
+
+```rust
+fn main() {
+    viso_crash::install(
+        viso_crash::Config::new().send_to("https://crash.example.com/notes"),
+    );
+    viso::run::<App>();
+}
+```
+
+| Crash | What its report holds |
+|---|---|
+| A Rust panic | its message, location, thread and backtrace, and a minidump where native crashes are caught |
+| A native crash | on a desktop, a minidump of every thread; on iOS and Android, what the system recorded: MetricKit's diagnostic or the tombstone, and the crashed thread's frames |
+| An uncaught exception | an Objective-C one on macOS and iOS, a Java one on Android: its name, reason and stack |
+| A hang | an Android ANR with its traces, or a hang MetricKit records |
+
+Each report also carries the app's version, the last 50 lines kept with `breadcrumb` (or logged through `log`, with the `log` feature), and the tags set with `set_tag`. It is sent as a multipart form with the minidump as `upload_file_minidump`, the field Breakpad, Crashpad and Sentry servers read. `Crashes::send_all(url)` sends them when the app chooses, for example once the user agrees, and `Crashes::reports()` lists them. The frames are named with the symbols `viso package` keeps beside each package; see [Debug symbols](/guide/packaging#debug-symbols).
+
+On a desktop a native crash is written by a monitor, the app's own program started a second time, which is why `install` comes first. iOS tells of a crash through MetricKit at a later launch. Android 11 and later records native crashes and ANRs, which are read at the next launch. The web keeps no reports. In `.vs`, the `viso::crash` library (`dsl` feature) has `reports`, `send`, `discard`, `breadcrumb` and `set_tag`.
 
 ## Other plugins at a glance
 

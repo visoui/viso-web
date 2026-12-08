@@ -27,11 +27,11 @@ Before Cargo runs, the build does every check `viso check` does; an error stops 
 
 A **target** is where the app runs; a **profile** is how it is built. There are exactly three:
 
-| Profile | For | `opt_level` | `strip` | `source_maps` | Dev runtime |
-|---|---|---|---|---|---|
-| `dev` | `viso run`, day-to-day builds | `0` | no | yes | yes |
-| `release` | trying a release build | `3` | no | no | no |
-| `shipping` | what you ship; `viso package`'s default | `s` (size) | yes | no | no |
+| Profile | For | `opt_level` | `strip` | `source_maps` | `symbols` | Dev runtime |
+|---|---|---|---|---|---|---|
+| `dev` | `viso run`, day-to-day builds | `0` | no | yes | no | yes |
+| `release` | trying a release build | `3` | no | no | yes | no |
+| `shipping` | what you ship; `viso package`'s default | `s` (size) | yes | no | yes | no |
 
 ```bash
 viso build --profile release
@@ -76,6 +76,19 @@ It builds the `shipping` profile by default. `--profile release` is allowed; `de
 | Web (`web-gpu`, `web-dom`, `web-hybrid`) | `site/` and `<name>-<version>-<target>.zip` |
 
 Archives are written by Viso itself: the same files give the same bytes.
+
+### Debug symbols
+
+`release` and `shipping` packages keep the program's debug symbols in `dist/<platform>/symbols/`, beside the package, never in it. A crash report from the field (see [`viso-crash`](/ecosystem/extensions#viso-crash)) can name its frames only with the symbols of the build that crashed, so keep each release's `symbols/` with it.
+
+| Platform | What `symbols/` holds |
+|---|---|
+| macOS, iOS | `<bin>.dSYM`, packed by `dsymutil` as the program links |
+| Windows | `<bin>.pdb`, written by the linker |
+| Linux | `<bin>.debug`, split off with `objcopy`; the program it ships is linked to it by name |
+| Android | `native-debug-symbols.zip`, each ABI's unstripped library, as Play Console takes it |
+
+The program is built with line tables, which give each frame's function, file and line, unless `source_maps` keeps all its debug info. What ships carries none of it. On Linux and Android the program also gets a build id, which crash servers match it to its symbols by. On Linux the split needs `objcopy` or `llvm-objcopy`, on the path or in the Rust toolchain (`rustup component add llvm-tools`). Without one, `PACKAGE_SYMBOLS` warns and the package keeps no symbols. A web package's debug info is its [source maps](/guide/web#how-each-profile-builds-for-the-web). To package without symbols, set `symbols = false` in `[profile.<name>]` or `VISO_SYMBOLS=false`.
 
 ## Describe the app
 
@@ -318,11 +331,13 @@ Package android (shipping)
   permissions  camera
   signing      signed with the debug keystore
   steps        1. compile for arm64-v8a
-               2. pack and align my_app-1.0.0.apk
-               3. lay out the app bundle my_app-1.0.0.aab
-               4. sign both with the debug keystore
+               2. split each library's debug symbols into symbols/native-debug-symbols.zip
+               3. pack and align my_app-1.0.0.apk
+               4. lay out the app bundle my_app-1.0.0.aab
+               5. sign both with the debug keystore
   output       dist/android/my_app-1.0.0.apk
                dist/android/my_app-1.0.0.aab
+               dist/android/symbols
 ```
 
 ## `artifact.json`

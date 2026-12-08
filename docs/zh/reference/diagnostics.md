@@ -469,6 +469,7 @@ CLI 自己的错误码按失败的对象命名，每个错误码对应唯一的�
 | PACKAGE_UPDATE_KEY | 6 | 更新签名密钥不是项目的密钥。 |
 | PACKAGE_UPDATE_UNSIGNED | 6 | 未设置更新签名密钥，包里没有更新条目。 |
 | PACKAGE_UPDATE_FEED | 6 | 无法用给出的条目生成更新源。 |
+| PACKAGE_SYMBOLS | 6 | 没有工具能把调试符号从程序里拆出来，安装包不带调试符号。 |
 | EXPORT_HTML_DYNAMIC_REQUIRED | 1 | 要求了 `--static`，但 view 在运行时会变化。 |
 | EXPORT_HTML_GPU_ONLY_NODE | 1 | 只有 Viso 渲染器能画的节点没有 HTML 形式。 |
 | EXPORT_SOLID_GPU_ONLY_NODE | 1 | 只有 Viso 渲染器能画的节点没有 SolidJS 形式。 |

@@ -27,11 +27,11 @@ Cargo 运行之前，构建会先做 `viso check` 的全部检查；有错误就
 
 **target** 决定应用跑在哪里；**profile** 决定它怎么构建。profile 只有三个：
 
-| Profile | 用途 | `opt_level` | `strip` | `source_maps` | Dev runtime |
-|---|---|---|---|---|---|
-| `dev` | `viso run`、日常构建 | `0` | 否 | 是 | 有 |
-| `release` | 试一试 release 构建 | `3` | 否 | 否 | 无 |
-| `shipping` | 要发布的东西；`viso package` 的默认值 | `s`（体积） | 是 | 否 | 无 |
+| Profile | 用途 | `opt_level` | `strip` | `source_maps` | `symbols` | Dev runtime |
+|---|---|---|---|---|---|---|
+| `dev` | `viso run`、日常构建 | `0` | 否 | 是 | 否 | 有 |
+| `release` | 试一试 release 构建 | `3` | 否 | 否 | 是 | 无 |
+| `shipping` | 要发布的东西；`viso package` 的默认值 | `s`（体积） | 是 | 否 | 是 | 无 |
 
 ```bash
 viso build --profile release
@@ -76,6 +76,19 @@ viso package --dry-run         # say what it would make, build nothing
 | Web（`web-gpu`、`web-dom`、`web-hybrid`） | `site/` 和 `<name>-<version>-<target>.zip` |
 
 归档由 Viso 自己写出：同样的文件得到同样的字节。
+
+### 调试符号 {#debug-symbols}
+
+`release` 和 `shipping` 的安装包会把程序的调试符号保留在 `dist/<platform>/symbols/` 里，放在安装包旁边，不放进包里。线上的崩溃报告（见 [`viso-crash`](/zh/ecosystem/extensions#viso-crash)）只能用崩溃那次构建的符号来还原调用帧，所以每个版本的 `symbols/` 要和它一起保存。
+
+| 平台 | `symbols/` 里有什么 |
+|---|---|
+| macOS、iOS | `<bin>.dSYM`，链接时由 `dsymutil` 打包 |
+| Windows | `<bin>.pdb`，由链接器写出 |
+| Linux | `<bin>.debug`，用 `objcopy` 拆出；发布的程序按文件名链接到它 |
+| Android | `native-debug-symbols.zip`，每个 ABI 未 strip 的库，正是 Play Console 接收的格式 |
+
+程序用行号表构建，能给出每一帧的函数、文件和行号；`source_maps` 打开时则保留全部调试信息。发布出去的程序不带这些信息。Linux 和 Android 上程序还带有 build id，崩溃服务端靠它把程序和符号对上。Linux 上拆分需要 `objcopy` 或 `llvm-objcopy`，在 PATH 上或 Rust 工具链里都行（`rustup component add llvm-tools`）。都没有时，`PACKAGE_SYMBOLS` 发出警告，安装包不带符号。Web 包的调试信息是它的 [source map](/zh/guide/web#how-each-profile-builds-for-the-web)。不想保留符号，就在 `[profile.<name>]` 里设 `symbols = false`，或设置 `VISO_SYMBOLS=false`。
 
 ## 描述应用 {#describe-the-app}
 
@@ -318,11 +331,13 @@ Package android (shipping)
   permissions  camera
   signing      signed with the debug keystore
   steps        1. compile for arm64-v8a
-               2. pack and align my_app-1.0.0.apk
-               3. lay out the app bundle my_app-1.0.0.aab
-               4. sign both with the debug keystore
+               2. split each library's debug symbols into symbols/native-debug-symbols.zip
+               3. pack and align my_app-1.0.0.apk
+               4. lay out the app bundle my_app-1.0.0.aab
+               5. sign both with the debug keystore
   output       dist/android/my_app-1.0.0.apk
                dist/android/my_app-1.0.0.aab
+               dist/android/symbols
 ```
 
 ## `artifact.json`

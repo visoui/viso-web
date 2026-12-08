@@ -166,7 +166,7 @@ package.name                      my_app       Viso.toml:2:8
 package.version                   (unset)      default
 ```
 
-Each key is resolved on its own, from the first layer that sets it: command-line flag, `VISO_*` environment variable (`VISO_PROFILE`, `VISO_OPT_LEVEL`, `VISO_SOURCE_MAPS`, `VISO_STRIP`), `[profile.<name>]` in `Viso.toml`, the rest of `Viso.toml`, Viso's default. See the [Viso.toml reference](/reference/viso-toml).
+Each key is resolved on its own, from the first layer that sets it: command-line flag, `VISO_*` environment variable (`VISO_PROFILE`, `VISO_OPT_LEVEL`, `VISO_SOURCE_MAPS`, `VISO_STRIP`, `VISO_SYMBOLS`), `[profile.<name>]` in `Viso.toml`, the rest of `Viso.toml`, Viso's default. See the [Viso.toml reference](/reference/viso-toml).
 
 ## viso upgrade
 
