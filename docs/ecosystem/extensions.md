@@ -30,6 +30,7 @@ Platforms: **mac** macOS · **iOS** · **And** Android · **Win** Windows · **L
 | Crate | What it does | Platforms |
 |---|---|---|
 | `viso-camera` | The camera provider behind the core `CameraView` widget | mac · iOS · And · Win · Lin · Web |
+| `viso-scanner` | Barcodes and QR codes from the camera or an image: format, text and corners; a `CodeScanner` with a viewfinder and outlines; Vision and rxing | mac · iOS · And · Win · Lin · Web |
 | `viso-audio` | Audio devices, realtime output and input streams, a mixer for sounds and music, recording to WAV or AAC | mac · iOS · And · Win · Lin · Web |
 | `viso-ble` | Bluetooth Low Energy central: scan, connect, GATT services, read, write and notify | mac · iOS · And · Win · Lin |
 | `viso-geolocator` | One position fix, a watch that follows the device, the last known fix, permission | mac · iOS · And · Win · Lin · Web |
@@ -488,9 +489,57 @@ export component Camera {
 }
 ```
 
-`viso_camera::tap` lends your code each picture a playing camera captures, on the CPU, while the views keep showing it; `viso-rtc`'s `send_camera` uses it to send the camera into a call. It hands BGRA rows on macOS, iOS and Windows, NV12 planes or BGRA rows on Linux, NV12 planes on Android 10 and later, and nothing on the web. Keep the returned `Tap` for as long as you want pictures.
+`viso_camera::tap` lends your code each picture a playing camera captures, on the CPU, while the views keep showing it; `viso-rtc`'s `send_camera` uses it to send the camera into a call. It hands BGRA rows on macOS, iOS, Windows and the web (read back from the picture the page shows), NV12 planes or BGRA rows on Linux, and NV12 planes on Android 10 and later. Keep the returned `Tap` for as long as you want pictures.
 
 Pausing releases the camera, and playing asks for it again. `viso_camera::permission()` and `request_permission()` let you check or ask ahead of time. See [`CameraView`](/reference/widgets#cameraview) for all its properties.
+
+## viso-scanner
+
+Barcodes and QR codes, read from the camera's pictures as they are captured or from an image. Each `Code` comes with its format, its text and its four corners in the picture. Apple platforms read with Vision (`VNDetectBarcodesRequest`). Android, Windows, Linux and the web read with rxing, a pure-Rust port of ZXing, so no Play services or ML Kit are needed.
+
+In `.vs`, `CodeScanner` (`dsl` feature) shows the camera with a viewfinder and an outline round each code it sees, and reports each code once as it comes into view:
+
+```toml [Cargo.toml]
+viso-scanner = { version = "0.1", features = ["dsl"] }
+```
+
+```vs [src/scan.vs]
+export component Scan {
+    state found = "Point the camera at a code"
+    state scanning = true
+
+    view {
+        Column {
+            CodeScanner {
+                formats: ["qr", "ean_13"]
+                playing: scanning
+                width: 320dp
+                height: 320dp
+                on scanned(code) {
+                    found = "{code.format}: {code.text}"
+                    scanning = false
+                }
+            }
+            Text(found)
+            Button("Scan again") {
+                on click { scanning = true }
+            }
+        }
+    }
+}
+```
+
+| Property | Meaning |
+|---|---|
+| `formats` | the formats to read, by name: `qr`, `micro_qr`, `data_matrix`, `aztec`, `pdf417`, `ean_13`, `ean_8`, `upc_a`, `upc_e`, `code_128`, `code_39`, `code_93`, `codabar`, `itf`, `databar`, `databar_expanded`; none reads every one |
+| `facing` | the camera, back unless set |
+| `playing` | `false` releases the camera and stops scanning |
+| `viewfinder` | `false` hides the viewfinder; codes are then read across the whole picture |
+| `mirror` | as on a `CameraView` |
+
+A code is reported again only after it has been out of view for a second. `import viso::scanner::{scan_file}` reads the codes in an image file. The camera comes from `viso-camera`, installed as the app starts, with the `camera` permission in `Viso.toml`.
+
+From Rust, `Scanner::start(Options::new().formats(&[Format::Qr]))` reads the pictures of every camera that is open and playing, and `next().await` answers the newest scan. A picture that arrives while another is being read is skipped, so scans never fall behind the camera. `read(&picture, formats)` reads a picture in memory, and `read_image(bytes, formats)` reads an image file on a thread of its own. On the web the reading runs on the page's thread, five pictures a second at most 800 texels across.
 
 ## viso-geolocator
 

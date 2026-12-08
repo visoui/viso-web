@@ -30,6 +30,7 @@
 | Crate | 作用 | 平台 |
 |---|---|---|
 | `viso-camera` | 核心 `CameraView` widget 背后的相机提供者 | mac · iOS · And · Win · Lin · Web |
+| `viso-scanner` | 从相机画面或图片里读条码和二维码：格式、内容和四个角；带取景框和轮廓的 `CodeScanner`；用 Vision 和 rxing | mac · iOS · And · Win · Lin · Web |
 | `viso-audio` | 音频设备、实时输出/输入流、音效与音乐混音器、录制为 WAV 或 AAC | mac · iOS · And · Win · Lin · Web |
 | `viso-ble` | 低功耗蓝牙 central：扫描、连接、GATT 服务、读写与通知 | mac · iOS · And · Win · Lin |
 | `viso-geolocator` | 单次定位、跟随设备的持续定位、上次位置、权限 | mac · iOS · And · Win · Lin · Web |
@@ -488,9 +489,57 @@ export component Camera {
 }
 ```
 
-`viso_camera::tap` 把正在播放的相机拍到的每一帧在 CPU 上借给你的代码，视图照常显示；`viso-rtc` 的 `send_camera` 就是用它把相机画面送进通话。macOS、iOS 和 Windows 上给 BGRA 行，Linux 上给 NV12 平面或 BGRA 行，Android 10 及以上给 NV12 平面，Web 上不给画面。想要画面多久，就持有返回的 `Tap` 多久。
+`viso_camera::tap` 把正在播放的相机拍到的每一帧在 CPU 上借给你的代码，视图照常显示；`viso-rtc` 的 `send_camera` 就是用它把相机画面送进通话。macOS、iOS、Windows 和 Web 上给 BGRA 行（Web 上从页面显示的画面读回），Linux 上给 NV12 平面或 BGRA 行，Android 10 及以上给 NV12 平面。想要画面多久，就持有返回的 `Tap` 多久。
 
 暂停时释放相机，播放时重新申请。`viso_camera::permission()` 与 `request_permission()` 可以提前查询或申请权限。`CameraView` 的全部属性见 [widget 参考](/zh/reference/widgets#cameraview)。
+
+## viso-scanner
+
+扫条码和二维码：可以边拍边读相机画面，也可以读一张图片。每个 `Code` 带格式、内容和它在画面里的四个角。Apple 平台用 Vision（`VNDetectBarcodesRequest`）读；Android、Windows、Linux 和 Web 用 rxing（ZXing 的纯 Rust 移植）读，不需要 Play 服务或 ML Kit。
+
+在 `.vs` 里，`CodeScanner`（`dsl` feature）显示相机画面，带取景框，并给看到的每个码画上轮廓；每个码进入视野时报告一次：
+
+```toml [Cargo.toml]
+viso-scanner = { version = "0.1", features = ["dsl"] }
+```
+
+```vs [src/scan.vs]
+export component Scan {
+    state found = "Point the camera at a code"
+    state scanning = true
+
+    view {
+        Column {
+            CodeScanner {
+                formats: ["qr", "ean_13"]
+                playing: scanning
+                width: 320dp
+                height: 320dp
+                on scanned(code) {
+                    found = "{code.format}: {code.text}"
+                    scanning = false
+                }
+            }
+            Text(found)
+            Button("Scan again") {
+                on click { scanning = true }
+            }
+        }
+    }
+}
+```
+
+| 属性 | 含义 |
+|---|---|
+| `formats` | 要读的格式名：`qr`、`micro_qr`、`data_matrix`、`aztec`、`pdf417`、`ean_13`、`ean_8`、`upc_a`、`upc_e`、`code_128`、`code_39`、`code_93`、`codabar`、`itf`、`databar`、`databar_expanded`；不写就读全部 |
+| `facing` | 用哪个相机，默认后置 |
+| `playing` | 设为 `false` 会释放相机并停止扫描 |
+| `viewfinder` | 设为 `false` 隐藏取景框，此时整个画面里的码都会读 |
+| `mirror` | 与 `CameraView` 的同名属性相同 |
+
+同一个码离开视野超过一秒后才会再次报告。`import viso::scanner::{scan_file}` 可以读图片文件里的码。相机由 `viso-camera` 提供，在应用启动时安装，并在 `Viso.toml` 里声明 `camera` 权限。
+
+在 Rust 里，`Scanner::start(Options::new().formats(&[Format::Qr]))` 读所有已打开且在播放的相机的画面，`next().await` 返回最新的一次扫描。正在读一帧时来的新帧会直接跳过，所以扫描永远不会落后于相机。`read(&picture, formats)` 读内存里的画面，`read_image(bytes, formats)` 在单独的线程里读图片文件。Web 上在页面线程里读，每秒最多五帧，长边最多 800 像素。
 
 ## viso-geolocator
 
