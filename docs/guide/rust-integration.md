@@ -326,6 +326,8 @@ pub struct Place {
 }
 ```
 
+A native can also take or return a prelude record, which `.vs` writes as a literal like any record. `viso::native::KeyChord` is the prelude `KeyChord`, so a global-hotkey library takes the shortcut a view writes: `native!(task "register" async |_cx, chord: KeyChord| -> ..)`, called as `register(KeyChord { key: Key::char('k'), primary: true })`.
+
 **Name the library in `Cargo.toml`**, with a JSON schema beside it for the tools (`viso check`, the language server) that compile `.vs` without building Rust:
 
 ```toml [Cargo.toml]

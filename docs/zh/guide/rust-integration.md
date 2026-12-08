@@ -326,6 +326,8 @@ pub struct Place {
 }
 ```
 
+native 也可以接收或返回 prelude 里的 record，`.vs` 照常用字面量写它。`viso::native::KeyChord` 就是 prelude 的 `KeyChord`，所以全局快捷键库可以直接接收视图写出的组合键：`native!(task "register" async |_cx, chord: KeyChord| -> ..)`，调用时写 `register(KeyChord { key: Key::char('k'), primary: true })`。
+
 **在 `Cargo.toml` 中指明 library**，并在旁边放一份 JSON schema，供不编译 Rust 就要编译 `.vs` 的工具（`viso check`、语言服务器）使用：
 
 ```toml [Cargo.toml]

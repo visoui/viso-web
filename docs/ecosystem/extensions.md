@@ -52,6 +52,7 @@ Platforms: **mac** macOS · **iOS** · **And** Android · **Win** Windows · **L
 | `viso-open` | Open a URI (`https:`, `tel:`, `mailto:`, `file:`…) in the app that handles it | mac · iOS · And · Win · Lin |
 | `viso-print` | Print a PDF through the OS print dialog | mac · iOS · And · Win · Lin · Web |
 | `viso-pty` | A pseudo-terminal and the child process on it, for terminal views | mac · And · Win · Lin |
+| `viso-hotkey` | Global hotkeys the app hears whatever program has the keyboard; a conflict with another program is reported | mac · Win · Lin (X11, Wayland portal) |
 
 The web view (`viso-webview`) and PDF documents (`viso-pdf`) are [extras](/ecosystem/#extras) that ship with the framework.
 
@@ -737,6 +738,7 @@ A `foreground_action` brings the app forward; a plain `action` is handled withou
 | `viso-connectivity` | `Connectivity::new().check()`, `.watch(..)` |
 | `viso-device` | `device_info()` → `DeviceInfo::{Android, Ios, MacOs, Linux, Windows}` |
 | `viso-dir` | `BaseDirs::new()`, `UserDirs::new()`, `ProjectDirs` |
+| `viso-hotkey` | `Hotkeys::new().register(Hotkey::primary(Key::Space).shift(), "Show the launcher")` → its id, or `HotkeyError::Taken`; `.presses()`; `Hotkey::try_from(shortcut)` from a `HotkeyEditor` (`viso` feature); `viso::hotkey` in `.vs` takes a `KeyChord` (`dsl` feature) |
 | `viso-network` | `NetworkInfo::new().wifi_name()`, `.wifi_ip()`, `.wifi_gateway_ip()`, … (`Ok(None)` when the OS withholds a value) |
 | `viso-midi` | `inputs()`, `outputs()`, `open_input(&port, ..)`, `open_output(&port)`, `Loopback` for tests |
 | `viso-open` | `Uri::new("tel:+86 123 456 789").open()` |

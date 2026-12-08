@@ -52,6 +52,7 @@
 | `viso-open` | 用对应的应用打开 URI（`https:`、`tel:`、`mailto:`、`file:`……） | mac · iOS · And · Win · Lin |
 | `viso-print` | 经系统打印对话框打印 PDF | mac · iOS · And · Win · Lin · Web |
 | `viso-pty` | 伪终端及其上运行的子进程，供终端视图使用 | mac · And · Win · Lin |
+| `viso-hotkey` | 全局快捷键：无论键盘在哪个程序手里，应用都能收到；与其他程序冲突时会报告 | mac · Win · Lin（X11、Wayland portal） |
 
 Web 视图（`viso-webview`）和 PDF 文档（`viso-pdf`）是随框架提供的 [extra](/zh/ecosystem/#extras)。
 
@@ -742,6 +743,7 @@ match responses.next().await {
 | `viso-open` | `Uri::new("tel:+86 123 456 789").open()` |
 | `viso-print` | `PrintJob::new(pdf).title("Invoice").print()`、`is_supported()` |
 | `viso-pty` | `spawn(&Command::new("bash"), cols, rows)` → 可写入、调整大小、结束的 `Pty`，以及用来读取的 `Output` |
+| `viso-hotkey` | `Hotkeys::new().register(Hotkey::primary(Key::Space).shift(), "Show the launcher")` → 得到 id，或 `HotkeyError::Taken`；`.presses()`；`Hotkey::try_from(shortcut)` 从 `HotkeyEditor` 录到的组合键转换（`viso` feature）；`.vs` 里的 `viso::hotkey` 接受 `KeyChord`（`dsl` feature） |
 | `viso-screen-capture` | `sources()`、`start(&source, CaptureOptions, on_frame)`、`request_permission()` |
 | `viso-sensors` | `watch_accelerometer(SensorInterval::NORMAL, \|e\| ..)`、`watch_gyroscope`、`watch_light`…… |
 | `viso-video` | `VideoDecoder::open(path)`、`.seek(..)`、`.next_frame()`；`VideoEncoder::create(..)`、`.push(picture, pts)`；`StreamEncoder::set_bitrate(..)` |
