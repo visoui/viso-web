@@ -172,6 +172,10 @@ fn on_open_files(&mut self, cx: &mut viso::ui::EventCx<'_>, paths: &[std::path::
 
 在 `.vs` 里，`on open_files(e)` 以 `e.paths` 收到同一批文件。每个路径都是绝对路径，可以直接读。iOS 和 Android 上它是系统复制到应用自己存储里的副本，保存时写的是这份副本。Windows 和 Linux 上，应用第二次启动时会把文件转给已经在运行的实例；没有从 MSIX 安装的 Windows 构建，启动时会把自己加到这些扩展名的「打开方式」列表里。
 
+### 图标旁的快捷方式 {#shortcuts-beside-the-icon}
+
+`[[package.shortcuts]]` 列出从安装起就出现在应用图标旁的操作：Linux `.desktop` 项里的操作（以 `--viso-shortcut=<id>` 启动可执行文件），以及 iOS `Info.plist` 里的 `UIApplicationShortcutItems`。其他平台由应用运行时自己设置。见[菜单、托盘与图标](/zh/guide/desktop#shortcuts-beside-the-app-s-icon)。
+
 ### 链接的 package 能声明什么 {#what-linked-packages-declare}
 
 应用链接的 package——[扩展](/zh/ecosystem/extensions)里的某个插件，或者应用自己——可以在代码旁边携带平台声明。只要链接它，其余什么都不用做：

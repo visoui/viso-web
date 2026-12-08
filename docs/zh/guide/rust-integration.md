@@ -53,6 +53,7 @@ impl Application for App {
 | `on_lifecycle(&mut self, cx: &mut EventCx, event: Lifecycle)` | `Suspended`、`Resumed` 与 `LowMemory` |
 | `menu(&self)`、`on_menu_command(&mut self, cx: &mut EventCx, command)` | 应用菜单栏（见 [菜单、托盘与图标](/zh/guide/desktop)） |
 | `on_tray(&mut self, cx: &mut EventCx, event: TrayEvent)` | 托盘图标被点击 |
+| `on_app_shortcut(&mut self, cx: &mut EventCx, id: &str)` | 用户选中了[应用图标旁的快捷方式](/zh/guide/desktop#shortcuts-beside-the-app-s-icon)之一 |
 | `memory_budget()`、`image_loader()` | 调整内存与图片加载 |
 
 ```rust

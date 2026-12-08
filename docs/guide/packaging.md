@@ -172,6 +172,10 @@ fn on_open_files(&mut self, cx: &mut viso::ui::EventCx<'_>, paths: &[std::path::
 
 In `.vs`, `on open_files(e)` hears the same batch as `e.paths`. Each path is absolute and readable. On iOS and Android it is a copy the system made in the app's own storage, so saving it writes the copy. On Windows and Linux a second start of the app hands its files to the instance already running; a Windows build not installed from an MSIX adds itself to "Open with" for its extensions when it starts.
 
+### Shortcuts beside the icon
+
+`[[package.shortcuts]]` lists actions offered beside the app's icon from the first install: actions in the Linux `.desktop` entry, which start the executable with `--viso-shortcut=<id>`, and `UIApplicationShortcutItems` in the iOS `Info.plist`. Elsewhere the app sets them when it runs. See [Menus, Tray & Icons](/guide/desktop#shortcuts-beside-the-app-s-icon).
+
 ### What linked packages declare
 
 A package your app links — a plugin from the [extensions](/ecosystem/extensions), or your app itself — can carry platform declarations beside its code. Linking it is then all you do:

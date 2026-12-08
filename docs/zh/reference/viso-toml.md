@@ -140,6 +140,22 @@ extensions = ["note"]
 owned = true
 ```
 
+### `[[package.shortcuts]]` {#package-shortcuts}
+
+应用首次运行前就出现在图标旁的快捷方式，每个一个表，会成为 Linux 桌面项的操作和 iOS 的静态快捷操作。见[菜单、托盘与图标](/zh/guide/desktop#shortcuts-beside-the-app-s-icon)。
+
+| Key | 类型 | 默认值 | 含义 |
+|---|---|---|---|
+| `id` | string | 必填 | `on_app_shortcut` 收到的值：ASCII 字母、数字和 `-`，最多 64 个字符；不能重复 |
+| `title` | string | 必填 | 1 到 40 个字符 |
+| `subtitle` | string | 无 | 最多 80 个字符，在 iOS 上显示在标题下方 |
+
+```toml
+[[package.shortcuts]]
+id = "new-note"
+title = "New Note"
+```
+
 ### `[package.macos]`
 
 | Key | 类型 | 默认值 | 含义 |

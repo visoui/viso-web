@@ -140,6 +140,22 @@ extensions = ["note"]
 owned = true
 ```
 
+### `[[package.shortcuts]]` {#package-shortcuts}
+
+A shortcut offered beside the app's icon before the app first runs, one table each: the Linux desktop entry's actions and iOS's static quick actions. See [Menus, Tray & Icons](/guide/desktop#shortcuts-beside-the-app-s-icon).
+
+| Key | Type | Default | Meaning |
+|---|---|---|---|
+| `id` | string | required | what `on_app_shortcut` receives: ASCII letters, digits and `-`, up to 64; each once |
+| `title` | string | required | 1 to 40 characters |
+| `subtitle` | string | none | up to 80 characters, shown under the title on iOS |
+
+```toml
+[[package.shortcuts]]
+id = "new-note"
+title = "New Note"
+```
+
 ### `[package.macos]`
 
 | Key | Type | Default | Meaning |

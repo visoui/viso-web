@@ -1,6 +1,6 @@
 # Menus, Tray & Icons
 
-A desktop app shows up outside its windows too: its icon in the Dock, Start menu or launcher, a menu bar, an icon in the system tray, a count on its Dock tile. This page covers each of them, and a title bar the app draws itself.
+A desktop app shows up outside its windows too: its icon in the Dock, Start menu or launcher, a menu bar, an icon in the system tray, a count on its Dock tile, shortcuts beside its icon. This page covers each of them, and a title bar the app draws itself.
 
 | What | Where you set it | Platforms |
 |---|---|---|
@@ -8,6 +8,7 @@ A desktop app shows up outside its windows too: its icon in the Dock, Start menu
 | Menu bar | `Application::menu` | macOS, Windows, Linux |
 | Tray icon and its menu | `viso::shell::set_tray` | macOS, Windows, Linux |
 | Badge on the app's icon | `viso::shell::set_badge` | macOS, Windows, Linux, iOS, installed web apps |
+| Shortcuts beside the app's icon | `viso::shell::set_app_shortcuts`, `[[package.shortcuts]]` | macOS, Windows, Linux, iOS, Android |
 | A title bar of the app's own | `caption: false`, `SystemButtonsRoom`, `WindowDragArea` | macOS |
 
 ## The app icon
@@ -183,6 +184,60 @@ shell::set_badge(None);
 `shell::badge_supported()` tells you which case you're in.
 
 Sources: [examples/shell](https://github.com/visoui/viso/tree/main/examples/shell) (tray, tray menu, badge), [examples/gallery](https://github.com/visoui/viso/tree/main/examples/gallery) (a menu bar with a Go menu), [examples/hello_world](https://github.com/visoui/viso/tree/main/examples/hello_world) (an app icon).
+
+## Shortcuts beside the app's icon
+
+Actions such as "New Note" or "Inbox" that start the app, or bring it forward, at one place in it: the Dock menu, the taskbar's jump list, the launcher's long-press menu, the home screen's quick actions. They sit behind the facade's `app-shortcuts` feature:
+
+```toml
+[dependencies]
+viso = { version = "0.1", features = ["app-shortcuts"] }
+```
+
+```rust
+use viso::shell::{self, AppShortcut};
+
+impl Application for Notes {
+    fn new(cx: &mut AppCx) -> Self {
+        shell::set_app_shortcuts(vec![
+            AppShortcut::new("new-note", "New Note"),
+            AppShortcut::new("today", "Today").subtitle("Due now"),
+        ]);
+        Notes::default()
+    }
+
+    fn on_app_shortcut(&mut self, cx: &mut EventCx<'_>, id: &str) {
+        match id {
+            "new-note" => self.compose(cx),
+            "today" => self.show_today(cx),
+            _ => {}
+        }
+    }
+}
+```
+
+The list you set replaces the one before, and setting an empty list clears it. An id may contain only ASCII letters, digits and `-`, up to 64 characters; a shortcut with any other id is left out. A pick reaches `on_app_shortcut`, in order with the links and files that open the app. A pick that started the app arrives once its window is up.
+
+| Platform | Where they show | Notes |
+|---|---|---|
+| macOS | the Dock icon's menu | the subtitle is the item's tooltip; the icon is drawn at 16 points |
+| Windows | the jump list's tasks (the taskbar button's and the Start entry's menu) | a pick starts the program with `--viso-shortcut=<id>`, and the running instance takes it; an app with [document types](/guide/packaging#files-that-open-the-app) keeps its "Recent" list |
+| Linux | the launcher's actions, from `[[package.shortcuts]]` only | the desktop has no API to change them while the app runs |
+| iOS | the home screen's quick actions | the icon is not shown, because quick actions take icons only from the asset catalog |
+| Android | the launcher's long-press shortcuts | the subtitle is not shown |
+| Web | nothing | |
+
+`shell::app_shortcuts_supported()` tells you whether `set_app_shortcuts` shows anything.
+
+The shortcuts an app sets appear only once it has run. To offer some from the first install, also declare them in `Viso.toml` (see [`[[package.shortcuts]]`](/reference/viso-toml#package-shortcuts)). They become the Linux desktop entry's actions and iOS's static quick actions, and they are also the only shortcuts Linux has:
+
+```toml
+[[package.shortcuts]]
+id = "new-note"
+title = "New Note"
+```
+
+Sources: [examples/links](https://github.com/visoui/viso/tree/main/examples/links) (shortcuts set and declared).
 
 ## A title bar of your own
 

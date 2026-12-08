@@ -53,6 +53,7 @@ impl Application for App {
 | `on_lifecycle(&mut self, cx: &mut EventCx, event: Lifecycle)` | on `Suspended`, `Resumed` and `LowMemory` |
 | `menu(&self)`, `on_menu_command(&mut self, cx: &mut EventCx, command)` | for the app's menu bar (see [Menus, Tray & Icons](/guide/desktop)) |
 | `on_tray(&mut self, cx: &mut EventCx, event: TrayEvent)` | for clicks on the tray icon |
+| `on_app_shortcut(&mut self, cx: &mut EventCx, id: &str)` | for a pick of one of the [shortcuts beside the app's icon](/guide/desktop#shortcuts-beside-the-app-s-icon) |
 | `memory_budget()`, `image_loader()` | to tune memory and image loading |
 
 ```rust
