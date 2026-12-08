@@ -131,7 +131,7 @@ viso-secure-storage = "0.1"
 
 ### 权限 {#permissions}
 
-插件向操作系统要的东西由插件自己声明。manifest 条目、Info.plist 键、entitlement、Java 代码和 service worker 脚本都放在插件代码旁边（`android/manifest.xml`、`ios/Info.plist`、`ios/entitlements.plist`、`web/worker.js` 等），`viso build`、`viso run` 和 `viso package` 会把它们合并进应用，不需要手动复制。
+插件向操作系统要的东西由插件自己声明。manifest 条目、Info.plist 键、entitlement、Java 代码、来自 Maven 的 Android 库和 service worker 脚本都放在插件代码旁边（`android/manifest.xml`、`android/maven.txt`、`ios/Info.plist`、`ios/entitlements.plist`、`web/worker.js` 等），`viso build`、`viso run` 和 `viso package` 会把它们合并进应用，不需要手动复制。
 
 应用只需提供用户能看到的那部分，也就是申请权限的理由，写在 `Viso.toml` 的 `[package.permissions]` 下：
 

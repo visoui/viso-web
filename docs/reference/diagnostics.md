@@ -447,6 +447,7 @@ The CLI's own codes are named by what failed. Each maps to exactly one exit code
 | ENV_RUST_TARGET | 3 | The Rust standard library for a needed target is not installed. |
 | ENV_GPU | 3 | The host has no GPU backend Viso renders with. |
 | ENV_ANDROID_SDK | 3 | No Android SDK with its NDK, build tools and a platform is found. |
+| ENV_ANDROID_LIBRARY | 3 | An Android library a package declares cannot be resolved or fetched. |
 | ENV_ANDROID_LICENSE | 3 | An Android component license is not accepted. |
 | ENV_DOWNLOAD | 3 | A toolchain archive or asset pack cannot be downloaded. |
 | ENV_DOWNLOAD_INTEGRITY | 3 | A downloaded archive is not the one pinned. |

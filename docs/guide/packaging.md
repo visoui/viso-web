@@ -197,6 +197,7 @@ A package your app links — a plugin from the [extensions](/ecosystem/extension
 some-plugin/
 ├── android/java/…            Java compiled into the APK
 ├── android/manifest.xml      joins the Android manifest
+├── android/maven.txt         Android libraries from Maven the APK takes in
 ├── ios/Info.plist            merges into the iOS Info.plist
 ├── ios/entitlements.plist    entitlements the iOS app is signed with
 ├── macos/Info.plist          merges into the macOS Info.plist
@@ -205,6 +206,17 @@ some-plugin/
 ```
 
 Manifests and plists merge key by key; the app's own files come last, so it can add what only it knows. Two conflicting declarations are an error naming both files, checked before anything is built.
+
+#### Android libraries
+
+Some Android SDKs ship only as Maven libraries: Play Billing, for one, is an AAR. A package that needs one names it in `android/maven.txt`, one `group:artifact:version` a line:
+
+```text
+# The Play Billing client.
+com.android.billingclient:billing:9.1.0
+```
+
+Only an app that links that package downloads anything. Viso resolves the libraries as Gradle does (every dependency, each at the highest version the graph asks for), fetches them from Google's Maven repository or Maven Central into `~/.viso/android/maven`, and checks each file against the SHA-1 its repository publishes. The APK and the bundle take in each library's classes, resources, manifest entries, native libraries and assets. Fetched once, a library builds offline. A module that cannot be resolved or fetched stops the build with `ENV_ANDROID_LIBRARY`.
 
 ## Signing
 

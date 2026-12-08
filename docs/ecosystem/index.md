@@ -131,7 +131,7 @@ To work against the plugins' source, clone [`viso-ext`](https://github.com/visou
 
 ### Permissions
 
-A plugin that needs something from the OS declares it itself. Its manifest entries, Info.plist keys, entitlements, Java code and service-worker script sit beside its code (`android/manifest.xml`, `ios/Info.plist`, `ios/entitlements.plist`, `web/worker.js`, …). `viso build`, `viso run` and `viso package` merge them into your app. You don't copy anything.
+A plugin that needs something from the OS declares it itself. Its manifest entries, Info.plist keys, entitlements, Java code, Android libraries from Maven and service-worker script sit beside its code (`android/manifest.xml`, `android/maven.txt`, `ios/Info.plist`, `ios/entitlements.plist`, `web/worker.js`, …). `viso build`, `viso run` and `viso package` merge them into your app. You don't copy anything.
 
 Your app only supplies what a user reads, which is *why* it asks. Put that under `[package.permissions]` in `Viso.toml`:
 

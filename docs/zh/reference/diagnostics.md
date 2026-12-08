@@ -447,6 +447,7 @@ CLI 自己的错误码按失败的对象命名，每个错误码对应唯一的�
 | ENV_RUST_TARGET | 3 | 没有安装所需 target 的 Rust 标准库。 |
 | ENV_GPU | 3 | 本机没有 Viso 可用的 GPU backend。 |
 | ENV_ANDROID_SDK | 3 | 找不到带 NDK、build tools 和 platform 的 Android SDK。 |
+| ENV_ANDROID_LIBRARY | 3 | package 声明的 Android 库无法解析或下载。 |
 | ENV_ANDROID_LICENSE | 3 | 未接受 Android 组件的许可。 |
 | ENV_DOWNLOAD | 3 | 无法下载工具链压缩包或资源包。 |
 | ENV_DOWNLOAD_INTEGRITY | 3 | 下载的压缩包与锁定的不一致。 |

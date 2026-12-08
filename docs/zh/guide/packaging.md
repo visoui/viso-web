@@ -197,6 +197,7 @@ fn on_open_files(&mut self, cx: &mut viso::ui::EventCx<'_>, paths: &[std::path::
 some-plugin/
 ├── android/java/…            Java compiled into the APK
 ├── android/manifest.xml      joins the Android manifest
+├── android/maven.txt         Android libraries from Maven the APK takes in
 ├── ios/Info.plist            merges into the iOS Info.plist
 ├── ios/entitlements.plist    entitlements the iOS app is signed with
 ├── macos/Info.plist          merges into the macOS Info.plist
@@ -205,6 +206,17 @@ some-plugin/
 ```
 
 manifest 和 plist 按 key 合并；应用自己的文件最后合并，所以它能补上只有它知道的东西。两个互相冲突的声明是错误，报错会同时点名两个文件，并且在构建开始前就检查。
+
+#### Android 库 {#android-libraries}
+
+有些 Android SDK 只以 Maven 库的形式发布，比如 Play Billing 就是一个 AAR。需要它的 package 在 `android/maven.txt` 里写明，每行一个 `group:artifact:version`：
+
+```text
+# The Play Billing client.
+com.android.billingclient:billing:9.1.0
+```
+
+只有链接了这个 package 的应用才会下载。Viso 像 Gradle 那样解析这些库（所有依赖，每个取依赖图里要求的最高版本），从 Google 的 Maven 仓库或 Maven Central 下载到 `~/.viso/android/maven`，并用仓库发布的 SHA-1 校验每个文件。APK 和 bundle 会收入每个库的类、资源、manifest 条目、native 库和 assets。下载过一次之后，离线也能构建。解析或下载失败时，构建以 `ENV_ANDROID_LIBRARY` 停止。
 
 ## 签名 {#signing}
 
