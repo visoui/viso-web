@@ -726,6 +726,14 @@ export component Inbox {
 
 On Android, put `link` in the FCM message's `data`. On the web the page goes to a link of its own origin: a link that differs from the page's URL only in its `#` fragment reaches the running app, and any other link loads that page. The message still arrives in `messages()`, marked as opened.
 
+A notification shows the picture its message names: an `https` URL in the data's `image`, or FCM's `notification.image`.
+
+```json
+{"aps": {"alert": {"title": "Ann", "body": "Look"}, "mutable-content": 1}, "image": "https://example.com/beach.jpg"}
+```
+
+On iOS this needs the plugin's `images` feature (`features = ["images"]`). It adds a notification service extension, `VisoNotificationService`, to the app. The system runs it on each push whose `aps` has `"mutable-content": 1`, and it downloads the picture and attaches it; if the download fails or runs out of time, the notification shows without it. FCM's `fcm_options.image` works too. For a device build, add a provisioning profile for `<bundle_id>.VisoNotificationService` to [`extension_profiles`](/guide/packaging#ios-app-extensions). Android downloads the picture itself, up to 5 MB within 8 seconds, and shows it when the notification is expanded. On the web, browsers that support notification images (Chrome) show it. macOS shows no picture.
+
 ## viso-ble
 
 ```rust

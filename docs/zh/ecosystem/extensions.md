@@ -726,6 +726,14 @@ export component Inbox {
 
 Android 上把 `link` 放在 FCM 消息的 `data` 里。Web 上，链接和页面同源时页面会跳过去：只有 `#` 片段不同的链接送到正在运行的应用，其他链接会加载那个页面。消息本身照样进 `messages()`，标为已点开。
 
+消息指定的图片会显示在通知里：数据里的 `image`，或 FCM 的 `notification.image`，必须是 `https` 地址。
+
+```json
+{"aps": {"alert": {"title": "Ann", "body": "Look"}, "mutable-content": 1}, "image": "https://example.com/beach.jpg"}
+```
+
+iOS 上要打开插件的 `images` feature（`features = ["images"]`），它会给应用加一个通知服务扩展 `VisoNotificationService`。`aps` 里带 `"mutable-content": 1` 的推送，系统会先交给它：它下载图片、作为附件挂上；下载失败或超时，通知就不带图显示。FCM 的 `fcm_options.image` 也认。真机构建要在 [`extension_profiles`](/zh/guide/packaging#ios-app-extensions) 里加一个 `<bundle_id>.VisoNotificationService` 的 provisioning profile。Android 自己下载图片（最多 5 MB、8 秒内），展开通知时显示。Web 上，支持通知图片的浏览器（Chrome）会显示。macOS 不显示图片。
+
 ## viso-ble
 
 ```rust

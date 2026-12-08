@@ -225,6 +225,13 @@ Viso 用 SDK 自带的 `swiftc` 把这些 Swift 编译成 `PlugIns/<Name>.appex`
 
 应用和它的扩展通过 app group 共享数据。应用或扩展的 entitlements 文件里，只要写了 `com.apple.security.application-groups` 并给一个空 array，就是请 Viso 分配一个：用 `[package.ios] app_group`，没设就用 `group.<bundle_id>`。Viso 用它签名应用和每个扩展，并以 `VisoAppGroup` 写进各自的 Info.plist，运行时从这里读取。在真机上，每个扩展用 `[package.ios] extension_profiles` 里属于它的 provisioning profile 签名，而且每个 profile 都必须允许这个 group。
 
+package 也可以让某个扩展只在应用打开它的某个 feature 时才带上：在它的 `Cargo.toml` 里用 `[package.metadata.viso.extensions]` 写明 feature。没打开这个 feature 的应用不带这个扩展，也不需要为它准备 profile：
+
+```toml
+[package.metadata.viso.extensions]
+VisoNotificationService = { feature = "images" }
+```
+
 #### Android 库 {#android-libraries}
 
 有些 Android SDK 只以 Maven 库的形式发布，比如 Play Billing 就是一个 AAR。需要它的 package 在 `android/maven.txt` 里写明，每行一个 `group:artifact:version`：

@@ -225,6 +225,13 @@ Viso compiles the Swift with the SDK's `swiftc` into `PlugIns/<Name>.appex`. The
 
 An app and its extensions share data through an app group. An entitlements file of the app or of an extension that names `com.apple.security.application-groups` with an empty array asks Viso for one: `[package.ios] app_group`, or `group.<bundle_id>` when that is not set. Viso signs the app and every extension with it and writes it as `VisoAppGroup` into each one's Info.plist, where they read it at run time. On a device, each extension is signed under its own provisioning profile, from `[package.ios] extension_profiles`, and every profile must allow the group.
 
+A package can carry an extension only for apps that turn on one of its features. Its `Cargo.toml` names the feature under `[package.metadata.viso.extensions]`; an app without that feature gets no extension, and needs no profile for it:
+
+```toml
+[package.metadata.viso.extensions]
+VisoNotificationService = { feature = "images" }
+```
+
 #### Android libraries
 
 Some Android SDKs ship only as Maven libraries: Play Billing, for one, is an AAR. A package that needs one names it in `android/maven.txt`, one `group:artifact:version` a line:
