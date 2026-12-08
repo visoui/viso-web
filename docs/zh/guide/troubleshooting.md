@@ -113,6 +113,10 @@ cargo install wasm-bindgen-cli --version <version>
 
 包只按没有身份时平台允许的程度签了名——ad hoc、debug keystore，或者根本没签。配置一个身份（见[签名](/zh/guide/packaging#signing)），或者传 `--signing required` 把它变成错误。
 
+### `PACKAGE_UPDATE_KEY`
+
+`VISO_UPDATE_SIGNING_KEY` 不是 `[package.update] public_key` 对应的 secret。用那个公钥构建的应用会拒绝它签的包。请设成 `viso updater keygen` 当时和公钥一起打印的 secret。secret 丢了的话，生成新密钥，并在下次更新之前先发布一个带新公钥的版本。见[桌面应用的更新](/zh/guide/packaging#updates-for-desktop-apps)。
+
 ### `EXPORT_CONFLICT`
 
 导出目录里有不是导出写的文件，或者之后被改过的文件。把你的修改挪到别处，或者传 `--force`。

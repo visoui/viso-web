@@ -21,6 +21,7 @@ Platforms: **mac** macOS · **iOS** · **And** Android · **Win** Windows · **L
 | `viso-dir` | Standard directories: config, cache, data, documents, downloads… | mac · iOS · And · Win · Lin |
 | `viso-background` | Background tasks the OS runs while the app is suspended or closed | iOS · And · mac (while running) · Web |
 | `viso-push` | Push notifications: the device token and incoming messages over APNs, FCM and Web Push | mac · iOS · And · Web |
+| `viso-updater` | Self-updates for desktop apps from a signed feed: check, download, verify, replace the installed app, restart | mac · Win · Lin |
 
 ### Media and devices
 
@@ -747,6 +748,7 @@ A `foreground_action` brings the app forward; a plain `action` is handled withou
 | `viso-screen-capture` | `sources()`, `start(&source, CaptureOptions, on_frame)`, `request_permission()` |
 | `viso-sensors` | `watch_accelerometer(SensorInterval::NORMAL, \|e\| ..)`, `watch_gyroscope`, `watch_light`, … |
 | `viso-video` | `VideoDecoder::open(path)`, `.seek(..)`, `.next_frame()`; `VideoEncoder::create(..)`, `.push(picture, pts)`; `StreamEncoder::set_bitrate(..)` |
+| `viso-updater` | `Updater::from_build()?.check().await` → `Some(update)`; `update.download_with(\|got, of\| ..)`, `.install()`, `.restart()`; `viso::updater` in `.vs` (`dsl` feature) |
 | `viso-xr-remote` | `RemoteHost::bind(addr)` on the desktop, `RemoteClient` on the headset |
 
 Each crate's documentation lists per-platform notes such as minimum Android API 26, entitlements, and what happens without a desktop session bus. Several crates have a default `desktop` feature for Linux's D-Bus services. Turn it off for embedded boards without a session bus.

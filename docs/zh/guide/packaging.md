@@ -260,6 +260,44 @@ viso package android --signing required
 Add-AppxPackage -AllowUnsigned .\notes-1.0.0-x86_64.msix
 ```
 
+## 桌面应用的更新 {#updates-for-desktop-apps}
+
+桌面应用可以借 [`viso-updater`](/zh/ecosystem/extensions#network-and-data) 插件，从你托管的更新源自行更新。先生成项目的更新密钥：
+
+```bash
+viso updater keygen
+```
+
+它会打印一个公钥和一个 secret。公钥写进 `Viso.toml`，构建时内置到应用里：
+
+```toml
+[package.update]
+feed = "https://example.com/notes/update.json"
+public_key = "WMbijmNn6dZQXunA6b/2bG8t1/ljjvDRhHMWIU2XMu4="
+```
+
+secret 用来签每个版本。它只打印这一次，所以要存进 CI 的机密存储，绝不放进仓库。把它放进 `VISO_UPDATE_SIGNING_KEY` 后，macOS、Windows、Linux 上的 `viso package` 会在安装包旁写出 `update.json`。这个文件记录包的大小、SHA-256，以及对这两项和版本号的 Ed25519 签名。
+
+- 没有 secret 时照常打包，并警告 `PACKAGE_UPDATE_UNSIGNED`。
+- secret 对应的公钥不是项目的公钥时，在构建前就以 `PACKAGE_UPDATE_KEY` 失败。
+
+各平台分别打包后，把它们的条目合并成更新源：
+
+```bash
+viso updater feed mac/update.json win/update.json linux/update.json \
+    --notes "Faster sync" --out site/notes/update.json
+```
+
+每个条目都会用项目的公钥校验。把更新源和安装包放在一起上传。安装包放在别处时，用 `--base-url` 传入那个地址。
+
+只有同时满足以下几点，应用才会安装：
+
+- 版本比自己新；
+- 下载到的文件大小和 SHA-256 与条目一致；
+- 条目能用构建时内置的公钥验证通过。
+
+macOS 上用磁盘映像里的 `.app` 替换已安装的 bundle。Windows 和 Linux 上用 zip 或 tar.gz 里的文件替换程序所在目录里的文件。MSIX 安装由 Windows 自己更新，手机和 Web 由各自的商店或站点更新。
+
 ## 构建前先检查 {#check-before-you-build}
 
 ```bash

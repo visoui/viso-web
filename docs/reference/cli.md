@@ -10,7 +10,7 @@ MOBILE DEV ENVIRONMENT  android, ios
 DEVELOP                 run, build, serve
 LANGUAGE                fmt, check, schema, explain, dump, lsp
 TEST / DEBUG            test, snapshot, preview, inspect, profile, game
-DELIVERY                package, export
+DELIVERY                package, updater, export
 MAINTENANCE             update, clean, completion
 ```
 
@@ -1215,6 +1215,33 @@ cd dist/web/site && python3 -m http.server 8080    # serves .wasm as application
 ```
 
 A shipping build needs `wasm-opt` (Binaryen). See [Web](/guide/web#build-a-site) for the profile settings.
+
+## viso updater
+
+Make the key a desktop app's updates are signed with, and the feed it checks for them. See [Updates for desktop apps](/guide/packaging#updates-for-desktop-apps).
+
+```text
+viso updater keygen
+viso updater feed <ENTRY>... [--notes <TEXT>] [--base-url <URL>] [--out <FILE>]
+```
+
+`keygen` needs no project. It prints a new key's public key, for `[package.update] public_key`, and its secret, for `VISO_UPDATE_SIGNING_KEY`. With `--json` it is one `result`: `{"public_key","secret"}`.
+
+`feed` merges the `update.json` each platform's `viso package` wrote into one feed, by default `./update.json`.
+
+| Option | Meaning |
+|---|---|
+| `<ENTRY>...` | the `update.json` beside each platform's package of the release |
+| `--notes <TEXT>` | the release notes the app shows with the update |
+| `--base-url <URL>` | where the packages are served, put before each file name; by default each sits beside the feed |
+| `--out <FILE>` | the file to write, replaced whole |
+
+Every entry must be of the same version and verify against the project's `public_key`; otherwise the command fails with `PACKAGE_UPDATE_FEED` (exit 6). With `--json` the result is `{"path","version","targets"}`.
+
+```bash
+viso updater keygen
+viso updater feed dist/*/update.json --notes "Faster sync"
+```
 
 ## viso export
 

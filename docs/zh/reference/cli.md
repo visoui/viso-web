@@ -10,7 +10,7 @@ MOBILE DEV ENVIRONMENT  android, ios
 DEVELOP                 run, build, serve
 LANGUAGE                fmt, check, schema, explain, dump, lsp
 TEST / DEBUG            test, snapshot, preview, inspect, profile, game
-DELIVERY                package, export
+DELIVERY                package, updater, export
 MAINTENANCE             update, clean, completion
 ```
 
@@ -1215,6 +1215,33 @@ cd dist/web/site && python3 -m http.server 8080    # serves .wasm as application
 ```
 
 shipping 构建需要 `wasm-opt`（Binaryen）。profile 设置见 [Web](/zh/guide/web#build-a-site)。
+
+## viso updater
+
+生成桌面应用更新所用的签名密钥，以及应用检查的更新源。见[桌面应用的更新](/zh/guide/packaging#updates-for-desktop-apps)。
+
+```text
+viso updater keygen
+viso updater feed <ENTRY>... [--notes <TEXT>] [--base-url <URL>] [--out <FILE>]
+```
+
+`keygen` 不需要项目。它打印新密钥的公钥（写进 `[package.update] public_key`）和 secret（放进 `VISO_UPDATE_SIGNING_KEY`）。加 `--json` 时输出一条 `result`：`{"public_key","secret"}`。
+
+`feed` 把各平台 `viso package` 写出的 `update.json` 合并为一个更新源，默认写到 `./update.json`。
+
+| 选项 | 含义 |
+|---|---|
+| `<ENTRY>...` | 同一版本各平台安装包旁的 `update.json` |
+| `--notes <TEXT>` | 应用随更新显示的更新说明 |
+| `--base-url <URL>` | 安装包所在的地址，加在每个文件名前；默认每个包都和更新源放在一起 |
+| `--out <FILE>` | 要写的文件，整体替换 |
+
+所有条目必须是同一版本，且都能用项目的 `public_key` 验证通过，否则以 `PACKAGE_UPDATE_FEED` 失败（exit 6）。加 `--json` 时结果为 `{"path","version","targets"}`。
+
+```bash
+viso updater keygen
+viso updater feed dist/*/update.json --notes "Faster sync"
+```
 
 ## viso export
 

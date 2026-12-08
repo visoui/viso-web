@@ -466,6 +466,9 @@ CLI 自己的错误码按失败的对象命名，每个错误码对应唯一的�
 | PACKAGE_SIGNING | 6 | 无法按 `--signing` 的要求签名。 |
 | PACKAGE_UNSIGNED | 6 | 包的签名不足以在其他设备上安装。 |
 | PACKAGE_ARCHIVE | 6 | 无法生成包或其压缩包。 |
+| PACKAGE_UPDATE_KEY | 6 | 更新签名密钥不是项目的密钥。 |
+| PACKAGE_UPDATE_UNSIGNED | 6 | 未设置更新签名密钥，包里没有更新条目。 |
+| PACKAGE_UPDATE_FEED | 6 | 无法用给出的条目生成更新源。 |
 | EXPORT_HTML_DYNAMIC_REQUIRED | 1 | 要求了 `--static`，但 view 在运行时会变化。 |
 | EXPORT_HTML_GPU_ONLY_NODE | 1 | 只有 Viso 渲染器能画的节点没有 HTML 形式。 |
 | EXPORT_SOLID_GPU_ONLY_NODE | 1 | 只有 Viso 渲染器能画的节点没有 SolidJS 形式。 |

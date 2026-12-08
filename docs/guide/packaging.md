@@ -260,6 +260,44 @@ With an icon, `viso package` also writes an MSIX. A signed MSIX needs `publisher
 Add-AppxPackage -AllowUnsigned .\notes-1.0.0-x86_64.msix
 ```
 
+## Updates for desktop apps
+
+A desktop app can update itself with the [`viso-updater`](/ecosystem/extensions#network-and-data) plugin, from a feed you serve. First, make the project's update key:
+
+```bash
+viso updater keygen
+```
+
+It prints a public key and a secret. The public key goes in `Viso.toml` and is built into the app:
+
+```toml
+[package.update]
+feed = "https://example.com/notes/update.json"
+public_key = "WMbijmNn6dZQXunA6b/2bG8t1/ljjvDRhHMWIU2XMu4="
+```
+
+The secret signs each release. It is printed only this once, so keep it in your CI's secret store, never in the repository. With it in `VISO_UPDATE_SIGNING_KEY`, `viso package` on macOS, Windows and Linux writes `update.json` beside the package. That file holds the package's size, its SHA-256, and an Ed25519 signature over both and the version.
+
+- Without the secret, the package is made as usual and `PACKAGE_UPDATE_UNSIGNED` warns.
+- A secret whose public key is not the project's fails with `PACKAGE_UPDATE_KEY` before anything is built.
+
+Package each platform, then merge their entries into the feed:
+
+```bash
+viso updater feed mac/update.json win/update.json linux/update.json \
+    --notes "Faster sync" --out site/notes/update.json
+```
+
+Each entry is checked against the project's key. Upload the feed with the packages beside it. If the packages are served from somewhere else, pass that URL with `--base-url`.
+
+The app installs a package only if all of these hold:
+
+- it is a newer version than the app's own;
+- its download has the size and SHA-256 its entry says;
+- its entry verifies against the key the app was built with.
+
+On macOS the disk image's `.app` replaces the installed bundle. On Windows and Linux the zip's or tar.gz's files replace the program's, in the folder it was unpacked to. An MSIX install is updated by Windows, and phones and the web update through their stores.
+
 ## Check before you build
 
 ```bash

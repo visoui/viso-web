@@ -21,6 +21,7 @@
 | `viso-dir` | 标准目录：配置、缓存、数据、文档、下载…… | mac · iOS · And · Win · Lin |
 | `viso-background` | 应用挂起或关闭时由系统运行的后台任务 | iOS · And · mac（运行期间）· Web |
 | `viso-push` | 推送通知：经 APNs、FCM、Web Push 获取设备 token、接收消息 | mac · iOS · And · Web |
+| `viso-updater` | 桌面应用从签名的更新源自行更新：检查、下载、校验、替换已安装的应用、重启 | mac · Win · Lin |
 
 ### 媒体与设备 {#media-and-devices}
 
@@ -747,6 +748,7 @@ match responses.next().await {
 | `viso-screen-capture` | `sources()`、`start(&source, CaptureOptions, on_frame)`、`request_permission()` |
 | `viso-sensors` | `watch_accelerometer(SensorInterval::NORMAL, \|e\| ..)`、`watch_gyroscope`、`watch_light`…… |
 | `viso-video` | `VideoDecoder::open(path)`、`.seek(..)`、`.next_frame()`；`VideoEncoder::create(..)`、`.push(picture, pts)`；`StreamEncoder::set_bitrate(..)` |
+| `viso-updater` | `Updater::from_build()?.check().await` → `Some(update)`；`update.download_with(\|got, of\| ..)`、`.install()`、`.restart()`；`.vs` 里的 `viso::updater`（`dsl` feature） |
 | `viso-xr-remote` | 桌面端 `RemoteHost::bind(addr)`，头显端 `RemoteClient` |
 
 各 crate 的文档写有各平台的细节，比如最低 Android API 26、所需 entitlement、没有桌面 session bus 时的行为。有几个 crate 带默认开启的 `desktop` feature，用于 Linux 的 D-Bus 服务；没有 session bus 的嵌入式板子上可以关掉它。

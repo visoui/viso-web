@@ -156,6 +156,21 @@ id = "new-note"
 title = "New Note"
 ```
 
+### `[package.update]` {#package-update}
+
+The feed a desktop app checks for updates, and the key what it installs must be signed with. Give both keys or neither. See [Updates for desktop apps](/guide/packaging#updates-for-desktop-apps).
+
+| Key | Type | Default | Meaning |
+|---|---|---|---|
+| `feed` | string | — | the feed's URL: `https`, or `http` only to `localhost`, `127.0.0.1` or `[::1]` |
+| `public_key` | string | — | the Ed25519 public key `viso updater keygen` printed, in Base64 |
+
+```toml
+[package.update]
+feed = "https://example.com/notes/update.json"
+public_key = "WMbijmNn6dZQXunA6b/2bG8t1/ljjvDRhHMWIU2XMu4="
+```
+
 ### `[package.macos]`
 
 | Key | Type | Default | Meaning |

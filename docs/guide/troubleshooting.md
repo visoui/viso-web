@@ -113,6 +113,10 @@ See [Hot reload](/guide/hot-reload).
 
 The package was signed only as far as the platform allows without an identity — ad hoc, the debug keystore, or not at all. Configure an identity (see [Signing](/guide/packaging#signing)), or pass `--signing required` to make this an error.
 
+### `PACKAGE_UPDATE_KEY`
+
+`VISO_UPDATE_SIGNING_KEY` is not the secret of `[package.update] public_key`. An app built with that key would refuse what it signs. Set the secret `viso updater keygen` printed beside the public key. If the secret is lost, make a new key and ship its public key in a release before the next update. See [Updates for desktop apps](/guide/packaging#updates-for-desktop-apps).
+
 ### `EXPORT_CONFLICT`
 
 The export directory holds files the export did not write, or that were edited since. Move your edits elsewhere, or pass `--force`.

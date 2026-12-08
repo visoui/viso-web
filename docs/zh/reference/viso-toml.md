@@ -156,6 +156,21 @@ id = "new-note"
 title = "New Note"
 ```
 
+### `[package.update]` {#package-update}
+
+桌面应用检查更新的更新源，以及所装内容必须使用的签名密钥。两个 key 要么都写，要么都不写。见[桌面应用的更新](/zh/guide/packaging#updates-for-desktop-apps)。
+
+| Key | 类型 | 默认值 | 含义 |
+|---|---|---|---|
+| `feed` | string | — | 更新源的 URL：`https`；`http` 只能指向 `localhost`、`127.0.0.1` 或 `[::1]` |
+| `public_key` | string | — | `viso updater keygen` 打印的 Ed25519 公钥，Base64 |
+
+```toml
+[package.update]
+feed = "https://example.com/notes/update.json"
+public_key = "WMbijmNn6dZQXunA6b/2bG8t1/ljjvDRhHMWIU2XMu4="
+```
+
 ### `[package.macos]`
 
 | Key | 类型 | 默认值 | 含义 |
