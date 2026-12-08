@@ -52,6 +52,7 @@ Platforms: **mac** macOS · **iOS** · **And** Android · **Win** Windows · **L
 | `viso-file-picker` | Native open and save dialogs, plus photo and video pickers. No permission needed | mac · iOS · And · Win · Lin · Web |
 | `viso-call` | The system's call UI: calls ring on the lock screen and show in the system's call screen and log (CallKit, Telecom); VoIP pushes ring them while the app is closed | iOS · And · mac · Win · Lin · Web |
 | `viso-local-notification` | Show, replace and withdraw local notifications with action buttons, hear the user's responses, and ask permission | mac · iOS · And · Win · Lin · Web |
+| `viso-home-widget` | Home-screen widgets and Live Activities: what the app's widget shows and when, and something under way the user follows from the Lock Screen and the Dynamic Island (WidgetKit, ActivityKit, app widgets) | iOS · And |
 | `viso-auth` | Biometric checks: Touch ID, Face ID, Optic ID, Windows Hello, BiometricPrompt, fprintd, WebAuthn | mac · iOS · And · Win · Lin · Web |
 | `viso-auth-web` | OAuth and SSO through a system-managed browser session | iOS |
 | `viso-open` | Open a URI (`https:`, `tel:`, `mailto:`, `file:`…) in the app that handles it | mac · iOS · And · Win · Lin |
@@ -786,6 +787,47 @@ match responses.next().await {
 ```
 
 A `foreground_action` brings the app forward; a plain `action` is handled without it. macOS, iOS and Linux show the buttons. Windows and the web report only opened and dismissed. Android shows the notification without buttons for now. An urgent notification is time-sensitive on Apple's systems (it breaks through a Focus only for an app with the `com.apple.developer.usernotifications.time-sensitive` entitlement), critical on Linux, and stays up on the web.
+
+## viso-home-widget
+
+Home-screen widgets and Live Activities, with no Swift or Kotlin of the app's own. The crate's widget shows a title over a large value, with a line under it, on a color or on any PNG, such as a chart the app drew or a photo. Tapping it opens the app with a link. iOS uses WidgetKit and ActivityKit, Android an app widget and an ongoing notification.
+
+```rust
+use std::time::{Duration, SystemTime};
+use viso_home_widget::{Activities, ActivityState, Color, Content, Dismissal, Timeline, Widgets, TEMPLATE};
+
+let widgets = Widgets::new();
+let midnight = SystemTime::now() + Duration::from_secs(3 * 3600);
+let timeline = Timeline::now(
+    Content::new().title("Steps").value("8 214").background(Color::rgb(0x1E, 0x88, 0xE5)),
+)
+.then(midnight, Content::new().title("Steps").value("0"));
+widgets.set_timeline(TEMPLATE, &timeline).await?;
+
+let activities = Activities::new();
+let id = activities
+    .start("Order 1042", &ActivityState::new("Out for delivery").value("3 stops").progress(0.6))
+    .await?;
+activities.end(&id, Some(&ActivityState::new("Delivered")), Dismissal::Default).await?;
+```
+
+| Call | Does |
+|---|---|
+| `show(content)`, `set_timeline(kind, timeline)`, `clear(kind)` | what the widget shows, and from when; the system moves to the next entry on time without waking the app |
+| `placed()`, `request_pin()`, `reload(kind)` | the widgets on the user's home screens; ask Android's launcher to place one; draw them again |
+| `start(name, state)`, `update(id, state)`, `end(id, last, dismissal)`, `running()` | a Live Activity: a title, a value, a line, a progress or a countdown to an end, a tint, a link |
+
+On iOS 16.2 and later, the app carries the `VisoWidget` extension, which the packager compiles from the crate. The widget comes in the home screen's three sizes and the Lock Screen's three. The app and the extension share an app group Viso names. A device build signs the extension with a profile from `[package.ios] extension_profiles` (see [iOS app extensions](/guide/packaging#ios-app-extensions)). The Live Activity shows on the Lock Screen and in the Dynamic Island.
+
+On Android the widget is an app widget the user resizes. A Live Activity is an ongoing notification with a bar or a chronometer, which Android 16 QPR1 and later may promote to a status-bar chip. It needs leave to notify, which `viso-local-notification` asks for. An ended activity stays up for four hours unless it is dismissed `Immediately` or `At` an instant.
+
+An app that wants a widget of its own turns the crate's off and still sets timelines here:
+- on iOS, with `default-features = false`;
+- on Android, by setting the `viso_widget_enabled` bool resource to `false`.
+
+Its widget then reads the JSON the crate writes, from the app group on iOS and from the shared preferences on Android. The crate's README gives the format.
+
+In `.vs`, the `viso::home_widget` library (`dsl` feature) has `show_widget`, `clear_widget`, `placed_widgets`, `pin_widget`, `start_activity`, `update_activity`, `end_activity` and `running_activities`. Colors are `#RRGGBB` or `#RRGGBBAA`, and times are milliseconds since the epoch. `Widgets::mock` and `Activities::mock` keep everything in memory for tests.
 
 ## viso-crash
 

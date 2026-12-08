@@ -52,6 +52,7 @@
 | `viso-file-picker` | 原生打开/保存对话框、照片与视频选择器，不需要权限 | mac · iOS · And · Win · Lin · Web |
 | `viso-call` | 系统通话界面：来电在锁屏响铃，显示在系统通话界面和通话记录里（CallKit、Telecom）；应用关闭时 VoIP 推送也能响铃 | iOS · And · mac · Win · Lin · Web |
 | `viso-local-notification` | 显示、替换、撤回带按钮的本地通知，接收用户的响应，申请权限 | mac · iOS · And · Win · Lin · Web |
+| `viso-home-widget` | 主屏小组件与实时活动：应用的小组件显示什么、何时显示，以及用户在锁屏和灵动岛上跟进的进行中事项（WidgetKit、ActivityKit、App Widget） | iOS · And |
 | `viso-auth` | 生物识别：Touch ID、Face ID、Optic ID、Windows Hello、BiometricPrompt、fprintd、WebAuthn | mac · iOS · And · Win · Lin · Web |
 | `viso-auth-web` | 通过系统托管的浏览器会话完成 OAuth 与 SSO | iOS |
 | `viso-open` | 用对应的应用打开 URI（`https:`、`tel:`、`mailto:`、`file:`……） | mac · iOS · And · Win · Lin |
@@ -786,6 +787,47 @@ match responses.next().await {
 ```
 
 `foreground_action` 会把应用切到前台，普通的 `action` 不会。macOS、iOS 和 Linux 会显示按钮；Windows 和 Web 只回报点开和划掉；Android 目前显示不带按钮的通知。紧急通知在苹果系统上是 time-sensitive（只有带 `com.apple.developer.usernotifications.time-sensitive` entitlement 的应用才能穿透专注模式），在 Linux 上是 critical，在 Web 上会一直留着。
+
+## viso-home-widget
+
+主屏小组件与实时活动（Live Activity），应用不用写一行 Swift 或 Kotlin。插件自带的小组件显示一个标题、一个大号数值和其下的一行字，背景可以是纯色，也可以是任意 PNG：应用画好的图表、一张照片都行；点一下用一个链接打开应用。iOS 上用 WidgetKit 与 ActivityKit，Android 上用 App Widget 与常驻通知。
+
+```rust
+use std::time::{Duration, SystemTime};
+use viso_home_widget::{Activities, ActivityState, Color, Content, Dismissal, Timeline, Widgets, TEMPLATE};
+
+let widgets = Widgets::new();
+let midnight = SystemTime::now() + Duration::from_secs(3 * 3600);
+let timeline = Timeline::now(
+    Content::new().title("Steps").value("8 214").background(Color::rgb(0x1E, 0x88, 0xE5)),
+)
+.then(midnight, Content::new().title("Steps").value("0"));
+widgets.set_timeline(TEMPLATE, &timeline).await?;
+
+let activities = Activities::new();
+let id = activities
+    .start("Order 1042", &ActivityState::new("Out for delivery").value("3 stops").progress(0.6))
+    .await?;
+activities.end(&id, Some(&ActivityState::new("Delivered")), Dismissal::Default).await?;
+```
+
+| 调用 | 作用 |
+|---|---|
+| `show(content)`、`set_timeline(kind, timeline)`、`clear(kind)` | 小组件显示什么、从何时起显示；系统到点自己切到下一条，不用唤醒应用 |
+| `placed()`、`request_pin()`、`reload(kind)` | 用户主屏上放了哪些小组件；请 Android 启动器放一个；让它们重画 |
+| `start(name, state)`、`update(id, state)`、`end(id, last, dismissal)`、`running()` | 实时活动：标题、数值、一行字、进度或到结束时刻的倒计时、强调色、链接 |
+
+iOS 16.2 起，应用会带上 `VisoWidget` 扩展，由打包器从插件编译。小组件有主屏的三种尺寸和锁屏的三种尺寸。应用与扩展共用一个由 Viso 命名的 App Group。真机构建时，用 `[package.ios] extension_profiles` 里的 profile 给扩展签名（见 [iOS app extension](/zh/guide/packaging#ios-app-extensions)）。实时活动显示在锁屏和灵动岛上。
+
+Android 上的小组件是用户可以调整大小的 App Widget。实时活动是一条带进度条或计时器的常驻通知，Android 16 QPR1 起系统可能把它提升为状态栏上的胶囊。它需要通知权限，用 `viso-local-notification` 申请。活动结束后，通知默认再留四小时；也可以选 `Immediately` 立即撤掉，或者用 `At` 留到某个时刻。
+
+想要自己样式的小组件，可以关掉插件自带的，时间线照样用这个插件设置：
+- iOS 上用 `default-features = false`；
+- Android 上把 bool 资源 `viso_widget_enabled` 设为 `false`。
+
+然后由应用自己的小组件读取插件写下的 JSON：iOS 上在 App Group 里，Android 上在 SharedPreferences 里。格式见插件的 README。
+
+`.vs` 里，`viso::home_widget` 库（`dsl` feature）提供 `show_widget`、`clear_widget`、`placed_widgets`、`pin_widget`、`start_activity`、`update_activity`、`end_activity` 和 `running_activities`。颜色写作 `#RRGGBB` 或 `#RRGGBBAA`，时间是自 epoch 起的毫秒数。测试时用 `Widgets::mock` 与 `Activities::mock`，所有数据都留在内存里。
 
 ## viso-crash
 
