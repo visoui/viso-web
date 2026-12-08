@@ -23,6 +23,7 @@ Platforms: **mac** macOS · **iOS** · **And** Android · **Win** Windows · **L
 | `viso-push` | Push notifications: the device token and incoming messages over APNs, FCM and Web Push | mac · iOS · And · Web |
 | `viso-updater` | Self-updates for desktop apps from a signed feed: check, download, verify, replace the installed app, restart | mac · Win · Lin |
 | `viso-crash` | Crash reports: panics, native crashes, uncaught Objective-C and Java exceptions and hangs, with the last lines the app kept; sent at a later launch or handed to the app | mac · iOS · And · Win · Lin |
+| `viso-iap` | In-app purchases: products, purchases, transactions, restores and subscription status, with the proof the app's server checks; StoreKit 2 and Play Billing | mac · iOS · And |
 
 ### Media and devices
 
@@ -751,6 +752,34 @@ fn main() {
 Each report also carries the app's version, the last 50 lines kept with `breadcrumb` (or logged through `log`, with the `log` feature), and the tags set with `set_tag`. It is sent as a multipart form with the minidump as `upload_file_minidump`, the field Breakpad, Crashpad and Sentry servers read. `Crashes::send_all(url)` sends them when the app chooses, for example once the user agrees, and `Crashes::reports()` lists them. The frames are named with the symbols `viso package` keeps beside each package; see [Debug symbols](/guide/packaging#debug-symbols).
 
 On a desktop a native crash is written by a monitor, the app's own program started a second time, which is why `install` comes first. iOS tells of a crash through MetricKit at a later launch. Android 11 and later records native crashes and ANRs, which are read at the next launch. The web keeps no reports. In `.vs`, the `viso::crash` library (`dsl` feature) has `reports`, `send`, `discard`, `breadcrumb` and `set_tag`.
+
+## viso-iap
+
+In-app purchases on the App Store (StoreKit 2) and Google Play (Play Billing). Make the `Store` as the app starts and take its `transactions()` then: renewals, a parent's approval, a purchase on another device and anything left unfinished come there.
+
+```rust
+use viso_iap::{Options, Outcome, Store};
+
+let store = Store::new();
+let mut transactions = store.transactions();
+let products = store.products(&["coins.100", "pro.monthly"]).await?;
+if let Outcome::Purchased(transaction) = store.purchase("coins.100", &Options::new()).await? {
+    // Your server checks `transaction.proof` with the store, then grants it.
+    store.consume(&transaction).await?;
+}
+```
+
+| Call | Answers |
+|---|---|
+| `products(ids)` | each `Product` the store sells this user: kind, title, `price.display` in their currency, a subscription's period and offers |
+| `purchase(id, options)` | `Outcome::Purchased(transaction)`, or `Outcome::Pending` (Ask to Buy, a slow payment; it comes on the stream later); `Cancelled` when the user backs out |
+| `finish(t)`, `consume(t)` | tell the store the app granted it: `finish` for what the user keeps, `consume` for what is used up and bought again |
+| `entitlements()`, `restore()` | what the user owns; `restore` first brings the device's copy up to date, for a "Restore purchases" button |
+| `subscriptions(ids)` | each subscription's `Status`: active, grace period, billing retry, expired, revoked |
+
+The plugin verifies nothing your server should: every `Transaction` carries its `Proof`, the App Store's signed JWS or Google Play's purchase token, which the server checks with the store before granting anything. Google Play refunds a purchase left unfinished for three days.
+
+On Android the plugin's `android/maven.txt` declares Play Billing, so Viso fetches it into the APK (see [Android libraries](/guide/packaging#android-libraries)); the Play Store must be signed in. On Apple platforms the plugin's Swift half is built with Xcode; a macOS app using it needs macOS 12. In `.vs`, the `viso::iap` library (`dsl` feature) has `products`, `purchase`, `finish`, `consume`, `entitlements`, `restore`, `subscriptions`, `next_transaction` and `owns`; `Store::mock` answers from a catalog in tests.
 
 ## Other plugins at a glance
 

@@ -23,6 +23,7 @@
 | `viso-push` | 推送通知：经 APNs、FCM、Web Push 获取设备 token、接收消息 | mac · iOS · And · Web |
 | `viso-updater` | 桌面应用从签名的更新源自行更新：检查、下载、校验、替换已安装的应用、重启 | mac · Win · Lin |
 | `viso-crash` | 崩溃报告：panic、原生崩溃、未捕获的 Objective-C 与 Java 异常、卡死，附带应用最近记下的几行；下次启动时发送，或交给应用处理 | mac · iOS · And · Win · Lin |
+| `viso-iap` | 应用内购买：商品、购买、交易、恢复购买和订阅状态，附带交给服务端校验的凭证；StoreKit 2 与 Play Billing | mac · iOS · And |
 
 ### 媒体与设备 {#media-and-devices}
 
@@ -751,6 +752,34 @@ fn main() {
 每份报告还带有应用版本、用 `breadcrumb` 记下（或开启 `log` feature 后经 `log` 输出）的最近 50 行，以及用 `set_tag` 设置的标签。报告以 multipart 表单发送，minidump 放在 `upload_file_minidump` 字段，Breakpad、Crashpad 和 Sentry 的服务端都读这个字段。`Crashes::send_all(url)` 由应用决定何时发送（比如用户同意之后），`Crashes::reports()` 列出所有报告。调用帧要用 `viso package` 在每个安装包旁边保留的符号文件来还原，见[调试符号](/zh/guide/packaging#debug-symbols)。
 
 桌面上原生崩溃由一个监视进程写出，也就是应用自己的程序再启动一次，所以 `install` 必须最先调用。iOS 通过 MetricKit 在之后某次启动时告知崩溃。Android 11 及以上会记录原生崩溃和 ANR，在下次启动时读取。Web 上不保存报告。在 `.vs` 里，`viso::crash` 库（`dsl` feature）提供 `reports`、`send`、`discard`、`breadcrumb` 和 `set_tag`。
+
+## viso-iap
+
+App Store（StoreKit 2）和 Google Play（Play Billing）上的应用内购买。应用启动时创建 `Store` 并调用 `transactions()`：续订、家长批准、在别的设备上的购买，以及之前没有完成的交易，都从这里来。
+
+```rust
+use viso_iap::{Options, Outcome, Store};
+
+let store = Store::new();
+let mut transactions = store.transactions();
+let products = store.products(&["coins.100", "pro.monthly"]).await?;
+if let Outcome::Purchased(transaction) = store.purchase("coins.100", &Options::new()).await? {
+    // 你的服务端先向商店校验 `transaction.proof`，再发放商品。
+    store.consume(&transaction).await?;
+}
+```
+
+| 调用 | 返回 |
+|---|---|
+| `products(ids)` | 商店卖给这个用户的每个 `Product`：类型、名称、按用户货币显示的 `price.display`，订阅还有周期和优惠 |
+| `purchase(id, options)` | `Outcome::Purchased(transaction)`，或 `Outcome::Pending`（Ask to Buy、到账慢的付款，之后从交易流里来）；用户取消时为 `Cancelled` |
+| `finish(t)`、`consume(t)` | 告诉商店应用已经发放：用户保留的东西用 `finish`，用完可以再买的用 `consume` |
+| `entitlements()`、`restore()` | 用户现在拥有的东西；`restore` 会先把设备上的副本和商店同步，用于「恢复购买」按钮 |
+| `subscriptions(ids)` | 每个订阅的 `Status`：有效、宽限期、扣款重试、已过期、已撤销 |
+
+该由服务端做的校验，插件一律不做：每个 `Transaction` 都带着 `Proof`，即 App Store 签名的 JWS 或 Google Play 的购买 token，服务端向商店校验通过后才发放。Google Play 上三天内没有完成的购买会被退款。
+
+Android 上插件的 `android/maven.txt` 声明了 Play Billing，Viso 会把它下载进 APK（见 [Android 库](/zh/guide/packaging#android-libraries)），Play 商店需要已登录。Apple 平台上插件的 Swift 部分用 Xcode 编译；用到它的 macOS 应用需要 macOS 12。在 `.vs` 里，`viso::iap` 库（`dsl` feature）提供 `products`、`purchase`、`finish`、`consume`、`entitlements`、`restore`、`subscriptions`、`next_transaction` 和 `owns`；测试里用 `Store::mock` 按商品目录应答。
 
 ## 其他插件速览 {#other-plugins-at-a-glance}
 
