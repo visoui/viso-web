@@ -142,7 +142,7 @@ fn on_open_url(&mut self, cx: &mut viso::ui::EventCx<'_>, url: &str) {
 }
 ```
 
-See [Navigation](/guide/navigation) for routing a link to a page.
+In `.vs`, any node can handle it with `on open_url(e)`, after the app; [`viso::url`](/reference/stdlib#viso-url) takes `e.url` apart. See [Navigation](/guide/navigation#deep-links) for routing a link to a page.
 
 ### Files that open the app
 
@@ -170,7 +170,7 @@ fn on_open_files(&mut self, cx: &mut viso::ui::EventCx<'_>, paths: &[std::path::
 }
 ```
 
-Each path is absolute and readable. On iOS and Android it is a copy the system made in the app's own storage, so saving it writes the copy. On Windows and Linux a second start of the app hands its files to the instance already running; a Windows build not installed from an MSIX adds itself to "Open with" for its extensions when it starts.
+In `.vs`, `on open_files(e)` hears the same batch as `e.paths`. Each path is absolute and readable. On iOS and Android it is a copy the system made in the app's own storage, so saving it writes the copy. On Windows and Linux a second start of the app hands its files to the instance already running; a Windows build not installed from an MSIX adds itself to "Open with" for its extensions when it starts.
 
 ### What linked packages declare
 

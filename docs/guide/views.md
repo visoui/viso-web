@@ -185,6 +185,7 @@ Every layout node accepts these; declaring the handler is what makes the node re
 | `hover_enter`, `hover_leave` | `HoverEvent` | Pointer hover (never on touch) |
 | `key_down`, `key_up` | `KeyEvent` | Keys while the node or a descendant has focus |
 | `link` | `LinkEvent` | A link in a `Text` is activated |
+| `open_url`, `open_files` | `OpenUrlEvent`, `OpenFilesEvent` | The app is opened with a link or files; every node with the handler hears it |
 
 Widgets add their own: `changed` on controls, `submitted` on `TextInput`,
 `selected_changed` on `Tabs`, `scroll_changed` on `Scroll`, and so on.

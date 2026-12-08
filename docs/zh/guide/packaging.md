@@ -142,7 +142,7 @@ fn on_open_url(&mut self, cx: &mut viso::ui::EventCx<'_>, url: &str) {
 }
 ```
 
-把链接路由到某个页面，见[导航](/zh/guide/navigation)。
+在 `.vs` 里，任何节点都可以用 `on open_url(e)` 处理它，时机在应用之后；[`viso::url`](/zh/reference/stdlib#viso-url) 用来拆解 `e.url`。把链接路由到某个页面，见[导航](/zh/guide/navigation#deep-links)。
 
 ### 打开应用的文件 {#files-that-open-the-app}
 
@@ -170,7 +170,7 @@ fn on_open_files(&mut self, cx: &mut viso::ui::EventCx<'_>, paths: &[std::path::
 }
 ```
 
-每个路径都是绝对路径，可以直接读。iOS 和 Android 上它是系统复制到应用自己存储里的副本，保存时写的是这份副本。Windows 和 Linux 上，应用第二次启动时会把文件转给已经在运行的实例；没有从 MSIX 安装的 Windows 构建，启动时会把自己加到这些扩展名的「打开方式」列表里。
+在 `.vs` 里，`on open_files(e)` 以 `e.paths` 收到同一批文件。每个路径都是绝对路径，可以直接读。iOS 和 Android 上它是系统复制到应用自己存储里的副本，保存时写的是这份副本。Windows 和 Linux 上，应用第二次启动时会把文件转给已经在运行的实例；没有从 MSIX 安装的 Windows 构建，启动时会把自己加到这些扩展名的「打开方式」列表里。
 
 ### 链接的 package 能声明什么 {#what-linked-packages-declare}
 

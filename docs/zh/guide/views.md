@@ -165,6 +165,7 @@ handler 能做的事：给 state 赋值，调用 action 和纯函数，`emit` �
 | `hover_enter`、`hover_leave` | `HoverEvent` | 指针悬停（触摸设备上不触发） |
 | `key_down`、`key_up` | `KeyEvent` | 节点或其后代持有焦点时的按键 |
 | `link` | `LinkEvent` | `Text` 中的链接被激活 |
+| `open_url`、`open_files` | `OpenUrlEvent`、`OpenFilesEvent` | 应用被链接或文件打开；每个写了这个 handler 的节点都会收到 |
 
 widget 还有自己的事件：控件的 `changed`、`TextInput` 的 `submitted`、`Tabs` 的 `selected_changed`、`Scroll` 的 `scroll_changed` 等。
 

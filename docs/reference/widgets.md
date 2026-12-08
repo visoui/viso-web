@@ -195,6 +195,8 @@ A node only takes part in an input when it declares a handler for it. Routed eve
 | `drop`, `drop_enter`, `drop_leave` | `DropEvent` | yes | a drop target receives data |
 | `drop_end` | `DropEnd` | yes | the source's drag ended, either dropped or put back |
 | `animation_end` | `AnimationEnd` | no | an animation started from a node reference ended |
+| `open_url` | `OpenUrlEvent` | no | the app is opened with a link it declares |
+| `open_files` | `OpenFilesEvent` | no | the app is asked to open files of its document types |
 
 The payload fields are:
 
@@ -208,6 +210,7 @@ The payload fields are:
 - `LinkEvent { url }`.
 - `DropEvent { position, kind, text, files, operation }` and `DropEnd { operation }`.
 - `AnimationEnd { target, finished }`.
+- `OpenUrlEvent { url }` and `OpenFilesEvent { paths: List<String> }`. They come from the app, not from input: every mounted node declaring one hears each link or batch of files, after the app's `Application::on_open_url` / `on_open_files`, including the link that started the app. A web page hears its own URL when it has a `#` fragment, at load and on each change; it is never opened with files.
 
 Positions are in the node's local dp.
 

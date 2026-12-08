@@ -15,6 +15,7 @@ The first form brings names in; the second brings the library, so its names read
 | [`viso::math`](#viso-math) | Number functions, vectors and quaternions |
 | [`viso::color`](#viso-color) | Wide-gamut, perceptual and bright colors |
 | [`viso::time`](#viso-time) | Waiting, the clock and stopwatches |
+| [`viso::url`](#viso-url) | The parts of a URL: scheme, host, path, query |
 | [`viso::clipboard`](#viso-clipboard) | Reading and writing the clipboard's text |
 | [`viso::appearance`](#viso-appearance) | Light and dark, and what shows behind the window |
 | [`viso::i18n`](#viso-i18n) | Translated messages |
@@ -33,6 +34,7 @@ A function marked **action** changes something outside the app, or reads somethi
 | `trim(text: String) -> String` | `text` without the white space at either end |
 | `len(text: String) -> I64` | The number of Unicode scalar values in `text` |
 | `contains(text: String, part: String) -> Bool` | Whether `part` appears in `text` |
+| `parse_int(text: String) -> Option<I64>` | The whole number `text` writes in decimal, its sign optional; `None` for anything else, spaces included, and for one past `I64` |
 
 Strings also have methods of their own, such as `s.len()` and `s.is_empty()`, and `+` joins them; see [Types](/reference/dsl/types).
 
@@ -150,6 +152,39 @@ export component Reaction {
                 }
             }
             Text("{took}")
+        }
+    }
+}
+```
+
+## viso::url {#viso-url}
+
+Pure functions that take a URL apart, for the links an app is opened with (see [Navigation](/guide/navigation#deep-links)).
+
+| Function | Returns |
+| --- | --- |
+| `scheme(url: String) -> String` | The scheme, in lower case: `notes` |
+| `host(url: String) -> String` | The host, in lower case, without a user or port: `item` |
+| `path(url: String) -> List<String>` | The path's segments, empty ones left out: `["42"]` |
+| `query(url: String, name: String) -> Option<String>` | The value of the query's first `name`; `None` when it has none |
+| `fragment(url: String) -> String` | What follows `#` |
+
+The examples are for `notes://item/42?tab=info#top`. Each part is percent-decoded, and in the query `+` is a space. A URL without `//` has no host: `notes:item/42` has the path `["item", "42"]`. A part the URL lacks is empty.
+
+```vs
+import viso::text::parse_int
+import viso::url::{host, path, query}
+
+export component Opener {
+    state shown = "nothing"
+    view {
+        Column {
+            on open_url(e) {
+                // notes://item/42?tab=info → "item 42, info"
+                let id = parse_int(path(e.url).first() ?? "") ?? 0
+                shown = "{host(e.url)} {id}, {query(e.url, "tab") ?? "main"}"
+            }
+            Text(shown)
         }
     }
 }

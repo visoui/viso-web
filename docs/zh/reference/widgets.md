@@ -195,6 +195,8 @@ Stack {
 | `drop`、`drop_enter`、`drop_leave` | `DropEvent` | 是 | 放置目标收到数据 |
 | `drop_end` | `DropEnd` | 是 | 拖放源的这次拖动结束，放下或放回 |
 | `animation_end` | `AnimationEnd` | 否 | 通过节点引用发起的动画结束 |
+| `open_url` | `OpenUrlEvent` | 否 | 应用被它声明的链接打开 |
+| `open_files` | `OpenFilesEvent` | 否 | 应用被要求打开它的文档类型的文件 |
 
 各 Payload 的字段：
 
@@ -208,6 +210,7 @@ Stack {
 - `LinkEvent { url }`。
 - `DropEvent { position, kind, text, files, operation }` 和 `DropEnd { operation }`。
 - `AnimationEnd { target, finished }`。
+- `OpenUrlEvent { url }` 和 `OpenFilesEvent { paths: List<String> }`。它们来自应用而不是输入：每个挂载着且声明了它的节点都会收到每个链接或每批文件，在应用的 `Application::on_open_url` / `on_open_files` 之后，启动应用的那个链接也一样。网页在 URL 带 `#` 片段时收到自己的 URL：载入时一次，之后每次变化一次；网页不会被用来打开文件。
 
 位置都是节点局部坐标，单位 dp。
 

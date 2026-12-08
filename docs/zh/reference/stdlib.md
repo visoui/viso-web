@@ -15,6 +15,7 @@ import viso::time
 | [`viso::math`](#viso-math) | 数学函数、向量与四元数 |
 | [`viso::color`](#viso-color) | 广色域、感知均匀和高亮度的颜色 |
 | [`viso::time`](#viso-time) | 等待、时钟与秒表 |
+| [`viso::url`](#viso-url) | URL 的各部分：scheme、host、路径、query |
 | [`viso::clipboard`](#viso-clipboard) | 读写剪贴板文本 |
 | [`viso::appearance`](#viso-appearance) | 浅色与深色，以及窗口背后显示什么 |
 | [`viso::i18n`](#viso-i18n) | 翻译后的消息 |
@@ -33,6 +34,7 @@ import viso::time
 | `trim(text: String) -> String` | 去掉 `text` 两端的空白 |
 | `len(text: String) -> I64` | `text` 中 Unicode 标量值的个数 |
 | `contains(text: String, part: String) -> Bool` | `text` 中是否出现 `part` |
+| `parse_int(text: String) -> Option<I64>` | `text` 写的十进制整数，正负号可选；其他文本（包括带空格的）和超出 `I64` 的为 `None` |
 
 字符串本身也有方法，如 `s.len()`、`s.is_empty()`，用 `+` 拼接，见[类型](/zh/reference/dsl/types)。
 
@@ -150,6 +152,39 @@ export component Reaction {
                 }
             }
             Text("{took}")
+        }
+    }
+}
+```
+
+## viso::url {#viso-url}
+
+拆解 URL 的纯函数，用来处理打开应用的链接（见[导航](/zh/guide/navigation#deep-links)）。
+
+| 函数 | 返回 |
+| --- | --- |
+| `scheme(url: String) -> String` | scheme，小写：`notes` |
+| `host(url: String) -> String` | host，小写，不含用户名和端口：`item` |
+| `path(url: String) -> List<String>` | 路径的各段，空段去掉：`["42"]` |
+| `query(url: String, name: String) -> Option<String>` | query 里第一个 `name` 的值；没有时为 `None` |
+| `fragment(url: String) -> String` | `#` 之后的部分 |
+
+示例都针对 `notes://item/42?tab=info#top`。每个部分都做百分号解码，query 里的 `+` 是空格。没有 `//` 的 URL 没有 host：`notes:item/42` 的路径是 `["item", "42"]`。URL 缺少的部分为空。
+
+```vs
+import viso::text::parse_int
+import viso::url::{host, path, query}
+
+export component Opener {
+    state shown = "nothing"
+    view {
+        Column {
+            on open_url(e) {
+                // notes://item/42?tab=info → "item 42, info"
+                let id = parse_int(path(e.url).first() ?? "") ?? 0
+                shown = "{host(e.url)} {id}, {query(e.url, "tab") ?? "main"}"
+            }
+            Text(shown)
         }
     }
 }

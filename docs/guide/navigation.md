@@ -241,16 +241,50 @@ Text(if compact { "Compact" } else { "Roomy" })
 
 A message page declaring `@shared("mail.signature")` shows `Ann` whenever it is pushed after the change. See [Sharing state](/guide/state#sharing-state) for the rules.
 
-## Deep links
+## Deep links {#deep-links}
 
-URL parsing lives in Rust, where the route enum is. Declare the schemes the app opens in `Viso.toml`:
+Declare the schemes the app opens in `Viso.toml`:
 
 ```toml [Viso.toml]
 [package.links]
 schemes = ["mail"]
 ```
 
-Each link arrives in `Application::on_open_url`, for the link that started the app and every one after. Keep the navigator from `build` and drive it there:
+Each link, the one that started the app and every one after, reaches every node with an `on open_url` handler. The shell reads it with [`viso::url`](/reference/stdlib#viso-url) and drives the navigator:
+
+```vs
+import mail::Route
+import viso::text::parse_int
+import viso::url::{host, path}
+
+component Shell {
+    input nav: Navigator<Route>
+    view {
+        Column {
+            // `mail://message/9` and `mail://settings` open their page over
+            // the inbox, whatever showed before.
+            on open_url(e) {
+                let page = host(e.url)
+                if page == "message" {
+                    match parse_int(path(e.url).first() ?? "") {
+                        Some(id) => {
+                            nav.reset(Route::inbox)
+                            nav.push(Route::message { id: id })
+                        }
+                        None => {}
+                    }
+                } else if page == "settings" {
+                    nav.reset(Route::inbox)
+                    nav.push(Route::settings)
+                }
+            }
+            RouterView { navigator: nav }
+        }
+    }
+}
+```
+
+The same links arrive first in `Application::on_open_url`, for an app that parses them in Rust. Keep the navigator from `build` and drive it there instead:
 
 ```rust
 // `Route::parse` is the app's own: `mail://message/9` → `Route::Message { id: 9 }`.

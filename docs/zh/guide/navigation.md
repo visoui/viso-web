@@ -241,16 +241,50 @@ Text(if compact { "Compact" } else { "Roomy" })
 
 声明了 `@shared("mail.signature")` 的消息页，只要在修改之后推入，就会显示 `Ann`。规则见[共享 state](/zh/guide/state#sharing-state)。
 
-## 深链接
+## 深链接 {#deep-links}
 
-URL 解析放在 Rust 里，和路由 enum 在一起。在 `Viso.toml` 中声明应用能打开的 scheme：
+在 `Viso.toml` 中声明应用能打开的 scheme：
 
 ```toml [Viso.toml]
 [package.links]
 schemes = ["mail"]
 ```
 
-每个链接都送到 `Application::on_open_url`，包括启动应用的那个和之后到达的每一个。在 `build` 里保存 navigator，在这里驱动它：
+每个链接——启动应用的那个和之后到达的每一个——都会送到每个写了 `on open_url` handler 的节点。外壳用 [`viso::url`](/zh/reference/stdlib#viso-url) 读取它，再驱动 navigator：
+
+```vs
+import mail::Route
+import viso::text::parse_int
+import viso::url::{host, path}
+
+component Shell {
+    input nav: Navigator<Route>
+    view {
+        Column {
+            // `mail://message/9` 和 `mail://settings` 在收件箱之上打开各自的页面，
+            // 不管之前显示的是什么。
+            on open_url(e) {
+                let page = host(e.url)
+                if page == "message" {
+                    match parse_int(path(e.url).first() ?? "") {
+                        Some(id) => {
+                            nav.reset(Route::inbox)
+                            nav.push(Route::message { id: id })
+                        }
+                        None => {}
+                    }
+                } else if page == "settings" {
+                    nav.reset(Route::inbox)
+                    nav.push(Route::settings)
+                }
+            }
+            RouterView { navigator: nav }
+        }
+    }
+}
+```
+
+同样的链接会先送到 `Application::on_open_url`，适合在 Rust 里解析的应用。那样就在 `build` 里保存 navigator，在那里驱动它：
 
 ```rust
 // `Route::parse` 是应用自己的函数：`mail://message/9` → `Route::Message { id: 9 }`。
