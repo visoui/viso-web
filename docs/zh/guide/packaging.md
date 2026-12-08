@@ -202,12 +202,28 @@ some-plugin/
 ├── android/maven.txt         Android libraries from Maven the APK takes in
 ├── ios/Info.plist            merges into the iOS Info.plist
 ├── ios/entitlements.plist    entitlements the iOS app is signed with
+├── ios/extensions/<Name>/    an iOS app extension, compiled from Swift
 ├── macos/Info.plist          merges into the macOS Info.plist
 ├── macos/entitlements.plist  entitlements the macOS app is signed with
 └── web/worker.js             runs in the app's service worker
 ```
 
 manifest 和 plist 按 key 合并；应用自己的文件最后合并，所以它能补上只有它知道的东西。两个互相冲突的声明是错误，报错会同时点名两个文件，并且在构建开始前就检查。
+
+#### iOS app extension {#ios-app-extensions}
+
+主屏小组件、通知服务、分享面板都是 app extension：应用携带的一个独立小程序，由系统在应用之外运行。package 把它放在 `ios/extensions/<Name>/`：
+
+```text
+ios/extensions/VisoWidget/
+├── Info.plist            its NSExtension: the extension point, a principal class
+├── Widget.swift          its Swift, at any depth
+└── entitlements.plist    optional
+```
+
+Viso 用 SDK 自带的 `swiftc` 把这些 Swift 编译成 `PlugIns/<Name>.appex`。扩展的 id 是 `<bundle_id>.<Name>`，版本和应用相同。`Info.plist` 里的 `$(PRODUCT_MODULE_NAME)` 会替换成 `Name`；在这里写 `MinimumOSVersion`，可以让这个扩展要求比应用更高的最低 iOS 版本。如果 Swift 没变，构建会复用上次编译的结果。`Name` 必须是合法的 Swift module 名。
+
+应用和它的扩展通过 app group 共享数据。应用或扩展的 entitlements 文件里，只要写了 `com.apple.security.application-groups` 并给一个空 array，就是请 Viso 分配一个：用 `[package.ios] app_group`，没设就用 `group.<bundle_id>`。Viso 用它签名应用和每个扩展，并以 `VisoAppGroup` 写进各自的 Info.plist，运行时从这里读取。在真机上，每个扩展用 `[package.ios] extension_profiles` 里属于它的 provisioning profile 签名，而且每个 profile 都必须允许这个 group。
 
 #### Android 库 {#android-libraries}
 
@@ -233,7 +249,7 @@ viso package --signing off
 | 平台 | 身份 | `auto` 找不到时 |
 |---|---|---|
 | macOS | `[package.macos] identity`，否则 keychain 里第一个 `Developer ID Application:`；hardened runtime、带时间戳，然后公证并 staple | ad hoc（只能在本机运行） |
-| iOS | `[package.ios] identity`（否则 keychain 里的 Apple Distribution，再其次 Development）加 `provisioning_profile` | 不签 |
+| iOS | `[package.ios] identity`（否则 keychain 里的 Apple Distribution，再其次 Development）加 `provisioning_profile`；每个 app extension 用 `extension_profiles` 里写着它的那个 profile | 不签 |
 | Android | `[package.android] keystore` 和 `key_alias`；密码来自环境变量 | debug keystore |
 | Windows | `[package.windows] identity`，系统证书库里的证书，用 `signtool` 签 | 不签 |
 | Linux、Web | — | — |
@@ -250,6 +266,7 @@ notary_profile = "example-notary"    # saved with `xcrun notarytool store-creden
 [package.ios]
 team_id = "ABCDE12345"
 provisioning_profile = "signing/notes.mobileprovision"
+extension_profiles = ["signing/notes-widget.mobileprovision"]   # one per app extension
 ```
 
 ```toml [Android]

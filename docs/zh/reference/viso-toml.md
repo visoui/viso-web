@@ -188,6 +188,8 @@ public_key = "WMbijmNn6dZQXunA6b/2bG8t1/ljjvDRhHMWIU2XMu4="
 | `team_id` | string | — | Apple Developer 团队：10 个大写字母和数字 |
 | `identity` | string | keychain 里的 Apple Distribution，再其次 Development | 签名身份 |
 | `provisioning_profile` | string | — | 要嵌入并用于签名的 provisioning profile，相对项目根目录 |
+| `extension_profiles` | string 数组 | — | 应用各个扩展的 provisioning profile，相对项目根目录；每个 profile 签它所写 id（`<bundle_id>.<Name>`）的那个扩展 |
+| `app_group` | string | `group.<bundle_id>` | package 需要 app group 时，应用和扩展共用的那个 group：`group.` 加反向域名 |
 
 ### `[package.android]`
 

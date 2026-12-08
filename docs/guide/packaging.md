@@ -202,12 +202,28 @@ some-plugin/
 ├── android/maven.txt         Android libraries from Maven the APK takes in
 ├── ios/Info.plist            merges into the iOS Info.plist
 ├── ios/entitlements.plist    entitlements the iOS app is signed with
+├── ios/extensions/<Name>/    an iOS app extension, compiled from Swift
 ├── macos/Info.plist          merges into the macOS Info.plist
 ├── macos/entitlements.plist  entitlements the macOS app is signed with
 └── web/worker.js             runs in the app's service worker
 ```
 
 Manifests and plists merge key by key; the app's own files come last, so it can add what only it knows. Two conflicting declarations are an error naming both files, checked before anything is built.
+
+#### iOS app extensions
+
+A home-screen widget, a notification service or a share sheet is an app extension: a small program of its own that the app carries and the system runs apart from it. A package carries one as `ios/extensions/<Name>/`:
+
+```text
+ios/extensions/VisoWidget/
+├── Info.plist            its NSExtension: the extension point, a principal class
+├── Widget.swift          its Swift, at any depth
+└── entitlements.plist    optional
+```
+
+Viso compiles the Swift with the SDK's `swiftc` into `PlugIns/<Name>.appex`. The extension's id is `<bundle_id>.<Name>` and its version is the app's. `$(PRODUCT_MODULE_NAME)` in its `Info.plist` reads as `Name`, and a `MinimumOSVersion` there raises its lowest iOS above the app's. A build reuses what an earlier one compiled from the same Swift. `Name` is a Swift module name.
+
+An app and its extensions share data through an app group. An entitlements file of the app or of an extension that names `com.apple.security.application-groups` with an empty array asks Viso for one: `[package.ios] app_group`, or `group.<bundle_id>` when that is not set. Viso signs the app and every extension with it and writes it as `VisoAppGroup` into each one's Info.plist, where they read it at run time. On a device, each extension is signed under its own provisioning profile, from `[package.ios] extension_profiles`, and every profile must allow the group.
 
 #### Android libraries
 
@@ -233,7 +249,7 @@ viso package --signing off
 | Platform | Identity | `auto` without one |
 |---|---|---|
 | macOS | `[package.macos] identity`, else the keychain's first `Developer ID Application:`; hardened runtime, timestamped, then notarized and stapled | ad hoc (runs on this Mac only) |
-| iOS | `[package.ios] identity` (else Apple Distribution, then Development, from the keychain) and `provisioning_profile` | not signed |
+| iOS | `[package.ios] identity` (else Apple Distribution, then Development, from the keychain) and `provisioning_profile`; each app extension under the one of `extension_profiles` that names it | not signed |
 | Android | `[package.android] keystore` and `key_alias`; passwords from the environment | the debug keystore |
 | Windows | `[package.windows] identity`, a certificate in the system store, with `signtool` | not signed |
 | Linux, web | — | — |
@@ -250,6 +266,7 @@ notary_profile = "example-notary"    # saved with `xcrun notarytool store-creden
 [package.ios]
 team_id = "ABCDE12345"
 provisioning_profile = "signing/notes.mobileprovision"
+extension_profiles = ["signing/notes-widget.mobileprovision"]   # one per app extension
 ```
 
 ```toml [Android]

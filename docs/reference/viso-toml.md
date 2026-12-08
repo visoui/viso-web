@@ -188,6 +188,8 @@ public_key = "WMbijmNn6dZQXunA6b/2bG8t1/ljjvDRhHMWIU2XMu4="
 | `team_id` | string | — | the Apple Developer team: 10 uppercase letters and digits |
 | `identity` | string | Apple Distribution, then Development, from the keychain | the signing identity |
 | `provisioning_profile` | string | — | the provisioning profile to embed and sign with, relative to the project root |
+| `extension_profiles` | array of strings | — | the provisioning profiles of the app's extensions, relative to the project root; each signs the extension whose id (`<bundle_id>.<Name>`) it names |
+| `app_group` | string | `group.<bundle_id>` | the app group the app and its extensions share, when a package asks for one: `group.` and a reverse domain |
 
 ### `[package.android]`
 
