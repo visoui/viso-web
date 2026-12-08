@@ -552,6 +552,7 @@ viso run [TARGET]... [OPTIONS] [-- APP_ARGS...]
 | `--profile-frame` | 在每个窗口上显示帧时间，并报告每一帧 |
 | `--env <KEY=VALUE>` | 应用启动时带上的变量；可重复。用 `viso::platform::launch_var` 读取 |
 | `--cwd <PATH>` | 应用的工作目录（仅本机）；默认为项目根目录 |
+| `--open-url <URL>` | 应用启动后打开一个链接，就像系统转交链接那样：已声明 scheme 的 URL，或者在 `ios`/`android` 上已声明 host 的 `https` 链接；本机通过启动参数，模拟器用 `simctl openurl`，Android 模拟器用 `VIEW` intent |
 | `--emulate` | 在本机 Mac 的窗口里运行 `embedded-cpu` device target |
 | `-- APP_ARGS...` | 传给应用的参数（桌面和 iOS） |
 

@@ -130,7 +130,7 @@ schemes = ["notes"]             # notes://… opens the app
 hosts = ["notes.example.com"]   # https://notes.example.com/… opens it on iOS and Android
 ```
 
-Each becomes what the platform reads: `CFBundleURLTypes` and associated domains on Apple platforms, intent filters on Android, a protocol extension in an MSIX, a scheme handler in the Linux `.desktop` entry. Each host's site must vouch for the app with `/.well-known/apple-app-site-association` (iOS) and `/.well-known/assetlinks.json` (Android). Development builds declare the same links, so a simulator or emulator opens them too.
+Each becomes what the platform reads: `CFBundleURLTypes` and associated domains on Apple platforms, intent filters on Android, a protocol extension in an MSIX, a scheme handler in the Linux `.desktop` entry. Each host's site must vouch for the app with `/.well-known/apple-app-site-association` (iOS) and `/.well-known/assetlinks.json` (Android): `viso package` writes both under `dist/<platform>/well-known/`, ready to upload — the iOS one names the app under its team (`[package.ios] team_id`, else the provisioning profile's), the Android one the certificate the APK is signed with. An app Google Play re-signs needs the Play Console's fingerprint in `assetlinks.json` too. Development builds declare the same links, so a simulator or emulator opens them too; `viso run --open-url notes://open/42` starts the app with a link, as the system would hand it over.
 
 The app receives every link — the one that started it and each that arrives while it runs, in order — in `Application::on_open_url`:
 

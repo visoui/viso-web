@@ -552,6 +552,7 @@ viso run [TARGET]... [OPTIONS] [-- APP_ARGS...]
 | `--profile-frame` | draw frame times over each window and report every frame |
 | `--env <KEY=VALUE>` | a variable the app is launched with; repeatable. Read it with `viso::platform::launch_var` |
 | `--cwd <PATH>` | the app's working directory (this machine only); the project root by default |
+| `--open-url <URL>` | open a link in the app once it starts, as the system hands one over: a URL of a declared scheme, or on `ios`/`android` an `https` link of a declared host; an argument on this machine, `simctl openurl` on a simulator, a `VIEW` intent on an emulator |
 | `--emulate` | run an `embedded-cpu` device target in a window on this Mac |
 | `-- APP_ARGS...` | arguments passed to the app (desktop and iOS) |
 

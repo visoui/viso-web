@@ -130,7 +130,7 @@ schemes = ["notes"]             # notes://… opens the app
 hosts = ["notes.example.com"]   # https://notes.example.com/… opens it on iOS and Android
 ```
 
-每一项都会变成平台能读懂的形式：Apple 平台上的 `CFBundleURLTypes` 和 associated domains，Android 上的 intent filter，MSIX 里的 protocol extension，Linux `.desktop` 条目里的 scheme handler。每个 host 的站点都要通过 `/.well-known/apple-app-site-association`（iOS）和 `/.well-known/assetlinks.json`（Android）为应用作证。开发构建也声明同样的链接，所以模拟器也能打开它们。
+每一项都会变成平台能读懂的形式：Apple 平台上的 `CFBundleURLTypes` 和 associated domains，Android 上的 intent filter，MSIX 里的 protocol extension，Linux `.desktop` 条目里的 scheme handler。每个 host 的站点都要通过 `/.well-known/apple-app-site-association`（iOS）和 `/.well-known/assetlinks.json`（Android）为应用作证：`viso package` 会把这两个文件写到 `dist/<platform>/well-known/` 下，直接上传即可——iOS 的那个按 team 标识应用（`[package.ios] team_id`，没有就用 provisioning profile 里的），Android 的那个写 APK 签名证书的指纹。如果应用由 Google Play 重新签名，还要把 Play Console 里显示的指纹加进 `assetlinks.json`。开发构建也声明同样的链接，所以模拟器也能打开它们；`viso run --open-url notes://open/42` 会带着链接启动应用，就像系统转交链接那样。
 
 应用在 `Application::on_open_url` 里按顺序收到每一个链接——启动它的那个，以及运行期间到达的每一个：
 
