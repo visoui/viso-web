@@ -271,6 +271,31 @@ commands.add(command("file.save_all", "Save All").category("File"));
 let conflicts = commands.rebind("file.save_all", [Shortcut::primary(Key::S)]);
 ```
 
+### Drawing a view into an image
+
+`viso::picture::render` draws a view off screen into an image, such as a card to share, a home screen widget's picture or a thumbnail. The view is built with the builder API in the app's first window, so it has the window's fonts, theme and images. Nothing of it shows on screen.
+
+```rust
+use viso::picture::{self, Picture};
+
+let reply = picture::render(Picture::new(320.0, |cx| {
+    label("Shared from my app").font_size(20.0).build(cx);
+}));
+ev.spawn(async move {
+    if let Ok(image) = reply.await {
+        let png = image.to_png();
+        // Share or save `png`.
+    }
+});
+```
+
+- `Picture::new(width, view)` is `width` dp wide and as tall as its content. `.height(h)` makes it `h` dp tall, with its content from the top.
+- `.scale(s)` sets the device pixels per dp. It defaults to the window's scale. Text is drawn at the window's scale, so at another scale it is resampled.
+- The reply resolves a frame or a few later, once the view's text and images are ready.
+- The image is straight-alpha RGBA, transparent where the view draws nothing. `to_png()` encodes it, and so does `to_jpeg(&JpegOptions::default())`, which drops the alpha.
+- Drawing one costs about a frame of the view, plus a wait for the GPU, so the frame it is read back in is a little late. Draw pictures now and then, not every frame. A large image takes a while to encode, so encode it off the UI thread.
+- It fails with `Unsupported` when no window is open, and on the web, where the GPU reads back only asynchronously. A picture larger than the device's largest texture fails with `Failed`.
+
 ## Native libraries
 
 A native library is a set of Rust functions and types your `.vs` code imports. It is how a view calls into anything Rust can do: a network API, the file picker, your own engine.

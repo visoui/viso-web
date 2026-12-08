@@ -271,6 +271,31 @@ commands.add(command("file.save_all", "Save All").category("File"));
 let conflicts = commands.rebind("file.save_all", [Shortcut::primary(Key::S)]);
 ```
 
+### 把 view 画成图片
+
+`viso::picture::render` 把一个 view 离屏画成图片，比如分享用的卡片、主屏小组件的图片或缩略图。这个 view 用 builder API 在应用的第一个窗口里构建，所以能用窗口的字体、主题和图片，但不会显示在屏幕上。
+
+```rust
+use viso::picture::{self, Picture};
+
+let reply = picture::render(Picture::new(320.0, |cx| {
+    label("Shared from my app").font_size(20.0).build(cx);
+}));
+ev.spawn(async move {
+    if let Ok(image) = reply.await {
+        let png = image.to_png();
+        // Share or save `png`.
+    }
+});
+```
+
+- `Picture::new(width, view)` 宽 `width` dp，高度随内容。`.height(h)` 把高度定为 `h` dp，内容从顶部开始排。
+- `.scale(s)` 设置每 dp 对应的设备像素数，默认跟窗口一致。文字按窗口的倍率光栅化，换成别的倍率时会被重采样。
+- 等 view 的文字和图片都就绪后，reply 才会返回结果，一般在一帧或几帧之后。
+- 图片是直通 alpha 的 RGBA，view 没画到的地方是透明的。`to_png()` 编码成 PNG；`to_jpeg(&JpegOptions::default())` 编码成 JPEG，会丢掉 alpha。
+- 画一张图的开销大约相当于这个 view 的一帧，外加等 GPU 画完，所以回读的那一帧会稍晚一些。偶尔出图没问题，不要每帧都调用。大图编码要花一些时间，最好放到 UI 线程之外去做。
+- 没有打开的窗口时，以及在 Web 上（GPU 只能异步回读），返回 `Unsupported`；图片超过设备最大纹理尺寸时返回 `Failed`。
+
 ## Native library
 
 native library 是一组供 `.vs` 代码 import 的 Rust 函数与类型。view 通过它调用 Rust 能做的任何事：网络 API、文件选择器、你自己的引擎。
