@@ -625,6 +625,14 @@ if message.is_opened() {
 
 插件自带 APNs entitlement、`remote-notification` 后台模式、Android receiver 与权限，以及 Web service worker 脚本，Viso 打包时会把它们合并进来。要在应用启动完成前创建 `Push`，这样才能收到启动应用的那条通知。显示通知前要用 `viso-local-notification` 申请权限。测试时可以用 `Push::mock` 投递消息。
 
+消息的数据里带 `link` 时，用户点开通知就用这个链接打开应用，冷启动和运行中都一样。链接和[应用打开的其他链接](/zh/guide/navigation#deep-links)一样送到 `Application::on_open_url` 和 `.vs` 里的 `on open_url`，推送和网页链接走同一套路由：
+
+```json
+{"aps": {"alert": {"title": "Ann", "body": "Lunch?"}}, "link": "myapp://chat/42"}
+```
+
+Android 上把 `link` 放在 FCM 消息的 `data` 里。Web 上，链接和页面同源时页面会跳过去：只有 `#` 片段不同的链接送到正在运行的应用，其他链接会加载那个页面。消息本身照样进 `messages()`，标为已点开。
+
 ## viso-ble
 
 ```rust

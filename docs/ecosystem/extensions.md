@@ -625,6 +625,14 @@ if message.is_opened() {
 
 The plugin carries the APNs entitlement, the `remote-notification` background mode, the Android receiver and permissions, and the web service-worker script, and Viso merges them into your package. Create the `Push` before the app finishes launching so you also hear the notification that launched it. To show notifications, ask permission with `viso-local-notification`. `Push::mock` delivers test messages.
 
+A message whose data has a `link` opens the app with it when the user taps the notification, whether the tap launches the app or the app is already running. The link reaches `Application::on_open_url` and `on open_url` in `.vs` like any other [link the app opens](/guide/navigation#deep-links), so pushes and web links go through the same routing:
+
+```json
+{"aps": {"alert": {"title": "Ann", "body": "Lunch?"}}, "link": "myapp://chat/42"}
+```
+
+On Android, put `link` in the FCM message's `data`. On the web the page goes to a link of its own origin: a link that differs from the page's URL only in its `#` fragment reaches the running app, and any other link loads that page. The message still arrives in `messages()`, marked as opened.
+
 ## viso-ble
 
 ```rust
