@@ -750,6 +750,7 @@ Button("Save") {
 | `secure` | `Bool` | `false` | 密码输入：显示圆点，不能复制，没有撤销历史 |
 | `multiline` | `Bool` | `false` | 文字会换行，Enter 插入换行符 |
 | `input` | `InputKind` | `InputKind::text` | `text`、`digits`、`integer`、`decimal`、`phone`、`email`、`url`、`search`；决定软键盘，并过滤输入的内容 |
+| `autofill` | `Option<Autofill>` | `None` | 系统可以用什么填入：`username`、`password`、`new_password`、`one_time_code`、`email`、`name`、`given_name`、`family_name`、`phone`、`street_address`、`postal_code`、`city`、`country`、`card_number`、`card_expiry`、`card_security_code`、`birth_date`、`url`。iOS、Android 与 Web 会提供保存的登录、强密码、短信验证码与联系人信息；未给出的 `secure` 输入框按密码处理 |
 | `max_length` | `Option<U32>` | `None` | 按字符计数 |
 | `invalid` | `Bool` | `false` | 在无障碍层面标为无效，并开启 `when invalid` |
 
