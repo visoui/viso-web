@@ -39,8 +39,8 @@ top: true
 
 如果你对 Viso 的鸿蒙平台适配感兴趣，欢迎通过以下方式联系或参与项目：
 
-- GitHub：**[Viso 项目地址]**
-- 联系方式：**[邮箱 / 社区 / 讨论群链接]**
+- GitHub：**[Viso 项目地址](https://github.com/visoui/viso)**
+- 联系方式：**[Telegram中文开发者](https://t.me/+s20hNNTq4U40MzQ1)**
 
 期待与更多开发者一起，让 Viso 走进鸿蒙生态！
 
