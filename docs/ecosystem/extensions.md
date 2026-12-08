@@ -631,6 +631,45 @@ A message whose data has a `link` opens the app with it when the user taps the n
 {"aps": {"alert": {"title": "Ann", "body": "Lunch?"}}, "link": "myapp://chat/42"}
 ```
 
+In `.vs`, turn on the plugin's `dsl` feature (`viso-push = { version = "0.1", features = ["dsl"] }`) and import `viso::push`:
+
+```vs
+import viso::push::{PushMessage, register, next_message, field}
+
+export component Inbox {
+    state last: Option<PushMessage> = None
+
+    task signup() -> Result<String, String> {
+        await register(Some("BN4G…"), None)
+    }
+
+    task follow(seen: I64) -> PushMessage {
+        await next_message(seen)
+    }
+
+    action watch(seen: I64) {
+        start follow(seen) as following {
+            success (m) { last = Some(m); watch(m.number) }
+        }
+    }
+
+    effect begin {
+        transaction {
+            watch(0)
+            start signup() as signing {
+                success (token) { /* send it to the server */ }
+            }
+        }
+    }
+
+    view {
+        Text(last?.title ?? "No messages")
+    }
+}
+```
+
+`register(vapid_key, firebase)` takes the server's VAPID key for the web and, for Android, `Some(firebase(project_id, app_id, api_key, sender_id))` from `google-services.json`. `next_message(seen)` waits for the first message numbered after `seen`, and keeps the newest 64, so every view sees each message. A `PushMessage` has `number`, `title`, `body`, `link`, `opened` and `data`; `field(m, key)` reads one data value. In a headless test, `viso_push::dsl::use_push(Push::mock(&mock))` swaps in the mock.
+
 On Android, put `link` in the FCM message's `data`. On the web the page goes to a link of its own origin: a link that differs from the page's URL only in its `#` fragment reaches the running app, and any other link loads that page. The message still arrives in `messages()`, marked as opened.
 
 ## viso-ble

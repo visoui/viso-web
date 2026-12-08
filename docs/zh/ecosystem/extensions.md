@@ -631,6 +631,45 @@ if message.is_opened() {
 {"aps": {"alert": {"title": "Ann", "body": "Lunch?"}}, "link": "myapp://chat/42"}
 ```
 
+在 `.vs` 里用推送：打开插件的 `dsl` feature（`viso-push = { version = "0.1", features = ["dsl"] }`），再导入 `viso::push`：
+
+```vs
+import viso::push::{PushMessage, register, next_message, field}
+
+export component Inbox {
+    state last: Option<PushMessage> = None
+
+    task signup() -> Result<String, String> {
+        await register(Some("BN4G…"), None)
+    }
+
+    task follow(seen: I64) -> PushMessage {
+        await next_message(seen)
+    }
+
+    action watch(seen: I64) {
+        start follow(seen) as following {
+            success (m) { last = Some(m); watch(m.number) }
+        }
+    }
+
+    effect begin {
+        transaction {
+            watch(0)
+            start signup() as signing {
+                success (token) { /* 发给服务器 */ }
+            }
+        }
+    }
+
+    view {
+        Text(last?.title ?? "没有消息")
+    }
+}
+```
+
+`register(vapid_key, firebase)` 的第一个参数是 Web 用的服务器 VAPID 公钥，第二个是 Android 用的 Firebase 项目：`Some(firebase(project_id, app_id, api_key, sender_id))`，值取自 `google-services.json`。`next_message(seen)` 等到编号大于 `seen` 的第一条消息；最新的 64 条会保留，所以每个视图都能收到每一条。`PushMessage` 有 `number`、`title`、`body`、`link`、`opened` 和 `data`，用 `field(m, key)` 读取一个数据字段。无头测试里用 `viso_push::dsl::use_push(Push::mock(&mock))` 换成 mock。
+
 Android 上把 `link` 放在 FCM 消息的 `data` 里。Web 上，链接和页面同源时页面会跳过去：只有 `#` 片段不同的链接送到正在运行的应用，其他链接会加载那个页面。消息本身照样进 `messages()`，标为已点开。
 
 ## viso-ble
