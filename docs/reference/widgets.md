@@ -751,7 +751,7 @@ A single-line or multi-line text field with platform editing, selection, undo, i
 | `secure` | `Bool` | `false` | password entry: dots, no copy, no undo history |
 | `multiline` | `Bool` | `false` | wraps the text, and Enter inserts a newline |
 | `input` | `InputKind` | `InputKind::text` | `text`, `digits`, `integer`, `decimal`, `phone`, `email`, `url`, `search`. Picks the soft keyboard and filters what is typed |
-| `autofill` | `Option<Autofill>` | `None` | what the system may fill the field with: `username`, `password`, `new_password`, `one_time_code`, `email`, `name`, `given_name`, `family_name`, `phone`, `street_address`, `postal_code`, `city`, `country`, `card_number`, `card_expiry`, `card_security_code`, `birth_date`, `url`. iOS, Android and the web offer saved logins, strong passwords, codes from messages and contact details; a `secure` field naming none is a password field |
+| `autofill` | `Option<Autofill>` | `None` | what the system may fill the field with: `username`, `password`, `new_password`, `one_time_code`, `email`, `name`, `given_name`, `family_name`, `phone`, `street_address`, `postal_code`, `city`, `country`, `card_number`, `card_expiry`, `card_security_code`, `birth_date`, `url`. iOS, Android and the web offer saved logins, strong passwords, codes from messages and contact details; a `secure` field naming none is a password field. On Android the system sees every such field on screen, so one fill completes a login's name and password together |
 | `max_length` | `Option<U32>` | `None` | counted in characters |
 | `invalid` | `Bool` | `false` | exposes the field as invalid and turns on `when invalid` |
 
