@@ -181,7 +181,7 @@ shell::set_badge(None);
 | Web | an installed app's icon badge, where the browser has the Badging API |
 | Android | nothing: launchers badge from notifications |
 
-`shell::badge_supported()` tells you which case you're in.
+`shell::badge_supported()` tells you which case you're in. A `.vs` view sets the badge with [`viso::shell`](/reference/stdlib#viso-shell)'s `set_badge(n)`, `set_badge_label(s)` and `clear_badge()`.
 
 Sources: [examples/shell](https://github.com/visoui/viso/tree/main/examples/shell) (tray, tray menu, badge), [examples/gallery](https://github.com/visoui/viso/tree/main/examples/gallery) (a menu bar with a Go menu), [examples/hello_world](https://github.com/visoui/viso/tree/main/examples/hello_world) (an app icon).
 
@@ -228,6 +228,16 @@ The list you set replaces the one before, and setting an empty list clears it. A
 | Web | nothing | |
 
 `shell::app_shortcuts_supported()` tells you whether `set_app_shortcuts` shows anything.
+
+A `.vs` view offers them with [`viso::shell`](/reference/stdlib#viso-shell)'s `set_app_shortcuts([AppShortcut::new(id, title)])`, and any of its nodes hears a pick as `on app_shortcut(e)`, after `on_app_shortcut`:
+
+```vs
+Column {
+    on app_shortcut(e) { if e.id == "new-note" { compose() } }
+}
+```
+
+The title of a window changes the same way. In Rust, a handler calls `cx.set_window_title("Draft — Notes")`, and so do continuations and effects. In `.vs`, a view calls `set_window_title(..)`. Either way, the title goes to the window the code runs in, at the end of the frame.
 
 The shortcuts an app sets appear only once it has run. To offer some from the first install, also declare them in `Viso.toml` (see [`[[package.shortcuts]]`](/reference/viso-toml#package-shortcuts)). They become the Linux desktop entry's actions and iOS's static quick actions, and they are also the only shortcuts Linux has:
 

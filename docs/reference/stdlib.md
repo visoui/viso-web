@@ -17,6 +17,7 @@ The first form brings names in; the second brings the library, so its names read
 | [`viso::time`](#viso-time) | Waiting, the clock and stopwatches |
 | [`viso::url`](#viso-url) | The parts of a URL: scheme, host, path, query |
 | [`viso::clipboard`](#viso-clipboard) | Reading and writing the clipboard's text |
+| [`viso::shell`](#viso-shell) | The window's title, a badge and shortcuts on the app's icon |
 | [`viso::appearance`](#viso-appearance) | Light and dark, and what shows behind the window |
 | [`viso::i18n`](#viso-i18n) | Translated messages |
 | [`viso::input`](#viso-input) | A game's keys, buttons and sticks |
@@ -237,6 +238,51 @@ export component Share {
 ```
 
 Text fields copy, cut and paste on their own; these are for everything else.
+
+## viso::shell {#viso-shell}
+
+The app beyond what its views draw: the title of the window the view is in, a badge on the app's icon, and the shortcuts beside the icon.
+
+| Function | Kind | Does |
+| --- | --- | --- |
+| `set_window_title(title: String)` | action | Shows `title` as the title of the window the view is in. On the web it is the page's title |
+| `set_badge(count: I64)` | action | Shows `count` on the app's icon; zero or less clears it |
+| `set_badge_label(label: String)` | action | Shows a short label on the app's icon; an empty one clears it |
+| `clear_badge()` | action | Clears the badge |
+| `badge_supported() -> Bool` | | Whether the platform shows a badge |
+| `set_app_shortcuts(shortcuts: List<AppShortcut>)` | action | Offers `shortcuts` beside the app's icon, in place of those offered |
+| `app_shortcuts_supported() -> Bool` | | Whether the platform shows them |
+
+An `AppShortcut` is `AppShortcut::new(id, title)`, optionally followed by `.subtitle(text)`. A node hears a pick as `on app_shortcut(e)`, where `e.id` is the shortcut's id.
+
+```vs
+import viso::shell::{AppShortcut, set_app_shortcuts, set_badge, set_window_title}
+
+export component Mail {
+    state unread = 0
+
+    effect offer {
+        set_app_shortcuts([
+            AppShortcut::new("compose", "New message"),
+            AppShortcut::new("inbox", "Inbox").subtitle("Unread first"),
+        ])
+    }
+
+    view {
+        Column {
+            on app_shortcut(e) { set_window_title("Mail: {e.id}") }
+            Button("Got mail") {
+                on click {
+                    unread = unread + 1
+                    set_badge(unread)
+                }
+            }
+        }
+    }
+}
+```
+
+Shortcuts need the facade's `app-shortcuts` feature; without it, `app_shortcuts_supported()` is `false` and the platform gets none. Shortcuts from `.vs` take no icon. Where each platform shows the badge and the shortcuts is in [Menus, Tray & Icons](/guide/desktop#a-badge-on-the-app-s-icon). In the HTML export, the title is `document.title`, the badge is an installed app's icon badge, and there are no shortcuts.
 
 ## viso::appearance {#viso-appearance}
 

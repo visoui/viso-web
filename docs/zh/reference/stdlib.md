@@ -17,6 +17,7 @@ import viso::time
 | [`viso::time`](#viso-time) | 等待、时钟与秒表 |
 | [`viso::url`](#viso-url) | URL 的各部分：scheme、host、路径、query |
 | [`viso::clipboard`](#viso-clipboard) | 读写剪贴板文本 |
+| [`viso::shell`](#viso-shell) | 窗口标题，应用图标上的角标与快捷方式 |
 | [`viso::appearance`](#viso-appearance) | 浅色与深色，以及窗口背后显示什么 |
 | [`viso::i18n`](#viso-i18n) | 翻译后的消息 |
 | [`viso::input`](#viso-input) | 游戏的按键、按钮与摇杆 |
@@ -237,6 +238,51 @@ export component Share {
 ```
 
 文本输入框自己就能复制、剪切和粘贴；这两个函数用于其他场合。
+
+## viso::shell {#viso-shell}
+
+视图画的内容之外的东西：视图所在窗口的标题、应用图标上的角标，以及图标旁的快捷方式。
+
+| 函数 | 类别 | 作用 |
+| --- | --- | --- |
+| `set_window_title(title: String)` | action | 把视图所在窗口的标题设为 `title`；Web 上是页面标题 |
+| `set_badge(count: I64)` | action | 在应用图标上显示 `count`；0 或负数清除角标 |
+| `set_badge_label(label: String)` | action | 在应用图标上显示一个短标签；空字符串清除角标 |
+| `clear_badge()` | action | 清除角标 |
+| `badge_supported() -> Bool` | | 平台是否显示角标 |
+| `set_app_shortcuts(shortcuts: List<AppShortcut>)` | action | 在应用图标旁提供 `shortcuts`，替换之前的 |
+| `app_shortcuts_supported() -> Bool` | | 平台是否显示快捷方式 |
+
+`AppShortcut` 写成 `AppShortcut::new(id, title)`，可以再接 `.subtitle(text)`。用户选中某项时，节点通过 `on app_shortcut(e)` 收到，`e.id` 是该快捷方式的 id。
+
+```vs
+import viso::shell::{AppShortcut, set_app_shortcuts, set_badge, set_window_title}
+
+export component Mail {
+    state unread = 0
+
+    effect offer {
+        set_app_shortcuts([
+            AppShortcut::new("compose", "New message"),
+            AppShortcut::new("inbox", "Inbox").subtitle("Unread first"),
+        ])
+    }
+
+    view {
+        Column {
+            on app_shortcut(e) { set_window_title("Mail: {e.id}") }
+            Button("Got mail") {
+                on click {
+                    unread = unread + 1
+                    set_badge(unread)
+                }
+            }
+        }
+    }
+}
+```
+
+快捷方式需要 facade 的 `app-shortcuts` feature；没开时 `app_shortcuts_supported()` 为 `false`，平台也收不到。从 `.vs` 设的快捷方式不带图标。各平台在哪里显示角标和快捷方式，见[菜单、托盘与图标](/zh/guide/desktop#a-badge-on-the-app-s-icon)。HTML 导出里，标题是 `document.title`，角标是已安装应用的图标角标，没有快捷方式。
 
 ## viso::appearance {#viso-appearance}
 

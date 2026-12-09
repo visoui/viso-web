@@ -181,7 +181,7 @@ shell::set_badge(None);
 | Web | 已安装应用图标上的角标，需要浏览器支持 Badging API |
 | Android | 不显示：启动器根据通知显示角标 |
 
-`shell::badge_supported()` 告诉你属于哪种情况。
+`shell::badge_supported()` 告诉你属于哪种情况。`.vs` 视图用 [`viso::shell`](/zh/reference/stdlib#viso-shell) 的 `set_badge(n)`、`set_badge_label(s)` 和 `clear_badge()` 设置角标。
 
 源码：[examples/shell](https://github.com/visoui/viso/tree/main/examples/shell)（托盘、托盘菜单、角标），[examples/gallery](https://github.com/visoui/viso/tree/main/examples/gallery)（带 Go 菜单的菜单栏），[examples/hello_world](https://github.com/visoui/viso/tree/main/examples/hello_world)（应用图标）。
 
@@ -228,6 +228,16 @@ impl Application for Notes {
 | Web | 无 | |
 
 `shell::app_shortcuts_supported()` 告诉你 `set_app_shortcuts` 是否会显示出东西。
+
+`.vs` 视图用 [`viso::shell`](/zh/reference/stdlib#viso-shell) 的 `set_app_shortcuts([AppShortcut::new(id, title)])` 提供快捷方式，用户选中时，视图里任何节点都能通过 `on app_shortcut(e)` 收到，时机在 `on_app_shortcut` 之后：
+
+```vs
+Column {
+    on app_shortcut(e) { if e.id == "new-note" { compose() } }
+}
+```
+
+窗口标题也可以这样修改。Rust 里 handler 调 `cx.set_window_title("Draft — Notes")`，续体和 effect 也一样；`.vs` 里视图调 `set_window_title(..)`。无论哪种，标题都在帧末设到代码所在的窗口上。
 
 应用设置的快捷方式要等它运行过一次才出现。想让刚装好时就有，再在 `Viso.toml` 里声明（见 [`[[package.shortcuts]]`](/zh/reference/viso-toml#package-shortcuts)）。它们会成为 Linux 桌面项的操作和 iOS 的静态快捷操作，Linux 上也只有这些：
 
