@@ -185,7 +185,20 @@ fn on_open_files(&mut self, cx: &mut viso::ui::EventCx<'_>, paths: &[std::path::
 }
 ```
 
-在 `.vs` 里，`on open_files(e)` 以 `e.paths` 收到同一批文件。每个路径都是绝对路径，可以直接读。iOS 和 Android 上它是系统复制到应用自己存储里的副本，保存时写的是这份副本。Windows 和 Linux 上，应用第二次启动时会把文件转给已经在运行的实例；没有从 MSIX 安装的 Windows 构建，启动时会把自己加到这些扩展名的「打开方式」列表里。
+在 `.vs` 里，`on open_files(e)` 以 `e.paths` 收到同一批文件。读写文档用 `viso::documents`，它在文档原来的位置上操作：
+
+```rust
+fn on_open_files(&mut self, cx: &mut viso::ui::EventCx<'_>, paths: &[std::path::PathBuf]) {
+    let path = paths[0].clone();
+    cx.spawn(async move {
+        let Ok(bytes) = viso::documents::read(&path).await else { return };
+        // ……用户编辑……
+        let _ = viso::documents::save(&path, bytes).await;
+    });
+}
+```
+
+两者都在应用线程之外执行，保存会原地写入整个文档。Android 上路径是应用缓存里的副本，`save` 会通过出借文档的那个应用把它写回原文档。这要求出借方允许写入，一般「编辑」打开的都允许；只借给你读的文档，保存会失败并说明原因。iOS 上编辑器类型（`role = "editor"`，默认值）的文档从「文件」或 iCloud 云盘原地打开，本次运行期间一直对应用开放；只做查看的应用拿到的是 `Documents/Inbox` 里的副本。其他平台上路径就是文件本身。Windows 和 Linux 上，应用第二次启动时会把文件转给已经在运行的实例；没有从 MSIX 安装的 Windows 构建，启动时会把自己加到这些扩展名的「打开方式」列表里。
 
 ### 图标旁的快捷方式 {#shortcuts-beside-the-icon}
 

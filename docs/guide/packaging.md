@@ -185,7 +185,20 @@ fn on_open_files(&mut self, cx: &mut viso::ui::EventCx<'_>, paths: &[std::path::
 }
 ```
 
-In `.vs`, `on open_files(e)` hears the same batch as `e.paths`. Each path is absolute and readable. On iOS and Android it is a copy the system made in the app's own storage, so saving it writes the copy. On Windows and Linux a second start of the app hands its files to the instance already running; a Windows build not installed from an MSIX adds itself to "Open with" for its extensions when it starts.
+In `.vs`, `on open_files(e)` hears the same batch as `e.paths`. Read and save a document through `viso::documents`, which works on it where it came from:
+
+```rust
+fn on_open_files(&mut self, cx: &mut viso::ui::EventCx<'_>, paths: &[std::path::PathBuf]) {
+    let path = paths[0].clone();
+    cx.spawn(async move {
+        let Ok(bytes) = viso::documents::read(&path).await else { return };
+        // … the user edits it …
+        let _ = viso::documents::save(&path, bytes).await;
+    });
+}
+```
+
+Both run off the app's thread, and a save writes the whole document in place. On Android the path is a copy in the app's cache, and `save` writes it back over the document through the app that lent it. That works when the lending app allowed writing, as an "Edit" usually does. Saving a document lent read-only fails with the reason. On iOS an editor's document (`role = "editor"`, the default) opens in place, from Files or iCloud Drive, and stays open to the app for the rest of the run. A viewer-only app gets a copy in `Documents/Inbox`. Elsewhere the path is the file itself. On Windows and Linux a second start of the app hands its files to the instance already running; a Windows build not installed from an MSIX adds itself to "Open with" for its extensions when it starts.
 
 ### Shortcuts beside the icon
 
