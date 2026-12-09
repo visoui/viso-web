@@ -239,7 +239,7 @@ Column {
 
 The title of a window changes the same way. In Rust, a handler calls `cx.set_window_title("Draft — Notes")`, and so do continuations and effects. In `.vs`, a view calls `set_window_title(..)`. Either way, the title goes to the window the code runs in, at the end of the frame.
 
-The shortcuts an app sets appear only once it has run. To offer some from the first install, also declare them in `Viso.toml` (see [`[[package.shortcuts]]`](/reference/viso-toml#package-shortcuts)). They become the Linux desktop entry's actions and iOS's static quick actions, and they are also the only shortcuts Linux has:
+The shortcuts an app sets appear only once it has run. To offer some from the first install, also declare them in `Viso.toml` (see [`[[package.shortcuts]]`](/reference/viso-toml#package-shortcuts)). They become the Linux desktop entry's actions and iOS's static quick actions, and they are also the only shortcuts Linux has. iOS lists the declared quick actions first, and leaves out a shortcut the app sets with a declared id, so it is not listed twice:
 
 ```toml
 [[package.shortcuts]]

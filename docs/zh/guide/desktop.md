@@ -239,7 +239,7 @@ Column {
 
 窗口标题也可以这样修改。Rust 里 handler 调 `cx.set_window_title("Draft — Notes")`，续体和 effect 也一样；`.vs` 里视图调 `set_window_title(..)`。无论哪种，标题都在帧末设到代码所在的窗口上。
 
-应用设置的快捷方式要等它运行过一次才出现。想让刚装好时就有，再在 `Viso.toml` 里声明（见 [`[[package.shortcuts]]`](/zh/reference/viso-toml#package-shortcuts)）。它们会成为 Linux 桌面项的操作和 iOS 的静态快捷操作，Linux 上也只有这些：
+应用设置的快捷方式要等它运行过一次才出现。想让刚装好时就有，再在 `Viso.toml` 里声明（见 [`[[package.shortcuts]]`](/zh/reference/viso-toml#package-shortcuts)）。它们会成为 Linux 桌面项的操作和 iOS 的静态快捷操作，Linux 上也只有这些。iOS 把声明的排在前面；应用设置的快捷方式若与声明的同 id，就不再列出，免得出现两次：
 
 ```toml
 [[package.shortcuts]]
