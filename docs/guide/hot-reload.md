@@ -112,6 +112,8 @@ component Login {
 }
 ```
 
+What you register with `AppCx::dev_state` is never written: it is handed over across warm restarts only, so it starts fresh in the next session.
+
 ## Hot reload on every target
 
 `viso run ios`, `viso run android` and `viso run web-gpu` run the same dev session as the desktop: `.vs` edits are patched in place and Rust edits warm restart, after the new build is packaged and installed.

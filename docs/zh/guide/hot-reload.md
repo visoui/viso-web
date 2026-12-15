@@ -112,6 +112,8 @@ component Login {
 }
 ```
 
+用 `AppCx::dev_state` 注册的内容永远不会落盘：它只在 warm restart 之间交接，所以下一个 session 会从头开始。
+
 ## 所有 target 上的 hot reload {#hot-reload-on-every-target}
 
 `viso run ios`、`viso run android` 和 `viso run web-gpu` 跑的是和桌面同一种 dev session：`.vs` 编辑原地打 patch，Rust 编辑在新构建打包安装完之后 warm restart。
