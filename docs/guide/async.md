@@ -330,7 +330,9 @@ Tasks are cancelled for you:
 - the component that started the task is unmounted (a page closed, an `if` turned false, a `for` item removed);
 - a hot reload replaces the code (each `cancelled` handler runs with the old code first).
 
-A cancelled task's `cancelled` handler runs when it was superseded or reloaded; when its component is gone, nothing of it runs. Cancellation is not an error. A native task is cancelled by dropping its future, which for `viso-net` cancels the request.
+A cancelled task's `cancelled` handler runs when it was superseded or reloaded; when its component is gone, nothing of it runs. Cancellation is not an error.
+
+A task that faults (an overflow, a division by zero, an index out of range: a bug, not an `Err`) ends with no result: its `cancelled` handler runs, so a `sending` phase does not hang, and the fault is reported. A resource whose loader faults goes back to where it stood before the load: `reloading(v)` to `ready(v)`, `loading` to `idle`. A native task is cancelled by dropping its future, which for `viso-net` cancels the request.
 
 ## Async in Rust
 

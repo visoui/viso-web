@@ -330,7 +330,9 @@ task 会被自动取消：
 - 启动 task 的组件被卸载（页面关闭、`if` 变为 false、`for` 的条目被移除）；
 - 热重载替换了代码（各 `cancelled` handler 先以旧代码运行）。
 
-被新 task 取代或因热重载被取消时，`cancelled` handler 会运行；组件已不存在时，它的任何 handler 都不运行。取消不是错误。native task 通过丢弃其 future 来取消，对 `viso-net` 而言就是取消请求。
+被新 task 取代或因热重载被取消时，`cancelled` handler 会运行；组件已不存在时，它的任何 handler 都不运行。取消不是错误。
+
+task 运行中发生 fault（溢出、除零、越界等程序错误，不是 `Err`）时，它结束且不交付结果：`cancelled` handler 会运行，所以 `sending` 之类的阶段不会卡住，fault 也会被报告。loader 发生 fault 的 resource 回到加载前的状态：`reloading(v)` 回到 `ready(v)`，`loading` 回到 `idle`。native task 通过丢弃其 future 来取消，对 `viso-net` 而言就是取消请求。
 
 ## Rust 中的异步
 
