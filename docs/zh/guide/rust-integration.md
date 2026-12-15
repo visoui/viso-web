@@ -231,8 +231,9 @@ impl Application for Counter {
 | `cx.bind(state, node, DirtyClass::..)` | state 变化时只重新派生该节点的这一部分 |
 | `cx.semantics(node, ..)` | 节点在辅助技术中的角色与标签 |
 | `cx.handle()` | 控件的类型化 handle，在控件构建时填充 |
+| `cx.owned(\|cx\| ..)` | 构建一块你会自己释放再重建的部分：它创建的 state 和添加的绑定随它的节点一起释放 |
 
-修改 state 从不重建树：只有绑定到它的节点、按绑定时的 dirty class 更新。`ev.spawn_then(future, |cx, value| ..)` 在 handler 中运行一个 future，并带着结果回到 UI（见 [异步任务](/zh/guide/async)）。
+修改 state 从不重建树：只有绑定到它的节点、按绑定时的 dirty class 更新。state 与 app 同寿，除非它是在 `cx.owned` 里（或列表行、页面、`.vs` region 里）创建的，那样它会随那里构建的节点一起释放。`ev.spawn_then(future, |cx, value| ..)` 在 handler 中运行一个 future，并带着结果回到 UI（见 [异步任务](/zh/guide/async)）。
 
 ### Widget 库
 

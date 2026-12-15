@@ -231,8 +231,9 @@ impl Application for Counter {
 | `cx.bind(state, node, DirtyClass::..)` | re-derive exactly that part of that node when the state changes |
 | `cx.semantics(node, ..)` | its role and label for assistive technology |
 | `cx.handle()` | a typed handle for a control, filled in when the control is built |
+| `cx.owned(\|cx\| ..)` | build a part you will free and build again yourself: the states it makes and the bindings it adds go with its nodes |
 
-Changing a state never rebuilds the tree: only the nodes bound to it, and only the dirty classes they were bound with, update. `ev.spawn_then(future, |cx, value| ..)` runs a future from a handler and comes back on the UI with its value (see [Async work](/guide/async)).
+Changing a state never rebuilds the tree: only the nodes bound to it, and only the dirty classes they were bound with, update. A state lives as long as the app, unless it was made inside `cx.owned` (or a list row, a page, a `.vs` region), which frees it with the nodes built there. `ev.spawn_then(future, |cx, value| ..)` runs a future from a handler and comes back on the UI with its value (see [Async work](/guide/async)).
 
 ### The widget library
 
