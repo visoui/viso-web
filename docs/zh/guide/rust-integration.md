@@ -241,6 +241,8 @@ impl Application for Counter {
 
 `.vs` widget 背后的 builder，以及许多目前只有 Rust 才有的 widget，都在 `viso::widgets` 里；prelude 已经引入了常用的那些。每个都是一个 `Component`：配置好后用 `cx.component(&..)` 构建（需要返回 handle 的则用 `.build(cx)`）。
 
+控件可以把它的值放在你的 state 里：`toggle(..)`、`checkbox(..)` 用 `.bind(State<bool>)`，`radio_group(..)`、`select(..)`、`tabs()` 用 `.bind(State<i32>)`（序号，`-1` 表示无），`text_input(..)` 用 `.bind(State<String>)`。从别处写入该 state 会在控件上显示出来，但不调用它的 `on_change`；用户的修改会写入 state，并调用一次 `on_change`。
+
 ```rust
 use viso::widgets::{breadcrumb, rating};
 

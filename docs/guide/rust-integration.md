@@ -241,6 +241,8 @@ Changing a state never rebuilds the tree: only the nodes bound to it, and only t
 
 The builders behind the `.vs` widgets, and many more that only Rust has yet, live in `viso::widgets`; the prelude brings in the common ones. Each is a `Component`: configure it, then build it with `cx.component(&..)` (or `.build(cx)` where it hands back a handle).
 
+A control can hold its value in a state of yours: `toggle(..)` and `checkbox(..)` `.bind(State<bool>)`, `radio_group(..)`, `select(..)` and `tabs()` `.bind(State<i32>)` (the index, `-1` for none), `text_input(..)` `.bind(State<String>)`. A write to the state from elsewhere shows in the control without calling its `on_change`; a user's change writes the state and calls `on_change` once.
+
 ```rust
 use viso::widgets::{breadcrumb, rating};
 
