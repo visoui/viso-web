@@ -281,6 +281,11 @@ export component Dial {
 }
 ```
 
+A `TextInput` bound through a converter keeps the text being typed while it reads
+as the state's value: typing `007` into a field showing an `I64` writes `7` and leaves
+`007` on screen, instead of rewriting it to `7` under the caret. A value written from
+elsewhere that shows differently replaces the text.
+
 ## Sharing state {#sharing-state}
 
 Each component instance owns its state. When two parts of the screen show one value, how
