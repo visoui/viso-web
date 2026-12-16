@@ -229,8 +229,8 @@ Suggested actions:
 | E2101 | error | resolve | 没有 `Float` 类型；请用 `F32` 或 `F64`。 |
 | E2102 | error | type | 不是无损拓宽的数值转换必须显式写出。 |
 | E2103 | error | type | 表达式的类型与所在位置期望的不符。 |
-| E2104 | error | type | `state` 的初始化读取了在它之后声明的 state。 |
-| E2105 | error | type | computed 值相互依赖成环。 |
+| E2104 | error | type | `state` 的初始化读取了在它之后声明的 state、`computed` 或 `resource`（直接或经 `fn`）。 |
+| E2105 | error | type | computed 值相互依赖成环，或依赖自身（直接或经调用的 `fn`）。 |
 | E2106 | error | type | `100% - 8dp` 这类 `MixedLength` 在布局前不能定型为具体单位。 |
 | E2107 | error | type | 这种长度运算在布局前没有意义。 |
 | E2108 | error | type | 字符串插值的洞里放了没有 `Display` 的类型。 |

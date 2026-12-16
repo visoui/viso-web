@@ -418,7 +418,7 @@ state visits = 0
 ```
 
 - Each instance owns its state. Only actions, handlers, effect transactions and task completion handlers write it.
-- States initialize in source order. An initializer may read inputs, constants, earlier states and pure functions; reading a later state is `E2104`. Use `computed` for anything order-independent.
+- States initialize in source order. An initializer may read inputs, constants, earlier states and pure functions; reading a later state, a `computed` or a `resource`, also through a `fn` it calls, is `E2104`. Use `computed` for anything order-independent.
 - The type may be left out when the initializer gives exactly one concrete type; write it for empty lists and `None` (`state laps: List<String> = []`).
 
 ### Computed
@@ -433,7 +433,7 @@ computed parity: String = if count % 2 == 0 { "even" } else { "odd" }
 computed label = "{items.len()} items"
 ```
 
-A computed is a cached, pure derivation. It may refer to computeds declared before or after it; the compiler orders them and reports a cycle with its full path (`E2105`). It re-evaluates only when something it read changed.
+A computed is a cached, pure derivation. It may refer to computeds declared before or after it; the compiler orders them and reports a cycle with its full path (`E2105`), a computed reading itself or reaching itself through the `fn`s it calls included. It re-evaluates only when something it read changed.
 
 ### Event
 

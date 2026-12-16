@@ -229,8 +229,8 @@ Reserved codes are specified but not raised yet.
 | E2101 | error | resolve | There is no `Float` type; use `F32` or `F64`. |
 | E2102 | error | type | A numeric conversion that is not lossless widening must be explicit. |
 | E2103 | error | type | An expression's type does not match what its position expects. |
-| E2104 | error | type | A `state` initializer reads a state declared after it. |
-| E2105 | error | type | Computed values depend on each other in a cycle. |
+| E2104 | error | type | A `state` initializer reads a state declared after it, a `computed` or a `resource`, directly or through a `fn`. |
+| E2105 | error | type | Computed values depend on each other in a cycle, or a computed on itself, directly or through the `fn`s they call. |
 | E2106 | error | type | A `MixedLength` such as `100% - 8dp` cannot become a concrete unit before layout. |
 | E2107 | error | type | An operation on lengths has no meaning before layout. |
 | E2108 | error | type | A string hole shows a value whose type has no `Display`. |

@@ -418,7 +418,7 @@ state visits = 0
 ```
 
 - 每个实例拥有自己的 state。只有 action、事件处理器、effect 的事务和 task 的完成处理器能写它。
-- state 按源码顺序初始化。初始化表达式可以读取 input、常量、前面的 state 和纯函数；读取后面的 state 报 `E2104`。与顺序无关的派生值请用 `computed`。
+- state 按源码顺序初始化。初始化表达式可以读取 input、常量、前面的 state 和纯函数；读取后面的 state、`computed` 或 `resource`（包括经它调用的 `fn` 间接读取）报 `E2104`。与顺序无关的派生值请用 `computed`。
 - 初始化表达式能确定唯一具体类型时可以省略类型；空列表和 `None` 需要写类型（`state laps: List<String> = []`）。
 
 ### Computed
@@ -433,7 +433,7 @@ computed parity: String = if count % 2 == 0 { "even" } else { "odd" }
 computed label = "{items.len()} items"
 ```
 
-computed 是带缓存的纯派生值。它可以引用前面或后面声明的 computed，编译器会排序，出现环时报告完整路径（`E2105`）。只有它读取的值变化时才重新求值。
+computed 是带缓存的纯派生值。它可以引用前面或后面声明的 computed，编译器会排序，出现环时报告完整路径（`E2105`），读取自身或经调用的 `fn` 绕回自身也算。只有它读取的值变化时才重新求值。
 
 ### Event
 
