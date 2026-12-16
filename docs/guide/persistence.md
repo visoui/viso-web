@@ -59,7 +59,7 @@ fn main() {
 ## When values load and save
 
 - **Load:** before the view's tree is built, so the first frame already shows the stored value. A key with nothing stored yet starts from the state's initializer.
-- **Save:** after each committed change, only the states whose value changed. Writes go to disk on a background thread.
+- **Save:** a second after the first change, only the states whose value changed. The changes in between — a drag, a burst of typing — are saved together, once. Writes go to disk on a background thread.
 - **Durable:** when the app goes to the background, a window closes, or the app quits, the pending writes are flushed and the app waits until they are on disk.
 
 ## Rules
@@ -71,6 +71,7 @@ fn main() {
 | The package grants `storage.persist` | `E9106` at compile time |
 | The component is the view's own root component, not one mounted inside another component's view (each key holds one value) | `E9106` |
 | The type can be stored | `E9106`, saying which part cannot |
+| The state is not also `@sensitive`, which must never reach the disk | `E9106` |
 
 Almost every value type can be stored: numbers, `Bool`, `String`, enums, records, `List`, `Option`, `Result`, tuples and ranges, nested as deep as you like. Closures cannot, nor native handles that declare no snapshot.
 
@@ -127,6 +128,10 @@ A value that cannot be loaded or converted, or a write that fails, never stops t
 ```text
 [viso] error[E9111]: @persist `tally.count`: ...
 ```
+
+On a platform that names no data directory for the app, nothing is stored; the first view with a persisted state reports it once.
+
+A value stored by a Viso release that identifies types differently still loads: its records and enums are matched with yours by name. One whose record or enum names are ambiguous, or that holds a native type, starts from its initializer with an `E9111` report.
 
 ## Where the data lives
 
