@@ -226,14 +226,16 @@ impl Application for Counter {
 | `cx.leaf(style)` | a box with no children |
 | `cx.masonry(MasonryStyle { .. }, \|cx\| ..)` | children packed into equal columns (`lanes`, or as many as `min_lane` allows), each under the column that ends soonest |
 | `label("..")`, `button("..")` | widget builders; finish with `.build(cx)` or `cx.component(&..)` |
-| `cx.state_of(initial)` | a reactive `State<T>` cell (`i32`, `f32`, `bool` or `Rgba`) |
-| `state.get(cx)`, `.set(cx, v)`, `.update(cx, f)` | read and write it from a handler |
+| `cx.state_of(initial)` | a reactive `State<T>` cell (`i32`, `f32`, `bool`, `Rgba` or `String`) |
+| `cx.computed(\|cx\| ..)` | a `State<T>` holding what the closure makes of the states it reads, made again in the frame one of them changes |
+| `label("").text_from(text)` | a label showing a `State<String>`, following it |
+| `state.get(cx)`, `.set(cx, v)`, `.update(cx, f)` | read and write it from a handler; a write of another kind does not land |
 | `cx.bind(state, node, DirtyClass::..)` | re-derive exactly that part of that node when the state changes |
 | `cx.semantics(node, ..)` | its role and label for assistive technology |
 | `cx.handle()` | a typed handle for a control, filled in when the control is built |
 | `cx.owned(\|cx\| ..)` | build a part you will free and build again yourself: the states it makes and the bindings it adds go with its nodes |
 
-Changing a state never rebuilds the tree: only the nodes bound to it, and only the dirty classes they were bound with, update. A state lives as long as the app, unless it was made inside `cx.owned` (or a list row, a page, a `.vs` region), which frees it with the nodes built there. `ev.spawn_then(future, |cx, value| ..)` runs a future from a handler and comes back on the UI with its value (see [Async work](/guide/async)).
+Changing a state never rebuilds the tree: only the nodes bound to it, and only the dirty classes they were bound with, update. A computed is made again in the same frame's flush, before anything reads it, and a result equal to the last changes nothing downstream; its closure only reads. A state lives as long as the app, unless it was made inside `cx.owned` (or a list row, a page, a `.vs` region), which frees it with the nodes built there. `ev.spawn_then(future, |cx, value| ..)` runs a future from a handler and comes back on the UI with its value (see [Async work](/guide/async)).
 
 ### The widget library
 

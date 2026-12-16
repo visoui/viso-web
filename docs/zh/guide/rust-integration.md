@@ -226,14 +226,16 @@ impl Application for Counter {
 | `cx.leaf(style)` | 没有子节点的盒子 |
 | `cx.masonry(MasonryStyle { .. }, \|cx\| ..)` | 瀑布流：子节点排进等宽的列（`lanes` 列，或按 `min_lane` 能放下的列数），每个放到当前最短的那一列下面 |
 | `label("..")`、`button("..")` | widget builder，以 `.build(cx)` 或 `cx.component(&..)` 结束 |
-| `cx.state_of(initial)` | 响应式 `State<T>` 单元（`i32`、`f32`、`bool` 或 `Rgba`） |
-| `state.get(cx)`、`.set(cx, v)`、`.update(cx, f)` | 在 handler 中读写 |
+| `cx.state_of(initial)` | 响应式 `State<T>` 单元（`i32`、`f32`、`bool`、`Rgba` 或 `String`） |
+| `cx.computed(\|cx\| ..)` | 一个 `State<T>`，存放闭包对它读取的 state 算出的值；其中任一变化的那一帧重新计算 |
+| `label("").text_from(text)` | 显示一个 `State<String>` 并跟随它变化的 label |
+| `state.get(cx)`、`.set(cx, v)`、`.update(cx, f)` | 在 handler 中读写；写入另一种类型的值不会生效 |
 | `cx.bind(state, node, DirtyClass::..)` | state 变化时只重新派生该节点的这一部分 |
 | `cx.semantics(node, ..)` | 节点在辅助技术中的角色与标签 |
 | `cx.handle()` | 控件的类型化 handle，在控件构建时填充 |
 | `cx.owned(\|cx\| ..)` | 构建一块你会自己释放再重建的部分：它创建的 state 和添加的绑定随它的节点一起释放 |
 
-修改 state 从不重建树：只有绑定到它的节点、按绑定时的 dirty class 更新。state 与 app 同寿，除非它是在 `cx.owned` 里（或列表行、页面、`.vs` region 里）创建的，那样它会随那里构建的节点一起释放。`ev.spawn_then(future, |cx, value| ..)` 在 handler 中运行一个 future，并带着结果回到 UI（见 [异步任务](/zh/guide/async)）。
+修改 state 从不重建树：只有绑定到它的节点、按绑定时的 dirty class 更新。computed 在同一帧的 flush 中、在任何读取它的地方之前重新计算，结果与上次相同则下游什么都不变；它的闭包只读不写。state 与 app 同寿，除非它是在 `cx.owned` 里（或列表行、页面、`.vs` region 里）创建的，那样它会随那里构建的节点一起释放。`ev.spawn_then(future, |cx, value| ..)` 在 handler 中运行一个 future，并带着结果回到 UI（见 [异步任务](/zh/guide/async)）。
 
 ### Widget 库
 
