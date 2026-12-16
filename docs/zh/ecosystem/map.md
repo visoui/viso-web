@@ -25,11 +25,11 @@ Viso 的地图由四部分组成：`viso-map` 是矢量地图视图，`viso-tile
 
 ```toml [Cargo.toml]
 [dependencies]
-viso-map = "0.1"
-viso-tiles = "0.1"
-viso-net = { version = "0.1", default-features = false }
+viso-map = "0.2"
+viso-tiles = "0.2"
+viso-net = { version = "0.2", default-features = false }
 # 离线搜索与路线规划
-viso-map-nav = "0.1"
+viso-map-nav = "0.2"
 ```
 
 通过 HTTP 获取瓦片需要在 `[package.permissions]` 下写 `network`。`.vs` 里用到网络的 native 还需要 `network.http` capability，见[生态概览](/zh/ecosystem/#permissions)。

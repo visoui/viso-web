@@ -392,10 +392,10 @@ task choose() -> Option<String> {
 
 ```toml
 [dependencies]
-viso = { version = "1", default-features = false }
+viso = { version = "0", default-features = false }
 
 [dev-dependencies]
-viso = "1"
+viso = "0"
 ```
 
 ::: tip 提示

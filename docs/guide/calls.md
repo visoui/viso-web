@@ -11,10 +11,10 @@ A one-to-one voice and video call needs four things: a way for the two sides to 
 
 ```toml [Cargo.toml]
 [dependencies]
-viso-rtc = { version = "0.1", features = ["camera", "view"] }
-viso-net = "0.1"
-viso-call = "0.1"
-viso-audio = "0.1"
+viso-rtc = { version = "0.2", features = ["camera", "view"] }
+viso-net = "0.2"
+viso-call = "0.2"
+viso-audio = "0.2"
 ```
 
 ```toml [Viso.toml]

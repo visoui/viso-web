@@ -441,9 +441,9 @@ export system Band implements FixedUpdate + FrameUpdate + AudioListener {
 
 ```toml [Cargo.toml]
 [dependencies]
-viso = { version = "0.1.0" }
-viso-game-view = { version = "0.1.0" }
-viso-audio = { version = "0.1.0" }
+viso = { version = "0.2.0" }
+viso-game-view = { version = "0.2.0" }
+viso-audio = { version = "0.2.0" }
 ```
 
 ```toml [Viso.toml]

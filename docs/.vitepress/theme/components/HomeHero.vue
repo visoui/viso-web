@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useLang } from '../composables'
+import { RELEASE } from '../../release'
 
 const { t, link } = useLang()
 
@@ -8,7 +9,7 @@ const greeting = "Hi, I'm"
 const name = 'VISO'
 
 const copy = {
-  pill: { en: 'Preview 0.1 is here', zh: '0.1 预览版来了' },
+  pill: { en: `Preview ${RELEASE} is here`, zh: `${RELEASE} 预览版来了` },
   pillMore: { en: 'Read the announcement', zh: '查看发布说明' },
   tagline: {
     en: 'A Rust-native, GPU-first framework for building beautiful, fast apps — on desktop, mobile and the web — from one small declarative language.',

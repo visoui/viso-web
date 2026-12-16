@@ -191,7 +191,7 @@ shell::set_badge(None);
 
 ```toml
 [dependencies]
-viso = { version = "0.1", features = ["app-shortcuts"] }
+viso = { version = "0.2", features = ["app-shortcuts"] }
 ```
 
 ```rust

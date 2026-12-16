@@ -85,7 +85,7 @@ One client, configured once, sends requests through URLSession, HttpURLConnectio
 
 ```toml [Cargo.toml]
 [dependencies]
-viso-net = { version = "0.1", features = ["json"] }
+viso-net = { version = "0.2", features = ["json"] }
 ```
 
 `asun` is on by default. `json` adds serde JSON bodies.
@@ -122,7 +122,7 @@ The `webtransport` feature adds WebTransport sessions over HTTP/3: streams both 
 
 ```toml [Cargo.toml]
 [dependencies]
-viso-net = { version = "0.1", features = ["webtransport"] }
+viso-net = { version = "0.2", features = ["webtransport"] }
 ```
 
 ```rust
@@ -170,7 +170,7 @@ A peer-to-peer connection to another app or a browser over WebRTC, carrying voic
 
 ```toml [Cargo.toml]
 [dependencies]
-viso-rtc = "0.1"
+viso-rtc = "0.2"
 ```
 
 ```rust
@@ -225,7 +225,7 @@ Add a video track to send pictures. With the `camera` feature, `send_camera` sen
 
 ```toml [Cargo.toml]
 [dependencies]
-viso-rtc = { version = "0.1", features = ["camera"] }
+viso-rtc = { version = "0.2", features = ["camera"] }
 ```
 
 ```rust
@@ -279,7 +279,7 @@ Rooms on a [LiveKit](https://livekit.io) server: group calls, voice rooms and li
 
 ```toml [Cargo.toml]
 [dependencies]
-viso-livekit = { version = "0.1", features = ["camera"] }
+viso-livekit = { version = "0.2", features = ["camera"] }
 ```
 
 ```rust
@@ -503,7 +503,7 @@ Barcodes and QR codes, read from the camera's pictures as they are captured or f
 In `.vs`, `CodeScanner` (`dsl` feature) shows the camera with a viewfinder and an outline round each code it sees, and reports each code once as it comes into view:
 
 ```toml [Cargo.toml]
-viso-scanner = { version = "0.1", features = ["dsl"] }
+viso-scanner = { version = "0.2", features = ["dsl"] }
 ```
 
 ```vs [src/scan.vs]
@@ -687,7 +687,7 @@ A message whose data has a `link` opens the app with it when the user taps the n
 {"aps": {"alert": {"title": "Ann", "body": "Lunch?"}}, "link": "myapp://chat/42"}
 ```
 
-In `.vs`, turn on the plugin's `dsl` feature (`viso-push = { version = "0.1", features = ["dsl"] }`) and import `viso::push`:
+In `.vs`, turn on the plugin's `dsl` feature (`viso-push = { version = "0.2", features = ["dsl"] }`) and import `viso::push`:
 
 ```vs
 import viso::push::{PushMessage, register, next_message, field}

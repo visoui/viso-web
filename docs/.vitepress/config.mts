@@ -1,6 +1,7 @@
 import { defineConfig, type DefaultTheme } from "vitepress";
 import visoGrammar from "./viso.tmLanguage.json";
 import { LABELS, THEME_LABELS } from "./labels";
+import { RELEASE } from "./release";
 
 const REPO = "https://github.com/visoui/viso";
 const SITE = "https://viso.im";
@@ -194,7 +195,7 @@ function nav(lang: Lang): DefaultTheme.NavItem[] {
     },
     { text: t("Blog", "博客"), link: `${p}/blog/`, activeMatch: `^${p}/blog/` },
     {
-      text: t("0.1 preview", "0.1 预览版"),
+      text: t(`${RELEASE} preview`, `${RELEASE} 预览版`),
       items: [
         { text: t("Release notes", "版本说明"), link: `${p}/blog/hello-viso` },
         { text: t("Source code", "源代码"), link: REPO },

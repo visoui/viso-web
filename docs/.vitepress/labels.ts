@@ -1,6 +1,8 @@
 // The nav, sidebar and theme labels of the languages beside English and
 // Chinese, keyed by the English label. A label missing here shows in English.
 
+import { RELEASE } from "./release";
+
 type Labels = Record<string, string>;
 
 /** The theme's own labels for one language. */
@@ -88,7 +90,7 @@ export const LABELS: Record<string, Labels> = {
     Guide: "Leitfaden",
     Demos: "Demos",
     Blog: "Blog",
-    "0.1 preview": "0.1-Vorschau",
+    [`${RELEASE} preview`]: `${RELEASE}-Vorschau`,
     "Release notes": "Versionshinweise",
     "Source code": "Quellcode",
     Issues: "Issues",
@@ -165,7 +167,7 @@ export const LABELS: Record<string, Labels> = {
     Guide: "Guía",
     Demos: "Demos",
     Blog: "Blog",
-    "0.1 preview": "Versión preliminar 0.1",
+    [`${RELEASE} preview`]: `Versión preliminar ${RELEASE}`,
     "Release notes": "Notas de la versión",
     "Source code": "Código fuente",
     Issues: "Incidencias",
@@ -242,7 +244,7 @@ export const LABELS: Record<string, Labels> = {
     Guide: "Guide",
     Demos: "Démos",
     Blog: "Blog",
-    "0.1 preview": "Préversion 0.1",
+    [`${RELEASE} preview`]: `Préversion ${RELEASE}`,
     "Release notes": "Notes de version",
     "Source code": "Code source",
     Issues: "Tickets",
@@ -319,7 +321,7 @@ export const LABELS: Record<string, Labels> = {
     Guide: "ガイド",
     Demos: "デモ",
     Blog: "ブログ",
-    "0.1 preview": "0.1 プレビュー",
+    [`${RELEASE} preview`]: `${RELEASE} プレビュー`,
     "Release notes": "リリースノート",
     "Source code": "ソースコード",
     Issues: "Issue",
@@ -396,7 +398,7 @@ export const LABELS: Record<string, Labels> = {
     Guide: "가이드",
     Demos: "데모",
     Blog: "블로그",
-    "0.1 preview": "0.1 프리뷰",
+    [`${RELEASE} preview`]: `${RELEASE} 프리뷰`,
     "Release notes": "릴리스 노트",
     "Source code": "소스 코드",
     Issues: "이슈",
@@ -473,7 +475,7 @@ export const LABELS: Record<string, Labels> = {
     Guide: "Guia",
     Demos: "Demos",
     Blog: "Blog",
-    "0.1 preview": "Prévia 0.1",
+    [`${RELEASE} preview`]: `Prévia ${RELEASE}`,
     "Release notes": "Notas da versão",
     "Source code": "Código-fonte",
     Issues: "Issues",

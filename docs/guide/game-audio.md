@@ -441,9 +441,9 @@ A command's payload is copied across threads, so it holds numbers, `Bool`, `Char
 
 ```toml [Cargo.toml]
 [dependencies]
-viso = { version = "0.1.0" }
-viso-game-view = { version = "0.1.0" }
-viso-audio = { version = "0.1.0" }
+viso = { version = "0.2.0" }
+viso-game-view = { version = "0.2.0" }
+viso-audio = { version = "0.2.0" }
 ```
 
 ```toml [Viso.toml]

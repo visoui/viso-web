@@ -392,10 +392,10 @@ The app's own package can hold its libraries, as above (they go in its library t
 
 ```toml
 [dependencies]
-viso = { version = "1", default-features = false }
+viso = { version = "0", default-features = false }
 
 [dev-dependencies]
-viso = "1"
+viso = "0"
 ```
 
 ::: tip

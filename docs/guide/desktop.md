@@ -191,7 +191,7 @@ Actions such as "New Note" or "Inbox" that start the app, or bring it forward, a
 
 ```toml
 [dependencies]
-viso = { version = "0.1", features = ["app-shortcuts"] }
+viso = { version = "0.2", features = ["app-shortcuts"] }
 ```
 
 ```rust

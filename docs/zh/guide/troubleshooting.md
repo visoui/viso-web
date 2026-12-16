@@ -21,7 +21,7 @@ Viso Doctor
 [ok] WebAssembly target: `wasm32-unknown-unknown` installed
 [ok] wasm-bindgen: wasm-bindgen 0.2.128, under the Viso home
 [warn] wasm-opt: `wasm-opt` is not installed (Binaryen): a release web bundle is left unoptimized, and a shipping one does not build
-[ok] Language server: viso-lsp 0.1.0
+[ok] Language server: viso-lsp 0.2.0
 [ok] Android SDK: SDK at ~/Library/Android/sdk, from `ANDROID_HOME`
 [ok] iOS Simulator runtime: iOS 27.0 (24A434), the newest; `viso ios use` chooses another
 ```

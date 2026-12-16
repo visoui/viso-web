@@ -64,7 +64,7 @@ edition = "2024"
 default = ["viso/desktop", "viso/native-vulkan", "viso/rasterizer", "viso/complex-line-break"]
 
 [dependencies]
-viso = { version = "0.1.0", default-features = false }
+viso = { version = "0.2.0", default-features = false }
 
 # Dependencies build optimized in debug too: decoding, text shaping and the
 # CPU raster run at speed, while the app's own code keeps full debug info.
@@ -263,7 +263,7 @@ my_app-core = { path = "crates/core" }
 members = ["crates/*"]
 
 [workspace.dependencies]
-viso = { version = "0.1.0", default-features = false }
+viso = { version = "0.2.0", default-features = false }
 ```
 
 `crates/core` 是一个 native package：其中的规则是普通 Rust，用 `cargo test --workspace` 测试；`NATIVES` 这个 library 把它们交给 view，所以 `app.vs` 像调用普通函数一样调用 `clean_title(draft)`。在 `viso run` 下，`.vs` 的改动照常 hot reload；改 `crates/` 里的 Rust 会重新构建并 [warm restart](/zh/guide/hot-reload#rust-changes-warm-restart)，状态保留。

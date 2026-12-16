@@ -14,7 +14,7 @@ The gutter shows line numbers, fold markers and the worst diagnostic on each lin
 
 ```toml [Cargo.toml]
 [dependencies]
-viso-code-editor = { version = "0.1", features = ["lsp"] }
+viso-code-editor = { version = "0.2", features = ["lsp"] }
 ```
 
 | Feature | Default | Adds |

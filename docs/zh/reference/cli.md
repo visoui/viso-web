@@ -114,7 +114,7 @@ Viso Doctor
 [ok] Cargo: cargo 1.100.0 (3acc79c0c 2026-11-05)
 [ok] rustup: rustup 1.29.3 (edbc831ce 2026-11-02)
 [ok] Viso project: `my_app` at /Users/me/my_app
-[ok] Viso framework: viso 0.1.0, as this CLI
+[ok] Viso framework: viso 0.2.0, as this CLI
 [ok] Host compiler and linker: Apple clang version 21.0.0 (clang-2100.4.1.1)
 [ok] Host GPU backend: Metal on Apple M4 (metal4)
 [ok] WebAssembly target: `wasm32-unknown-unknown` installed
@@ -122,12 +122,12 @@ Viso Doctor
 [ok] wasm-opt: wasm-opt version 133
 [ok] Build output: writable: /Users/me/my_app/target, ~/.viso
 [ok] Git: git version 2.54.0 (Apple Git-157)
-[warn] Language server: ~/.cargo/bin/viso-lsp is viso-lsp 0.0.0, this CLI is 0.1.0: an editor would check `.vs` by another compiler than `viso check`
+[warn] Language server: ~/.cargo/bin/viso-lsp is viso-lsp 0.0.0, this CLI is 0.2.0: an editor would check `.vs` by another compiler than `viso check`
 [ok] Android SDK: SDK at ~/.viso/android/sdk, installed by `viso android use`
 [ok] iOS Simulator runtime: iOS 27.0 (24A434), the newest; `viso ios use` chooses another
 
 Suggested actions:
-  cargo install viso-lsp --version 0.1.0
+  cargo install viso-lsp --version 0.2.0
 ```
 
 每行的状态是 `ok`、`warn`、`missing` 或 `error`，并说明该怎么办；*Suggested actions* 列出能修好其余问题的命令。`viso doctor` 从不安装 SDK，`--fix` 只会补上缺失的 Rust target。Viso 自己安装的东西放在：
@@ -1302,7 +1302,7 @@ Cargo 从 registry 安装的 `viso` 用 `cargo install viso-cli --version =<最�
 每两小时，在终端里运行的命令会在后台查一次新版本（从不等待网络），有新版本时提示一次：
 
 ```text
-[viso] viso 0.2.0 is out, this is 0.1.0: run `viso update`
+[viso] viso 0.3.0 is out, this is 0.2.0: run `viso update`
 ```
 
 `--json`、`--quiet`、`--offline`、CI（设置了 `CI`）和 `VISO_NO_UPDATE_CHECK=1` 下不检查也不提示。结果保存在 `~/.viso/update-check.json`。

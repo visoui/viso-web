@@ -85,7 +85,7 @@ Web 视图（`viso-webview`）和 PDF 文档（`viso-pdf`）是随框架提供�
 
 ```toml [Cargo.toml]
 [dependencies]
-viso-net = { version = "0.1", features = ["json"] }
+viso-net = { version = "0.2", features = ["json"] }
 ```
 
 `asun` 默认开启，`json` 提供基于 serde 的 JSON body。
@@ -122,7 +122,7 @@ socket.send("hello").await?;
 
 ```toml [Cargo.toml]
 [dependencies]
-viso-net = { version = "0.1", features = ["webtransport"] }
+viso-net = { version = "0.2", features = ["webtransport"] }
 ```
 
 ```rust
@@ -170,7 +170,7 @@ Android 的 release 构建只允许 HTTPS。dev 构建也允许明文 HTTP，方
 
 ```toml [Cargo.toml]
 [dependencies]
-viso-rtc = "0.1"
+viso-rtc = "0.2"
 ```
 
 ```rust
@@ -225,7 +225,7 @@ if stats.path.is_some_and(|p| p.is_relayed()) { /* 经 TURN 中继 */ }
 
 ```toml [Cargo.toml]
 [dependencies]
-viso-rtc = { version = "0.1", features = ["camera"] }
+viso-rtc = { version = "0.2", features = ["camera"] }
 ```
 
 ```rust
@@ -279,7 +279,7 @@ let peer = Peer::new(
 
 ```toml [Cargo.toml]
 [dependencies]
-viso-livekit = { version = "0.1", features = ["camera"] }
+viso-livekit = { version = "0.2", features = ["camera"] }
 ```
 
 ```rust
@@ -503,7 +503,7 @@ export component Camera {
 在 `.vs` 里，`CodeScanner`（`dsl` feature）显示相机画面，带取景框，并给看到的每个码画上轮廓；每个码进入视野时报告一次：
 
 ```toml [Cargo.toml]
-viso-scanner = { version = "0.1", features = ["dsl"] }
+viso-scanner = { version = "0.2", features = ["dsl"] }
 ```
 
 ```vs [src/scan.vs]
@@ -687,7 +687,7 @@ if message.is_opened() {
 {"aps": {"alert": {"title": "Ann", "body": "Lunch?"}}, "link": "myapp://chat/42"}
 ```
 
-在 `.vs` 里用推送：打开插件的 `dsl` feature（`viso-push = { version = "0.1", features = ["dsl"] }`），再导入 `viso::push`：
+在 `.vs` 里用推送：打开插件的 `dsl` feature（`viso-push = { version = "0.2", features = ["dsl"] }`），再导入 `viso::push`：
 
 ```vs
 import viso::push::{PushMessage, register, next_message, field}

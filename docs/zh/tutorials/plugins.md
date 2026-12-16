@@ -28,9 +28,9 @@ rm crates/core/src/tasks.rs tests/ui/tasks.tape
 ```toml [crates/core/Cargo.toml]
 [dependencies]
 viso = { workspace = true }
-viso-geolocator = "0.1"
-viso-share = "0.1"
-viso-secure-storage = "0.1"
+viso-geolocator = "0.2"
+viso-share = "0.2"
+viso-secure-storage = "0.2"
 ```
 
 获取设备位置需要用户授权，各个系统都要求说明理由。在 `Viso.toml` 里写一次即可：

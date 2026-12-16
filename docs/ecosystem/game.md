@@ -42,8 +42,8 @@ The template depends on `viso-game-view` and sets the tick rate:
 
 ```toml [Cargo.toml]
 [dependencies]
-viso = { version = "0.1.0", default-features = false }
-viso-game-view = { version = "0.1.0" }
+viso = { version = "0.2.0", default-features = false }
+viso-game-view = { version = "0.2.0" }
 ```
 
 ```toml [Viso.toml]
