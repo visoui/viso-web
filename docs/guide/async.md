@@ -14,7 +14,7 @@ Views change state in `action`s, wait in `task`s, react to changes in `effect`s 
 
 ## Actions
 
-An action runs synchronously and commits its writes as one transaction. If it faults, the whole transaction rolls back. Computed values, effects and the UI update once, after the commit.
+An action runs synchronously and commits its writes as one transaction. If it faults, the whole transaction rolls back. The handlers one input event runs, a node's and its ancestors' as the event bubbles, share one transaction: when a later one faults, the writes of those before it roll back too, and the rest do not run. Computed values, effects and the UI update once, after the commit.
 
 ```vs
 action increment(by: I64 = 1) {

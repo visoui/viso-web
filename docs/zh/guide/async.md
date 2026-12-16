@@ -14,7 +14,7 @@ view 在 `action` 中修改 state，在 `task` 中等待，用 `effect` 响应�
 
 ## Action
 
-action 同步运行，把它的写入作为一个 transaction 提交；出现故障时整个 transaction 回滚。computed、effect 和 UI 在提交之后统一更新一次。
+action 同步运行，把它的写入作为一个 transaction 提交；出现故障时整个 transaction 回滚。同一个输入事件运行的 handler（事件冒泡时节点自身及其祖先的）共用一个 transaction：后面的 handler 出现故障时，前面 handler 的写入也一起回滚，其余 handler 不再运行。computed、effect 和 UI 在提交之后统一更新一次。
 
 ```vs
 action increment(by: I64 = 1) {
