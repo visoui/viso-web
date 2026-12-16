@@ -168,9 +168,34 @@ export system Night implements Startup + FixedUpdate + CollisionListener {
 
 A game's states load before its first tick. Writes happen at tick boundaries, only for values that changed, at most once a second by default, and never block a tick. Suspending or closing the game flushes them. See [Games](/guide/game).
 
+## From Rust
+
+Rust code persists through the same store, with no `.vs` file and no capability to grant:
+
+```rust
+fn build(&mut self, cx: &mut BuildCx<'_>) {
+    // Starts from what was stored under the key, else from `false`.
+    let dark: State<bool> = cx.persisted("settings.dark", false);
+
+    // The next launch opens on the pages the stack held.
+    let nav = router_view(Route::Inbox, routes! {
+        Route::Inbox => inbox,
+        Route::Message(id) => |cx| message(cx, *id),
+    })
+    .persist("main")
+    .build(cx);
+}
+```
+
+- **A cell:** `cx.persisted(key, initial)` returns a `State<T>` for `i32`, `f32`, `bool`, `Rgba` or `String`. It loads at build. A stored value of another kind (the key's type changed) is left alone and the cell starts from `initial`. It is saved like a `@persist` state: a second after the first change, and flushed when the app goes to the background, a window closes or the app quits.
+- **A back stack:** `RouterView::persist(name)` saves the stack each time it changes. The route type writes and reads itself as text through `Display` and `FromStr`, the same text a deep link can use. If a stored route no longer parses, the stack ends just before it. If not even the root parses, the view opens on its initial route.
+- **A scroll offset:** `Scroll::persist(key)`, or `cx.persist_scroll(viewport, key)` for a viewport built by hand, opens the viewport at the stored offset once its first layout has measured its content. A viewport on a page covered by another waits until that page shows.
+
+Keys from Rust live beside the `.vs` ones, under the prefixes `state/`, `route/` and `scroll/`.
+
 ## Hot reload
 
-Hot reload keeps the values already loaded. A state you newly mark `@persist` while the app runs loads its stored value by key. See [Hot reload](/guide/hot-reload).
+Hot reload keeps the values already loaded. A state you newly mark `@persist` while the app runs loads its stored value by key. A Rust edit restarts the app under `viso run`. Before the old process ends, everything waiting to be saved is written, so the new process opens on the same persisted cells, stacks and offsets. A router view without `persist` reopens on its initial route. See [Hot reload](/guide/hot-reload).
 
 ## Testing
 

@@ -168,9 +168,34 @@ export system Night implements Startup + FixedUpdate + CollisionListener {
 
 游戏的 state 在第一个 tick 之前加载。写入发生在 tick 边界，只写变化的值，缺省每秒至多一次，且从不阻塞 tick。挂起或关闭游戏时会刷新写入。参见 [游戏](/zh/guide/game)。
 
+## 在 Rust 中持久化
+
+Rust 代码使用同一个存储，不需要 `.vs` 文件，也不需要授予 capability：
+
+```rust
+fn build(&mut self, cx: &mut BuildCx<'_>) {
+    // 从该键下存储的值开始，没有存储的值时从 `false` 开始。
+    let dark: State<bool> = cx.persisted("settings.dark", false);
+
+    // 下次启动时打开返回栈里原有的页面。
+    let nav = router_view(Route::Inbox, routes! {
+        Route::Inbox => inbox,
+        Route::Message(id) => |cx| message(cx, *id),
+    })
+    .persist("main")
+    .build(cx);
+}
+```
+
+- **单元格：** `cx.persisted(key, initial)` 返回 `State<T>`，`T` 可以是 `i32`、`f32`、`bool`、`Rgba` 或 `String`。它在 build 时加载。如果存储的值是另一种类型（这个键的类型改过），存储的值保持不动，单元格从 `initial` 开始。它的保存方式和 `@persist` state 相同：第一次改动的一秒后保存；应用进入后台、窗口关闭或应用退出时落盘。
+- **返回栈：** `RouterView::persist(name)` 在栈每次变化时保存它。路由类型通过 `Display` 写成文本，再通过 `FromStr` 读回，深链接可以用同样的文本。如果存储的某个路由已经解析不出来，栈就在它之前截止。如果连根路由也解析不出来，视图打开初始路由。
+- **滚动位置：** 用 `Scroll::persist(key)`；手工构建的视口用 `cx.persist_scroll(viewport, key)`。视口在第一次布局量出内容后打开在存储的位置。如果视口所在的页面被别的页面盖住，要等这个页面显示出来才恢复位置。
+
+Rust 侧的键和 `.vs` 的键存在同一处，分别带前缀 `state/`、`route/` 和 `scroll/`。
+
 ## 热重载
 
-热重载保留已经加载的值。应用运行期间新标上 `@persist` 的 state 会按键加载存储的值。参见 [热重载](/zh/guide/hot-reload)。
+热重载保留已经加载的值。应用运行期间新标上 `@persist` 的 state 会按键加载存储的值。在 `viso run` 下修改 Rust 代码会重启应用。旧进程结束前会写入所有等待保存的内容，所以新进程打开时，持久化的单元格、返回栈和滚动位置都和原来一样。没有调用 `persist` 的路由视图重新打开初始路由。参见 [热重载](/zh/guide/hot-reload)。
 
 ## 测试
 
