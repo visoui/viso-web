@@ -14,6 +14,7 @@ viso inspect tree             # every node, window by window, with its box and s
 viso inspect query '#save'    # the nodes a selector selects
 viso inspect node '#save'     # everything the app holds for them
 viso inspect frame            # what the last frame drew: counters, batches, caches
+viso inspect state            # each state's value, and what reads it
 viso inspect events           # input, focus changes, nodes marked dirty and why
 viso inspect lint             # controls with no name, cut-off text, low contrast, overlaps
 viso inspect drive 'click "Save"'   # play scenario steps against the running app
@@ -84,6 +85,27 @@ viso inspect frame
 ```
 
 报告窗口的上一帧：计数（节点、primitive、draw call、batch、instance、上传字节、被裁掉的 primitive）、按提交顺序列出的每个 draw batch、它重绘的 damage 区域，以及它持有的 GPU 资源和缓存——pipeline、字形图集、shaped run、已解码和已驻留的资源。`--window <N>` 选择另一个窗口。
+
+### state 里存着什么？ {#what-does-a-state-hold}
+
+```bash
+viso inspect state
+viso inspect state items --json
+```
+
+列出一个窗口的 state：先逐个 View 列出，再列出应用 Rust 代码分配的 cell。Rust cell 以分配它的那一行命名：
+
+```text
+window 0: 2 states
+src/app.vs
+  taps: I64 = 2  src/app.vs:2:5
+      read by 5:0 (measure, layout, paint, semantics)
+rust
+  src/main.rs:20 = true
+      read by 1 effect
+```
+
+值按源码的写法显示：文本显示文本本身，list 显示它的元素，record 按声明顺序显示字段，每种最多显示 32 个。每个 state 下面一行列出读取它的东西：它变化时标记的节点及失效的 class，以及读取它的 computed、effect 和 structure hook（控制流、router view）各有几个。给出名字时只列出这个名字的 state。`--window <N>` 选择另一个窗口。headless 运行只列出 View 的 state。
 
 ### 用户会在哪里卡住？ {#what-would-trip-a-user-up}
 

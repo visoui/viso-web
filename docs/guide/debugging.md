@@ -14,6 +14,7 @@ viso inspect tree             # every node, window by window, with its box and s
 viso inspect query '#save'    # the nodes a selector selects
 viso inspect node '#save'     # everything the app holds for them
 viso inspect frame            # what the last frame drew: counters, batches, caches
+viso inspect state            # each state's value, and what reads it
 viso inspect events           # input, focus changes, nodes marked dirty and why
 viso inspect lint             # controls with no name, cut-off text, low contrast, overlaps
 viso inspect drive 'click "Save"'   # play scenario steps against the running app
@@ -84,6 +85,27 @@ viso inspect frame
 ```
 
 reports a window's last frame: counters (nodes, primitives, draw calls, batches, instances, upload bytes, culled primitives), every draw batch in submission order, the damage region it redrew, and the GPU resources and caches it holds — pipelines, glyph atlases, shaped runs, decoded and resident assets. `--window <N>` picks another window.
+
+### What does a state hold?
+
+```bash
+viso inspect state
+viso inspect state items --json
+```
+
+lists a window's states, view by view, then the cells the app's Rust code allocated, each named by the line that allocates it:
+
+```text
+window 0: 2 states
+src/app.vs
+  taps: I64 = 2  src/app.vs:2:5
+      read by 5:0 (measure, layout, paint, semantics)
+rust
+  src/main.rs:20 = true
+      read by 1 effect
+```
+
+A value is written as source would write it: a text's text, a list's items, a record's fields in declaration order, the first 32 of each. Under each state comes what reads it: the nodes a change to it marks, with the classes it invalidates, and how many computeds, effects and structure hooks (control flow, a router view) read it. A name selects the states of that name. `--window <N>` picks another window. A headless run lists its views' states only.
 
 ### What would trip a user up?
 

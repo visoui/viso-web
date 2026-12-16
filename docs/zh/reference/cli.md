@@ -930,6 +930,7 @@ viso inspect tree   [APP OPTIONS]
 viso inspect query  <SELECTOR> [APP OPTIONS]
 viso inspect node   <SELECTOR | INDEX:GENERATION> [APP OPTIONS]
 viso inspect frame  [--window <N>] [APP OPTIONS]
+viso inspect state  [<NAME>] [--window <N>] [APP OPTIONS]
 viso inspect events [--window <N>] [--seconds <S>] [APP OPTIONS]
 viso inspect lint   [--rule <RULE>]... [APP OPTIONS]
 viso inspect drive  <STEP>... | --file <PATH>  [--target <TARGET>] [--device <ID>]
@@ -943,6 +944,7 @@ viso inspect drive  <STEP>... | --file <PATH>  [--target <TARGET>] [--device <ID
 | `query <SELECTOR>` | 选择器选中的节点 |
 | `node <SELECTOR>` | 解析后的布局、样式和内容，transform 链，dirty class，交互状态，事件路由，绑定的 state，绘制 primitive |
 | `frame` | 窗口的上一帧：计数、draw batch、damage、GPU 资源和缓存 |
+| `state [<NAME>]` | 窗口的 state，先逐个 View 列出，再列 Rust cell：每个值按源码写法显示，以及它变化时标记的节点和读取它的 computed、effect、hook |
 | `events` | 每个输入事件及其经过的节点、焦点移动、每个被标记为 dirty 的节点及原因 |
 | `lint` | 用户可能卡住的地方：没有名称的控件（`unnamed-interactive`）、被截断的文字（`truncated-text`）、对比度不足的文字（`low-contrast`，低于 WCAG 的 4.5:1，24 px 起为 3:1）、互相重叠的控件（`overlap`）；`--rule` 选择规则，有结果时退出码为 `1` |
 | `drive <STEP>...` | 把 scenario 步骤（或用 `--file` 指定的 `.tape`）播放到 session 的第一个窗口，每步等应用安定后执行；第一个失败的步骤以 `1` 退出。只支持 session target，不支持 `headless` |
@@ -964,6 +966,7 @@ viso inspect
 viso inspect --run --target ios
 viso inspect query '[role=check_box][checked]' --json
 viso inspect node '#save'
+viso inspect state items --json
 viso inspect tree --target headless --scenario login
 viso inspect events --seconds 10 --json
 viso inspect lint --rule low-contrast --target headless --scenario login

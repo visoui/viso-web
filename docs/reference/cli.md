@@ -930,6 +930,7 @@ viso inspect tree   [APP OPTIONS]
 viso inspect query  <SELECTOR> [APP OPTIONS]
 viso inspect node   <SELECTOR | INDEX:GENERATION> [APP OPTIONS]
 viso inspect frame  [--window <N>] [APP OPTIONS]
+viso inspect state  [<NAME>] [--window <N>] [APP OPTIONS]
 viso inspect events [--window <N>] [--seconds <S>] [APP OPTIONS]
 viso inspect lint   [--rule <RULE>]... [APP OPTIONS]
 viso inspect drive  <STEP>... | --file <PATH>  [--target <TARGET>] [--device <ID>]
@@ -943,6 +944,7 @@ Without a subcommand it attaches to a session and follows the first window's eve
 | `query <SELECTOR>` | the nodes a selector selects |
 | `node <SELECTOR>` | resolved layout, style and content, transform chain, dirty classes, interaction states, event route, bound states, paint primitives |
 | `frame` | a window's last frame: counters, draw batches, damage, GPU resources and caches |
+| `state [<NAME>]` | a window's states, view by view, then its Rust cells: each value as source writes it, the nodes a change marks, and the computeds, effects and hooks that read it |
 | `events` | each input event and the nodes it reached, focus moves, each node marked dirty and why |
 | `lint` | what a user would stumble on: `unnamed-interactive` controls, `truncated-text`, `low-contrast` text (below WCAG's 4.5:1, 3:1 from 24 px), controls that `overlap`; `--rule` picks rules, findings exit `1` |
 | `drive <STEP>...` | play scenario steps (or `--file` a `.tape`) against the session's first window, each once the app settles; the first failed step exits `1`. Session targets only, not `headless` |
@@ -964,6 +966,7 @@ viso inspect
 viso inspect --run --target ios
 viso inspect query '[role=check_box][checked]' --json
 viso inspect node '#save'
+viso inspect state items --json
 viso inspect tree --target headless --scenario login
 viso inspect events --seconds 10 --json
 viso inspect lint --rule low-contrast --target headless --scenario login
