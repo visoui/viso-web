@@ -348,6 +348,36 @@ cx.component(&button("Load").on_click(move |ev| {
 }));
 ```
 
-The future needs no async runtime of its own. See [Rust integration](/guide/rust-integration).
+The future needs no async runtime of its own. `spawn_then` returns the task's id; `ev.cancel_task(id)` drops it, and its callback never runs. A timer is a sleep: `viso::time::sleep(d)` waits on the same frame clock as `.vs`'s `time::sleep`.
+
+```rust
+let hint = cx.state_of(false);
+cx.component(&button("Show hint later").on_click(move |ev| {
+    ev.spawn_then(viso::time::sleep(Duration::from_secs(2)), move |cx, ()| {
+        hint.set(cx, true);
+    });
+}));
+```
+
+`cx.effect(node, |cx| ..)` runs its body after the frame, and again whenever a state the body read changes. What it spawns with `cx.spawn` or `cx.spawn_then` belongs to that run: it is cancelled when the effect runs again or `node` goes. `cx.on_cleanup(|cx| ..)` registers an undo that can write state; it runs before the next run, and after `node` goes.
+
+```rust
+let query = cx.state_of(String::new());
+let results = cx.state_of(0);
+let list = /* … the node the results show in … */;
+cx.effect(list, move |cx| {
+    let q = query.get(cx).unwrap_or_default();
+    // Typing again cancels the last search: a debounce.
+    cx.spawn_then(async move {
+        viso::time::sleep(Duration::from_millis(300)).await;
+        search(&q).await
+    }, move |cx, n| {
+        results.set(cx, n);
+    });
+    None
+});
+```
+
+See [Rust integration](/guide/rust-integration).
 
 Sources: [examples/05-async](https://github.com/visoui/viso/tree/main/examples/05-async), [examples/gallery](https://github.com/visoui/viso/tree/main/examples/gallery) (tasks and resources pages), [examples/larder](https://github.com/visoui/viso/tree/main/examples/larder), [examples/osm-map](https://github.com/visoui/viso/tree/main/examples/osm-map).

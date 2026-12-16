@@ -235,7 +235,7 @@ impl Application for Counter {
 | `cx.handle()` | a typed handle for a control, filled in when the control is built |
 | `cx.owned(\|cx\| ..)` | build a part you will free and build again yourself: the states it makes and the bindings it adds go with its nodes |
 
-Changing a state never rebuilds the tree: only the nodes bound to it, and only the dirty classes they were bound with, update. A computed is made again in the same frame's flush, before anything reads it, and a result equal to the last changes nothing downstream; its closure only reads. A state lives as long as the app, unless it was made inside `cx.owned` (or a list row, a page, a `.vs` region), which frees it with the nodes built there. `ev.spawn_then(future, |cx, value| ..)` runs a future from a handler and comes back on the UI with its value (see [Async work](/guide/async)).
+Changing a state never rebuilds the tree: only the nodes bound to it, and only the dirty classes they were bound with, update. A computed is made again in the same frame's flush, before anything reads it, and a result equal to the last changes nothing downstream; its closure only reads. A state lives as long as the app, unless it was made inside `cx.owned` (or a list row, a page, a `.vs` region), which frees it with the nodes built there. `ev.spawn_then(future, |cx, value| ..)` runs a future from a handler and comes back on the UI with its value; `viso::time::sleep(d)` is the timer to await, and `cx.effect(node, |cx| ..)` runs again whenever a state it read changes, cancelling what its last run spawned (see [Async work](/guide/async#async-in-rust)).
 
 ### The widget library
 

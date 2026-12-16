@@ -348,6 +348,36 @@ cx.component(&button("Load").on_click(move |ev| {
 }));
 ```
 
-future 不需要自带异步运行时。参见 [Rust 集成](/zh/guide/rust-integration)。
+future 不需要自带异步运行时。`spawn_then` 返回 task 的 id，`ev.cancel_task(id)` 丢弃它，回调就不会运行。定时器就是一次 sleep：`viso::time::sleep(d)` 和 `.vs` 的 `time::sleep` 走同一个帧时钟。
+
+```rust
+let hint = cx.state_of(false);
+cx.component(&button("Show hint later").on_click(move |ev| {
+    ev.spawn_then(viso::time::sleep(Duration::from_secs(2)), move |cx, ()| {
+        hint.set(cx, true);
+    });
+}));
+```
+
+`cx.effect(node, |cx| ..)` 在本帧之后运行 body，之后每当 body 读过的 state 变化就再运行一次。它用 `cx.spawn` 或 `cx.spawn_then` 启动的 task 属于这一次运行：effect 再次运行或 `node` 被移除时取消。`cx.on_cleanup(|cx| ..)` 注册一个可以写 state 的撤销操作，在下一次运行之前、以及 `node` 被移除之后运行。
+
+```rust
+let query = cx.state_of(String::new());
+let results = cx.state_of(0);
+let list = /* … 显示结果的节点 … */;
+cx.effect(list, move |cx| {
+    let q = query.get(cx).unwrap_or_default();
+    // 再次输入会取消上一次搜索：即防抖。
+    cx.spawn_then(async move {
+        viso::time::sleep(Duration::from_millis(300)).await;
+        search(&q).await
+    }, move |cx, n| {
+        results.set(cx, n);
+    });
+    None
+});
+```
+
+参见 [Rust 集成](/zh/guide/rust-integration)。
 
 源码：[examples/05-async](https://github.com/visoui/viso/tree/main/examples/05-async)、[examples/gallery](https://github.com/visoui/viso/tree/main/examples/gallery)（tasks 与 resources 页面）、[examples/larder](https://github.com/visoui/viso/tree/main/examples/larder)、[examples/osm-map](https://github.com/visoui/viso/tree/main/examples/osm-map)。

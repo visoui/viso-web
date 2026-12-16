@@ -235,7 +235,7 @@ impl Application for Counter {
 | `cx.handle()` | 控件的类型化 handle，在控件构建时填充 |
 | `cx.owned(\|cx\| ..)` | 构建一块你会自己释放再重建的部分：它创建的 state 和添加的绑定随它的节点一起释放 |
 
-修改 state 从不重建树：只有绑定到它的节点、按绑定时的 dirty class 更新。computed 在同一帧的 flush 中、在任何读取它的地方之前重新计算，结果与上次相同则下游什么都不变；它的闭包只读不写。state 与 app 同寿，除非它是在 `cx.owned` 里（或列表行、页面、`.vs` region 里）创建的，那样它会随那里构建的节点一起释放。`ev.spawn_then(future, |cx, value| ..)` 在 handler 中运行一个 future，并带着结果回到 UI（见 [异步任务](/zh/guide/async)）。
+修改 state 从不重建树：只有绑定到它的节点、按绑定时的 dirty class 更新。computed 在同一帧的 flush 中、在任何读取它的地方之前重新计算，结果与上次相同则下游什么都不变；它的闭包只读不写。state 与 app 同寿，除非它是在 `cx.owned` 里（或列表行、页面、`.vs` region 里）创建的，那样它会随那里构建的节点一起释放。`ev.spawn_then(future, |cx, value| ..)` 在 handler 中运行一个 future，并带着结果回到 UI；要等待的定时器是 `viso::time::sleep(d)`；`cx.effect(node, |cx| ..)` 在它读过的 state 变化时再次运行，并取消上一次运行启动的 task（见 [异步任务](/zh/guide/async#rust-中的异步)）。
 
 ### Widget 库
 
