@@ -214,16 +214,15 @@ resource 是按 key 加载的数据。key 变化时重新加载，任何时候�
 ```vs
 export component ProfileCard {
     state who: U32 = 0
-    state attempt = 0
 
-    task fetch(id: I64, tries: I64) -> Result<Profile, String> {
+    task fetch(id: I64) -> Result<Profile, String> {
         await time::sleep(700ms)
         Ok(person(id))
     }
 
     resource profile: Resource<Profile, String> {
-        load = fetch(who as I64 + 1, attempt)
-        key = "{who}/{attempt}"
+        load = fetch(who as I64 + 1)
+        key = who
         policy = [ResourcePolicy::keep_latest, ResourcePolicy::cache_for(30s)]
     }
 
@@ -236,7 +235,7 @@ export component ProfileCard {
                 ResourceState::error(why) => {
                     Column {
                         Text(why) { color: theme.colors.error }
-                        Button("Try again") { on click { attempt += 1 } }
+                        Button("Try again") { on click { profile.reload() } }
                     }
                 }
                 ResourceState::reloading(p) => { Text(p.name) { opacity: 0.5 } }
@@ -246,7 +245,7 @@ export component ProfileCard {
 }
 ```
 
-`load` 与 `key` 必须给出。只有当 key 仍是加载时的那个，结果才会写入，所以过期的结果永远不会覆盖新的。要重试就改变 key，比如这里的 `attempt`。
+`load` 与 `key` 必须给出。只有当 key 仍是加载时的那个，结果才会写入，所以过期的结果永远不会覆盖新的。`profile.reload()` 绕过缓存重新加载当前 key，原先有值时期间显示 `reloading(v)`；这里的 "Try again" 就是这样重试的。它和写入一样，只能写在 action 或 handler 里。
 
 | 策略 | 作用 |
 |---|---|

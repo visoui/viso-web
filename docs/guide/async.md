@@ -214,16 +214,15 @@ A resource is data loaded by a key. It reloads when the key changes and is alway
 ```vs
 export component ProfileCard {
     state who: U32 = 0
-    state attempt = 0
 
-    task fetch(id: I64, tries: I64) -> Result<Profile, String> {
+    task fetch(id: I64) -> Result<Profile, String> {
         await time::sleep(700ms)
         Ok(person(id))
     }
 
     resource profile: Resource<Profile, String> {
-        load = fetch(who as I64 + 1, attempt)
-        key = "{who}/{attempt}"
+        load = fetch(who as I64 + 1)
+        key = who
         policy = [ResourcePolicy::keep_latest, ResourcePolicy::cache_for(30s)]
     }
 
@@ -236,7 +235,7 @@ export component ProfileCard {
                 ResourceState::error(why) => {
                     Column {
                         Text(why) { color: theme.colors.error }
-                        Button("Try again") { on click { attempt += 1 } }
+                        Button("Try again") { on click { profile.reload() } }
                     }
                 }
                 ResourceState::reloading(p) => { Text(p.name) { opacity: 0.5 } }
@@ -246,7 +245,7 @@ export component ProfileCard {
 }
 ```
 
-`load` and `key` are required. A result is written only if the key is still the one it was loaded for, so a stale answer never overwrites a newer one. Retry by changing the key, as `attempt` does here.
+`load` and `key` are required. A result is written only if the key is still the one it was loaded for, so a stale answer never overwrites a newer one. `profile.reload()` loads the key again, past the cache, showing `reloading(v)` meanwhile when there was a value; it is how "Try again" retries here. It belongs in an action or handler, like a write.
 
 | Policy | Effect |
 |---|---|
