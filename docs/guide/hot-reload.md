@@ -43,6 +43,15 @@ State is matched by the identity of its declaration — the component and the st
 - **A safe conversion**: kept and converted — a wider integer (`I32` → `I64`), `F32` → `F64`, `T` → `Option<T>`, a record that gained a field with a default, an enum whose variants were reordered.
 - **Incompatible**: that one state goes back to its initializer, the rest of the reload still applies, and you get a warning (`E5101`) naming the state.
 - **Renamed or deleted**: a renamed state is a new state and starts from its initializer.
+- **Added**: a new state starts from its initializer; the patch loses nothing, so it is a plain patch, not a scoped reset.
+
+`viso run` names what each patch did to your state:
+
+```text
+✓ src/counter.vs patch r3 -> r4   2 ms   reset `label`, added `extra`, renamed `count` -> `taps` (from its initializer)   (scoped reset)
+```
+
+A rename is reported when a component loses its only state of a type and gains one of that type in the same edit. The JSON `dev` event carries the same names under `states` (`reset`, `added`, `dropped`, `renamed`); names only, never values.
 
 Beyond your declared state, Viso carries what the user was in the middle of: which node has focus, scroll offsets, text being edited (including its selection and IME composition), the selected tab or navigation child, and running transitions.
 
@@ -112,7 +121,7 @@ component Login {
 }
 ```
 
-What you register with `AppCx::dev_state` is never written: it is handed over across warm restarts only, so it starts fresh in the next session.
+What you register with `AppCx::dev_state` is never written: it is handed over across warm restarts only, so it starts fresh in the next session. The same goes for the text of a `State<String>` your Rust allocates: Rust has no `@sensitive`, so its text crosses warm restarts but is not written to disk.
 
 ## Hot reload on every target
 

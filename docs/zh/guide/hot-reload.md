@@ -43,6 +43,15 @@ viso run (on your machine)
 - **安全转换**：保留并转换——更宽的整数（`I32` → `I64`）、`F32` → `F64`、`T` → `Option<T>`、record 新增了带默认值的字段、enum 的 variant 重新排序。
 - **不兼容**：只有这一个 state 回到初始值，其余 reload 照常生效，并给出一条点名该 state 的警告（`E5101`）。
 - **改名或删除**：改名的 state 就是新 state，从初始值开始。
+- **新增**：新 state 从初始值开始；patch 没有丢失任何值，所以它是普通 patch，不是 scoped reset。
+
+`viso run` 会写出每次 patch 对 state 做了什么：
+
+```text
+✓ src/counter.vs patch r3 -> r4   2 ms   reset `label`, added `extra`, renamed `count` -> `taps` (from its initializer)   (scoped reset)
+```
+
+一个组件在同一次编辑中失去它唯一一个某类型的 state、又新增一个该类型的 state 时，报告为改名。JSON `dev` event 在 `states` 下带同样的名字（`reset`、`added`、`dropped`、`renamed`）；只有名字，不带值。
 
 除了你声明的 state，Viso 还会带上用户正在进行的操作：哪个节点有焦点、滚动位置、正在编辑的文字（包括选区和输入法组字）、选中的 tab 或导航子页面，以及进行中的过渡动画。
 
@@ -112,7 +121,7 @@ component Login {
 }
 ```
 
-用 `AppCx::dev_state` 注册的内容永远不会落盘：它只在 warm restart 之间交接，所以下一个 session 会从头开始。
+用 `AppCx::dev_state` 注册的内容永远不会落盘：它只在 warm restart 之间交接，所以下一个 session 会从头开始。Rust 分配的 `State<String>` 的文本同样如此：Rust 没有 `@sensitive`，所以它的文本跨 warm restart 保留，但不写入磁盘。
 
 ## 所有 target 上的 hot reload {#hot-reload-on-every-target}
 
