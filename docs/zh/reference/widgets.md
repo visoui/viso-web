@@ -1062,6 +1062,61 @@ DatePicker {
 }
 ```
 
+### RangeCalendar
+
+选取一段日期的 [Calendar](#calendar)。第一次点击确定起点，第二次确定终点，中间的日子显示在一条色带上；从一天拖到另一天也能选中其间的日子。选终点时，指针或焦点所在的日子会预览这段范围；会让范围短于 `min_days` 或长于 `max_days` 的日子显示得更淡，点它会从那里重新开始一段。按住 Shift 用方向键移动的是起点之外的那一端。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `value` | `Option<DateRange>` | `None` | **双向**；两端都选好后才写回 |
+| `min` | `Option<Date>` | `None` | 最早可选的日期 |
+| `max` | `Option<Date>` | `None` | 最晚可选的日期 |
+| `min_days` | `U32` | `1` | 范围最少包含的天数 |
+| `max_days` | `U32` | `0` | 范围最多包含的天数；`0` 为不限 |
+| `week_numbers` | `Bool` | `false` | |
+| `label` | `String` | `""` | 可本地化；日历的名称 |
+
+**事件：**`changed(DateRangeChanged { value })`，带选中的范围。**子节点：**无。
+
+```vs
+state stay: Option<DateRange> = None
+
+RangeCalendar {
+    label: "Stay"
+    min_days: 2
+    max_days: 14
+    bind value <=> stay
+}
+```
+
+### DateRangePicker
+
+一个以简写显示日期范围（"Nov 12 – 18, 2026"）的字段，还没选时显示占位文字；它像 [DatePicker](#datepicker) 打开日历那样，在下方面板中打开一个 [RangeCalendar](#rangecalendar)。选好范围后面板关闭。在网页上它是浏览器自带的两个日期输入框，分别是第一天和最后一天。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `value` | `Option<DateRange>` | `None` | **双向** |
+| `min` | `Option<Date>` | `None` | |
+| `max` | `Option<Date>` | `None` | |
+| `min_days` | `U32` | `1` | |
+| `max_days` | `U32` | `0` | `0` 为不限 |
+| `week_numbers` | `Bool` | `false` | 用于其中的日历 |
+| `placeholder` | `String` | `""` | 可本地化；选范围前显示 |
+| `label` | `String` | `""` | 可本地化；字段的名称 |
+
+**事件：**`changed(DateRangeChanged { value })`。**子节点：**无。
+
+```vs
+state trip: Option<DateRange> = None
+
+DateRangePicker {
+    width: 300dp
+    label: "Trip"
+    placeholder: "Trip dates"
+    bind value <=> trip
+}
+```
+
 ### TimePicker
 
 逐段设置一天中的时间：小时、分钟，设了 `seconds` 时还有秒；所在地区用十二小时制时还有上午/下午。每一段各是一个 Tab 停靠点。Up / Down 调整当前段（分钟按 `minute_step` 步进），Home / End 跳到该段两端，Left / Right 在段间移动，输入数字直接设置。超出 `min`、`max` 的时间会被限制在范围内。在网页上它是浏览器自带的时间输入框。

@@ -1059,6 +1059,61 @@ DatePicker {
 }
 ```
 
+### RangeCalendar
+
+A [Calendar](#calendar) that picks a range of days. A first press starts the range and a second ends it, with the days between on a band. A drag from one day to another also picks the days between. While the end is being picked, the day under the pointer or the focus previews the range, and days that would make it shorter than `min_days` or longer than `max_days` show quieter; pressing one starts a new range there. Shift with the arrows moves the end the range did not start from.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `value` | `Option<DateRange>` | `None` | **two-way**. The range picked, written once both ends are |
+| `min` | `Option<Date>` | `None` | the first day that may be picked |
+| `max` | `Option<Date>` | `None` | the last day that may be picked |
+| `min_days` | `U32` | `1` | the fewest days a range holds |
+| `max_days` | `U32` | `0` | the most days a range holds; `0` for no limit |
+| `week_numbers` | `Bool` | `false` | |
+| `label` | `String` | `""` | localizable. The calendar's name |
+
+**Events:** `changed(DateRangeChanged { value })`, with the range picked. **Children:** none.
+
+```vs
+state stay: Option<DateRange> = None
+
+RangeCalendar {
+    label: "Stay"
+    min_days: 2
+    max_days: 14
+    bind value <=> stay
+}
+```
+
+### DateRangePicker
+
+A field showing a range in brief ("Nov 12 – 18, 2026"), or the placeholder before one is picked, that opens a [RangeCalendar](#rangecalendar) in a panel below it, the way a [DatePicker](#datepicker) opens its calendar. A range picked closes the panel. On the web it is two of the browser's date fields, the first day and the last.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `value` | `Option<DateRange>` | `None` | **two-way** |
+| `min` | `Option<Date>` | `None` | |
+| `max` | `Option<Date>` | `None` | |
+| `min_days` | `U32` | `1` | |
+| `max_days` | `U32` | `0` | `0` for no limit |
+| `week_numbers` | `Bool` | `false` | in its calendar |
+| `placeholder` | `String` | `""` | localizable. Shown before a range is picked |
+| `label` | `String` | `""` | localizable. The field's name |
+
+**Events:** `changed(DateRangeChanged { value })`. **Children:** none.
+
+```vs
+state trip: Option<DateRange> = None
+
+DateRangePicker {
+    width: 300dp
+    label: "Trip"
+    placeholder: "Trip dates"
+    bind value <=> trip
+}
+```
+
 ### TimePicker
 
 A time of day set one part at a time: the hour, the minute, the second when `seconds` is set, and AM or PM where the locale's clock runs to twelve. Each part is its own Tab stop. Up and Down step it (the minute by `minute_step`), Home and End go to its ends, Left and Right move between parts, and typed digits set it. A time outside `min` and `max` is held to them. On the web it is the browser's own time field.
