@@ -961,6 +961,32 @@ Select {
 }
 ```
 
+### MultiSelect
+
+一个字段，在它下面打开一列复选框，字段上写出勾选了哪些。勾选时列表保持打开：按下某项，或在高亮项上按 Space、Enter，都会切换它；Escape、Tab 或在外面按下会关闭列表。Up、Down、Home、End、Page Up/Down 在列表里移动，打字会跳到以所打文字开头的选项。字段写出勾选项的名字，超过 `summary_after` 个时改为计数（"4 chosen"），一个都没勾时显示占位文字。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `chosen` | `List<U32>` | `[]` | **双向**；勾选项的下标，升序 |
+| `options` | `List<String>` | `[]` | |
+| `placeholder` | `String` | `""` | 可本地化；一个都没勾时显示 |
+| `label` | `String` | `""` | 可本地化；字段的名称 |
+| `summary_after` | `U32` | `3` | 字段最多写出几个名字，超过就改为计数 |
+
+**事件：**`changed(ChosenChanged { value })`，带勾选项的下标。**子节点：**无，各部分由框架自己搭建。
+
+```vs
+state topped: List<U32> = [0]
+
+MultiSelect {
+    width: 280dp
+    label: "Toppings"
+    placeholder: "No toppings"
+    options: ["Basil", "Mushroom", "Olive", "Tomato"]
+    bind chosen <=> topped
+}
+```
+
 ### SearchField
 
 带放大镜、清除按钮和建议列表的搜索框。

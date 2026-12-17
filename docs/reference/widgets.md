@@ -958,6 +958,32 @@ Select {
 }
 ```
 
+### MultiSelect
+
+A field naming the options checked in the list of check boxes it opens below it. The list stays open while checking: a press on an option, or Space or Enter on the highlighted one, flips it, and Escape, Tab or a press outside closes the list. Up, Down, Home, End and Page Up/Down move through the list, and typing jumps to the option that starts with what was typed. The field names the checked options, counts them past `summary_after` ("4 chosen"), or shows the placeholder while none is.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `chosen` | `List<U32>` | `[]` | **two-way**. The checked options' indices, ascending |
+| `options` | `List<String>` | `[]` | |
+| `placeholder` | `String` | `""` | localizable. Shown while none is checked |
+| `label` | `String` | `""` | localizable. The field's name |
+| `summary_after` | `U32` | `3` | how many checked options the field names before it counts them |
+
+**Events:** `changed(ChosenChanged { value })`, with the checked indices. **Children:** none, because the framework builds its parts.
+
+```vs
+state topped: List<U32> = [0]
+
+MultiSelect {
+    width: 280dp
+    label: "Toppings"
+    placeholder: "No toppings"
+    options: ["Basil", "Mushroom", "Olive", "Tomato"]
+    bind chosen <=> topped
+}
+```
+
 ### SearchField
 
 A search box with a magnifier, a clear button and a list of suggestions.
