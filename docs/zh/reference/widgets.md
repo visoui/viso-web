@@ -987,6 +987,31 @@ MultiSelect {
 }
 ```
 
+### TagField
+
+在一个输入框里输入标签，每个标签显示为光标前一个可移除的 chip。输入分隔符或按 Enter 会把已输入的文字变成标签，粘贴 `a, b, c` 会一次加三个。输入框为空时按 Backspace 会取回最后一个标签；点 chip 上的叉，或在获得焦点的 chip 上按 Delete、Backspace，会移除它。空白和重复的标签会被丢弃。默认宽度与父节点相同，高度随 chip 的行数。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `tags` | `List<String>` | `[]` | **双向** |
+| `placeholder` | `String` | `""` | 可本地化；没有输入时显示 |
+| `label` | `String` | `""` | 可本地化；字段的名称 |
+| `separator` | `String` | `","` | 用它的第一个字符把输入拆成标签 |
+| `max` | `U32` | `0` | 最多容纳的标签数；`0` 为不限 |
+
+**事件：**`changed(TagsChanged { value })`，带全部标签。**子节点：**无，各部分由框架自己搭建。
+
+```vs
+state labels: List<String> = ["design"]
+
+TagField {
+    label: "Labels"
+    placeholder: "Add a label"
+    max: 6
+    bind tags <=> labels
+}
+```
+
 ### SearchField
 
 带放大镜、清除按钮和建议列表的搜索框。

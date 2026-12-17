@@ -984,6 +984,31 @@ MultiSelect {
 }
 ```
 
+### TagField
+
+Tags typed into one field, each shown as a removable chip before the caret. Typing the separator or pressing Enter turns what is typed into a tag, and pasting `a, b, c` adds three. Backspace in the empty field takes the last tag back, and a chip's cross, or Delete or Backspace on a focused chip, removes it. Blank and repeated tags are dropped. By default it is as wide as its parent and as tall as its lines of chips.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `tags` | `List<String>` | `[]` | **two-way** |
+| `placeholder` | `String` | `""` | localizable. Shown while nothing is typed |
+| `label` | `String` | `""` | localizable. The field's name |
+| `separator` | `String` | `","` | its first character splits typed text into tags |
+| `max` | `U32` | `0` | the most tags it holds; `0` for no limit |
+
+**Events:** `changed(TagsChanged { value })`, with the tags. **Children:** none, because the framework builds its parts.
+
+```vs
+state labels: List<String> = ["design"]
+
+TagField {
+    label: "Labels"
+    placeholder: "Add a label"
+    max: 6
+    bind tags <=> labels
+}
+```
+
 ### SearchField
 
 A search box with a magnifier, a clear button and a list of suggestions.
