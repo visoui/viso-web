@@ -911,6 +911,38 @@ Slider {
 Knob { width: 56dp; height: 56dp; semantics.label: "Gain"; bind value <=> gain }
 ```
 
+### RangeSlider
+
+在同一条轨道上用两个滑块选出一段范围。两个滑块不会互相越过，并保持至少 `min_gap` 的距离。点轨道会把较近的滑块移过去；每个滑块各是一个 Tab 停靠点，可用方向键、Page Up/Down、Home/End 调节。辅助技术读到的是一个以 `label` 命名、包含两个滑块的分组。在网页上它是叠在同一条轨道上的两个浏览器 range 输入框。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `value` | `ValueRange` | 整个范围 | **双向**；`ValueRange { low, high }` |
+| `min`、`max` | `F32` | `0.0`、`1.0` | |
+| `step` | `Option<F32>` | `None` | 把两个滑块都吸附到网格上 |
+| `min_gap` | `F32` | `0.0` | 两个滑块之间的最小距离 |
+| `marks` | `Bool` | `false` | 每一步画一个刻度 |
+| `axis` | `Axis` | `Axis::row` | `column` 时竖立，向上增长 |
+| `thumb_labels` | `List<String>` | `["Minimum", "Maximum"]` | 两个滑块的名称 |
+| `label` | `String` | `""` | 可本地化；滑块的名称 |
+| `tint` | `Option<Color>` | `None` | 可样式化；填充色 |
+
+**事件：**`changed(ValueRangeChanged { value })`。**子节点：**无，各部分由框架自己搭建。默认尺寸沿轴向为 160 × 24 dp。
+
+```vs
+state price = ValueRange { low: 20.0, high: 80.0 }
+
+RangeSlider {
+    width: fill
+    label: "Price"
+    max: 100.0
+    step: 5.0
+    min_gap: 10.0
+    thumb_labels: ["Lowest", "Highest"]
+    bind value <=> price
+}
+```
+
 ### ComboBox
 
 文本框加一个随输入过滤的选项列表。封闭集合只接受列表里的选项；开了 `free_text` 就接受任意文字。

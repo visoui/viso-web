@@ -908,6 +908,38 @@ A slider drawn as a dial. Drag up or right to turn it. It takes the same propert
 Knob { width: 56dp; height: 56dp; semantics.label: "Gain"; bind value <=> gain }
 ```
 
+### RangeSlider
+
+A stretch of a range picked between two thumbs on one track. The thumbs never pass each other and stay `min_gap` apart. A press on the track carries the nearer thumb there; each thumb is a Tab stop of its own, stepped with the arrow keys, Page Up and Page Down, Home and End. Assistive technology reads a group named by `label` holding two sliders. On the web it is two of the browser's range inputs over one track.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `value` | `ValueRange` | the whole range | **two-way**. `ValueRange { low, high }` |
+| `min`, `max` | `F32` | `0.0`, `1.0` | |
+| `step` | `Option<F32>` | `None` | snaps both thumbs to a grid |
+| `min_gap` | `F32` | `0.0` | the least distance between the thumbs |
+| `marks` | `Bool` | `false` | a tick at each step |
+| `axis` | `Axis` | `Axis::row` | `column` stands the slider up, growing upward |
+| `thumb_labels` | `List<String>` | `["Minimum", "Maximum"]` | the two thumbs' names |
+| `label` | `String` | `""` | localizable. The slider's name |
+| `tint` | `Option<Color>` | `None` | styleable. The fill color |
+
+**Events:** `changed(ValueRangeChanged { value })`. **Children:** none, because the framework builds its parts. Its default size is 160 × 24 dp along its axis.
+
+```vs
+state price = ValueRange { low: 20.0, high: 80.0 }
+
+RangeSlider {
+    width: fill
+    label: "Price"
+    max: 100.0
+    step: 5.0
+    min_gap: 10.0
+    thumb_labels: ["Lowest", "Highest"]
+    bind value <=> price
+}
+```
+
 ### ComboBox
 
 A text field over a list of options that filters as you type. A closed set only accepts its options. With `free_text`, it accepts any text.
