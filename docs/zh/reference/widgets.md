@@ -1382,6 +1382,21 @@ Svg(asset("icons/bell.svg")) {
 }
 ```
 
+### Icon
+
+控件自绘的内置字形之一，绘制填满自身：未设尺寸时为 16 × 16 dp，笔画随尺寸放大。不设 `tint` 时取主题前景色并随主题变化。它是一张图片；用 `semantics.label` 命名，旁边文字已说明时用 `semantics.hidden` 隐藏。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `name` | `IconName` | — | **主属性**。`check`、`cross`、`plus`、`minus`、`chevron_up`、`chevron_down`、`chevron_start`、`chevron_end`、`chevrons_up_down`、`search`、`calendar`、`dot`、`menu` 或 `more` |
+| `tint` | `Option<Color>` | `None` | 可样式化。`None` 跟随主题前景色 |
+
+**子节点：**无。
+
+```vs
+Icon(search) { width: 20dp; height: 20dp; semantics.label: "Search" }
+```
+
 ### QrCode
 
 把文本编码成二维码，文本一变就重新编码。给它一个正方形的尺寸。文本长到任何二维码规格都放不下时，只画一个空白方块。
@@ -1644,7 +1659,7 @@ NeedleMeter { value: speed; max: 120.0; ticks: 7; label: "Speed" }
 
 ### Banner
 
-页面流中告诉用户一件事的横条：标题、`message`、一个动作按钮和关闭按钮，底色是 `tone` 的浅色，开头有一条强调色竖条。它是一个 status，礼貌播报；`warning` 与 `error` 立即播报。关闭按钮只报告 `removed`，横幅是否消失由页面决定，通常用一个 `if` 包住它。
+页面流中告诉用户一件事的横条：标题、`message`、一个动作按钮和关闭按钮，底色是 `tone` 的浅色，开头有一条强调色竖条。未设尺寸时宽度填满、高度随内容。它是一个 status，礼貌播报；`warning` 与 `error` 立即播报。关闭按钮只报告 `removed`，横幅是否消失由页面决定，通常用一个 `if` 包住它。
 
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
@@ -1671,7 +1686,7 @@ if offline {
 
 ### EmptyState
 
-视图没有内容可显示时的样子：居中的大字符 `glyph`、标题、说明原因的 `message`，以及能填满它的主操作。它是一个以标题命名的 group。
+视图没有内容可显示时的样子：居中的大字符 `glyph`、标题、说明原因的 `message`，以及能填满它的主操作。未设尺寸时填满所在区域。它是一个以标题命名的 group。
 
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
@@ -1689,6 +1704,28 @@ EmptyState("No messages") {
     message: "Messages you receive show up here."
     action: "Write one"
     on triggered { compose() }
+}
+```
+
+### Timeline
+
+沿一条轨道排列的事件，每个事件是一个圆点，旁边是标题、时间和详情：已完成的圆点实心，当前的用强调色描圈，尚未发生的空心。它是一个名为 "Timeline" 的列表，每项是一个列表项，播报标题、时间和所处状态。它不接受输入。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `events` | `List<TimelineEntry>` | `[]` | 从上到下 |
+
+`TimelineEntry` 是一个 record：`title: String`、`time: String = ""`、`detail: String = ""` 和 `state: TimelineState = pending`，取 `done`、`current` 或 `pending`。
+
+**子节点：**无，各部分由框架自己搭建。
+
+```vs
+Timeline {
+    events: [
+        TimelineEntry { title: "Ordered", time: "Mon 9:12", state: TimelineState::done },
+        TimelineEntry { title: "Shipped", detail: "In transit", state: TimelineState::current },
+        TimelineEntry { title: "Delivered" },
+    ]
 }
 ```
 

@@ -1379,6 +1379,21 @@ Svg(asset("icons/bell.svg")) {
 }
 ```
 
+### Icon
+
+One of the built-in glyphs the controls draw for themselves, filling its box: 16 × 16 dp unless sized, its strokes growing with it. Untinted it takes the theme's foreground and follows the theme. It is an image; name it with `semantics.label`, or hide it with `semantics.hidden` when the text beside it says the same.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `name` | `IconName` | — | **primary**. `check`, `cross`, `plus`, `minus`, `chevron_up`, `chevron_down`, `chevron_start`, `chevron_end`, `chevrons_up_down`, `search`, `calendar`, `dot`, `menu` or `more` |
+| `tint` | `Option<Color>` | `None` | styleable. `None` follows the theme's foreground |
+
+**Children:** none.
+
+```vs
+Icon(search) { width: 20dp; height: 20dp; semantics.label: "Search" }
+```
+
 ### QrCode
 
 A QR code of its text, encoded again whenever the text changes. Give it a square size. Text too long for any QR symbol draws a blank square.
@@ -1639,7 +1654,7 @@ NeedleMeter { value: speed; max: 120.0; ticks: 7; label: "Speed" }
 
 ### Banner
 
-A strip in the page's flow telling the user something: a title, a `message`, an action and a close button on a tint of its `tone`, with an accent bar at its start. It is a status announced politely, or at once for `warning` and `error`. The close button only reports `removed`; the page decides whether the banner goes, usually by an `if` round it.
+A strip in the page's flow telling the user something: a title, a `message`, an action and a close button on a tint of its `tone`, with an accent bar at its start. It fills the width and fits its height unless sized. It is a status announced politely, or at once for `warning` and `error`. The close button only reports `removed`; the page decides whether the banner goes, usually by an `if` round it.
 
 | Property | Type | Default | Notes |
 | --- | --- | --- | --- |
@@ -1666,7 +1681,7 @@ if offline {
 
 ### EmptyState
 
-What a view shows when it has nothing to show: a large `glyph`, a title, a `message` on why, and the primary action that would fill it, centred. It is a group named by its title.
+What a view shows when it has nothing to show: a large `glyph`, a title, a `message` on why, and the primary action that would fill it, centred. It fills what holds it unless sized. It is a group named by its title.
 
 | Property | Type | Default | Notes |
 | --- | --- | --- | --- |
@@ -1684,6 +1699,28 @@ EmptyState("No messages") {
     message: "Messages you receive show up here."
     action: "Write one"
     on triggered { compose() }
+}
+```
+
+### Timeline
+
+Events down a rail, each a dot beside its title, time and detail: a done event's dot is filled, the current one's ringed in the accent, one still to come hollow. It is a list named "Timeline", each entry a list item announcing its title, time and where it stands. It takes no input.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `events` | `List<TimelineEntry>` | `[]` | top to bottom |
+
+`TimelineEntry` is a record: `title: String`, `time: String = ""`, `detail: String = ""` and `state: TimelineState = pending`, one of `done`, `current` and `pending`.
+
+**Children:** none, because the framework builds its parts.
+
+```vs
+Timeline {
+    events: [
+        TimelineEntry { title: "Ordered", time: "Mon 9:12", state: TimelineState::done },
+        TimelineEntry { title: "Shipped", detail: "In transit", state: TimelineState::current },
+        TimelineEntry { title: "Delivered" },
+    ]
 }
 ```
 
