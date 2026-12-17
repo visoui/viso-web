@@ -958,6 +958,37 @@ SearchField {
 }
 ```
 
+### CodeField
+
+A verification-code or PIN entry: a row of cells, one character each. One hidden text field takes typing, input methods, paste and the system's autofill, and the cells show what it holds; the cell to fill next shows the caret. If you don't set a size, it is as wide as its cells.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `value` | `String` | `""` | **two-way**. The characters filled so far |
+| `length` | `U32` | `6` | how many cells, up to 12 |
+| `input` | `InputKind` | `InputKind::digits` | `text` takes letters and digits |
+| `secure` | `Bool` | `false` | shows dots, and assistive technology reads no value |
+| `autofill` | `Option<Autofill>` | `one_time_code` | the code from a message, offered by iOS, Android and the web. `None` for a PIN the user makes up |
+| `invalid` | `Bool` | `false` | the cells wear the error look; turning `true` shakes the row and plays the error haptic. Clearing the value is up to you |
+| `label` | `String` | `"Code"` | localizable. The field's accessible name |
+
+**Events:** `changed(TextChanged { value })`, and `submitted`, which fires when the last cell fills, or on Enter once it is full. **Children:** none.
+
+```vs
+CodeField {
+    label: "Sign-in code"
+    invalid: wrong
+    bind value <=> code
+    on changed(e) { wrong = false }
+    on submitted {
+        if code != expected {
+            wrong = true
+            code = ""
+        }
+    }
+}
+```
+
 ### ColorPicker
 
 A saturation and value square with hue and opacity bars, plus a hex field. If you don't set `width`, it is 232 dp wide.

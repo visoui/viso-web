@@ -961,6 +961,37 @@ SearchField {
 }
 ```
 
+### CodeField
+
+验证码或 PIN 输入：一排格子，每格一个字符。一个隐藏的文本框接收键入、输入法、粘贴和系统自动填充，格子显示其内容；下一个待填的格子显示光标。不设尺寸时宽度与格子一致。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `value` | `String` | `""` | **双向**；已填的字符 |
+| `length` | `U32` | `6` | 格数，最多 12 |
+| `input` | `InputKind` | `InputKind::digits` | `text` 时接受字母和数字 |
+| `secure` | `Bool` | `false` | 显示圆点，辅助技术不读出值 |
+| `autofill` | `Option<Autofill>` | `one_time_code` | iOS、Android 和网页提供短信里的验证码；用户自拟的 PIN 用 `None` |
+| `invalid` | `Bool` | `false` | 格子显示错误外观；变为 `true` 时整排抖动并触发错误触感。清空由应用来做 |
+| `label` | `String` | `"Code"` | 可本地化；输入框的无障碍名称 |
+
+**事件：**`changed(TextChanged { value })`；`submitted` 在最后一格填满、或填满后按 Enter 时触发。**子节点：**无。
+
+```vs
+CodeField {
+    label: "Sign-in code"
+    invalid: wrong
+    bind value <=> code
+    on changed(e) { wrong = false }
+    on submitted {
+        if code != expected {
+            wrong = true
+            code = ""
+        }
+    }
+}
+```
+
 ### ColorPicker
 
 饱和度/明度方块，加色相条、不透明度条和十六进制输入框。没设 `width` 时宽 232 dp。

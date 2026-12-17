@@ -238,12 +238,15 @@ Rules:
 - Both sides must have the same type. To bind across types, add a converter with
   `using` (below).
 - A property is either bound one-way with `:` or two-way with `bind`, not both.
+- A handler that writes the state back to what it was before the edit, such as
+  clearing a pasted code in `on submitted` or refusing an edit in `on changed`,
+  makes the widget show that value again.
 
 Common two-way properties:
 
 | Widget | Property | Type |
 | --- | --- | --- |
-| `TextInput`, `SearchField`, `ComboBox` | `value` | `String` |
+| `TextInput`, `SearchField`, `ComboBox`, `CodeField` | `value` | `String` |
 | `Toggle`, `CheckBox` | `checked` | `Bool` |
 | `Slider`, `Knob` | `value` | `F32` |
 | `NumberField`, `Stepper` | `value` | `F64` |

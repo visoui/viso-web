@@ -216,12 +216,13 @@ SegmentedControl { bind selected <=> form.plan; Text("Free"); Text("Pro") }
 - 左侧必须是 widget 的双向属性；右侧必须是一个 `state`（或它的字段/元素）——不能是 input、computed 或常量（`E3107`）。
 - 两侧类型必须相同。类型不同时用 `using` 加转换器（见下文）。
 - 同一属性要么用 `:` 单向绑定，要么用 `bind` 双向绑定，不能同时。
+- Handler 把 state 写回编辑前的值时（例如在 `on submitted` 里清空粘贴进来的验证码，或在 `on changed` 里拒绝某次编辑），widget 会重新显示这个值。
 
 常用的双向属性：
 
 | Widget | 属性 | 类型 |
 | --- | --- | --- |
-| `TextInput`、`SearchField`、`ComboBox` | `value` | `String` |
+| `TextInput`、`SearchField`、`ComboBox`、`CodeField` | `value` | `String` |
 | `Toggle`、`CheckBox` | `checked` | `Bool` |
 | `Slider`、`Knob` | `value` | `F32` |
 | `NumberField`、`Stepper` | `value` | `F64` |
