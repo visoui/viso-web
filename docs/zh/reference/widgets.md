@@ -943,6 +943,25 @@ RangeSlider {
 }
 ```
 
+### Rating
+
+一排星星，用来打分。点一颗星就打到这一分；开启 `clearable` 后，再点当前分数会清零。对辅助技术而言它是一个滑块，只占一个 Tab 停靠点：方向键加减分数，Home/End 分别到零分和满分。`read_only` 的评分只显示分数，不接受输入。在网页上它是一排 `role="slider"` 的星形。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `value` | `U32` | `0` | **双向**；点亮的星数 |
+| `max` | `U32` | `5` | |
+| `clearable` | `Bool` | `false` | 点当前分数时清零 |
+| `read_only` | `Bool` | `false` | 只显示分数，不接受输入 |
+| `label` | `String` | `"Rating"` | 可本地化；滑块的名称 |
+| `tint` | `Option<Color>` | `None` | 可样式化；点亮的星的颜色 |
+
+**事件：**`changed(SelectionChanged { value })`。**子节点：**无，各部分由框架自己搭建。
+
+```vs
+Rating { label: "Your rating"; clearable: true; bind value <=> stars }
+```
+
 ### ComboBox
 
 文本框加一个随输入过滤的选项列表。封闭集合只接受列表里的选项；开了 `free_text` 就接受任意文字。
@@ -1608,6 +1627,41 @@ Column {
         _ => { Text("Your password and sessions.") }
     }
 }
+```
+
+### Breadcrumb
+
+到当前位置的路径：`steps` 之间用分隔符隔开，最后一项是当前位置，之前的每一项都是返回它的链接。在前面的某一项上点击、按 Enter 或空格，会报告它的下标。步骤多于 `max_shown` 时，中间部分折叠成一个省略号按钮，点它展开。它是一个名为 "Breadcrumb" 的导航地标。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `steps` | `List<String>` | `[]` | 最后一项是当前位置 |
+| `max_shown` | `U32` | `0` | 中间折叠前最多显示的步骤数（至少三个）；`0` 不折叠 |
+| `separator` | `String` | `"/"` | 步骤之间的分隔符 |
+
+**事件：**`selected_changed(SelectionChanged { value })`，值为所选步骤的下标。**子节点：**无，各部分由框架自己搭建。
+
+```vs
+Breadcrumb {
+    steps: ["Home", "Documents", "Viso"]
+    on selected_changed(e) { folder = e.value }
+}
+```
+
+### Pagination
+
+页码两侧是上一页、下一页按钮：显示第一页和最后一页、`current` 当前页及其两侧各 `siblings` 页，省略的每一段显示一个省略号，因此整行宽度不变。点页码或上一页/下一页就跳过去；左右方向键翻一页，Home/End 到两端。页码从一开始。它是一个名为 "Pagination" 的导航地标。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `current` | `U32` | `1` | **双向**；从一开始 |
+| `count` | `U32` | `1` | 总页数 |
+| `siblings` | `U32` | `1` | 当前页两侧各显示的页数 |
+
+**事件：**`current_changed(SelectionChanged { value })`。**子节点：**无，各部分由框架自己搭建。
+
+```vs
+Pagination { count: 24; bind current <=> page }
 ```
 
 ### NavigationStack

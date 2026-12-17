@@ -940,6 +940,25 @@ RangeSlider {
 }
 ```
 
+### Rating
+
+A row of stars choosing a score. A press on a star scores it; with `clearable`, a press on the score clears it. It is one slider to assistive technology, focusable as one Tab stop: the arrow keys step the score, Home and End go to none and to all. A `read_only` rating shows a score and takes no input. On the web it is a `role="slider"` row of star shapes.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `value` | `U32` | `0` | **two-way**. The stars lit |
+| `max` | `U32` | `5` | |
+| `clearable` | `Bool` | `false` | a press on the score clears it |
+| `read_only` | `Bool` | `false` | shows the score, takes no input |
+| `label` | `String` | `"Rating"` | localizable. The slider's name |
+| `tint` | `Option<Color>` | `None` | styleable. The lit stars' color |
+
+**Events:** `changed(SelectionChanged { value })`. **Children:** none, because the framework builds its parts.
+
+```vs
+Rating { label: "Your rating"; clearable: true; bind value <=> stars }
+```
+
 ### ComboBox
 
 A text field over a list of options that filters as you type. A closed set only accepts its options. With `free_text`, it accepts any text.
@@ -1603,6 +1622,41 @@ Column {
         _ => { Text("Your password and sessions.") }
     }
 }
+```
+
+### Breadcrumb
+
+The path to where the user is: its `steps` between separators, the last the current place, each before it a link back. A press, Enter or Space on an earlier step reports its index. Past `max_shown` steps the middle folds behind an ellipsis button that unfolds it. It is a navigation landmark named "Breadcrumb".
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `steps` | `List<String>` | `[]` | the last is the current place |
+| `max_shown` | `U32` | `0` | the most steps shown before the middle folds (at least three). `0` never folds |
+| `separator` | `String` | `"/"` | what lies between steps |
+
+**Events:** `selected_changed(SelectionChanged { value })`, the index of the step chosen. **Children:** none, because the framework builds its parts.
+
+```vs
+Breadcrumb {
+    steps: ["Home", "Documents", "Viso"]
+    on selected_changed(e) { folder = e.value }
+}
+```
+
+### Pagination
+
+Previous and next buttons round the page numbers: the first and last page, the `current` page with `siblings` either side, and an ellipsis for each run left out, so the row keeps one width. A press on a number, or on previous or next, goes there; Left and Right step a page, Home and End go to the ends. Pages count from one. It is a navigation landmark named "Pagination".
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `current` | `U32` | `1` | **two-way**. Counted from one |
+| `count` | `U32` | `1` | the pages |
+| `siblings` | `U32` | `1` | the pages shown either side of the current one |
+
+**Events:** `current_changed(SelectionChanged { value })`. **Children:** none, because the framework builds its parts.
+
+```vs
+Pagination { count: 24; bind current <=> page }
 ```
 
 ### NavigationStack
