@@ -1909,6 +1909,29 @@ Disclosure {
 }
 ```
 
+### Accordion
+
+Stacked `Disclosure` sections of which one at most is open: the one `open` names, by its place among them, or none. A click on a section's header, or Enter or Space on the section focused, opens it and shuts the one open; on the open section it shuts it. Up and Down move the focus to the next section or the one before, Home and End to the first and the last. Each section folds as a `Disclosure` does, and its header announces whether it is expanded and which of how many it is. Sections an `if`, `for` or `match` writes are sections too, so a list of questions makes one. It fills its width, and its sections stretch to it; it takes `gap`.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `open` | `Option<U32>` | `None` | **two-way**. The section open |
+
+**Events:** `changed(ChoiceChanged { value })`, the section now open, or `None`. **Children:** `Disclosure` only; bind and handle the accordion's `open` and `changed`, not a section's `expanded`.
+
+```vs
+Accordion {
+    bind open <=> faq
+    for question in questions key question.id {
+        Disclosure {
+            gap: 6dp
+            Text(question.title) { font_weight: semibold }
+            Text(question.answer) { width: fill; soft_wrap: true }
+        }
+    }
+}
+```
+
 Layers (`Modal`, `Sheet` and `Toast`) draw above the window's content but stay where you write them, keeping their owner, handlers and reading order. They take no layout space. Write them outside any scroll view.
 
 ### Modal

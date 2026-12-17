@@ -1914,6 +1914,29 @@ Disclosure {
 }
 ```
 
+### Accordion
+
+层叠的 `Disclosure` 节，至多一节展开：`open` 按位置指出的那一节，或者没有。点击某节标题，或焦点在某节上时按 Enter/Space，会打开该节并关上开着的那节；该节已开时则关上它。Up/Down 把焦点移到下一节或上一节，Home/End 移到第一节和最后一节。每节的折叠与 `Disclosure` 相同，标题会报告是否展开、是第几节共几节。`if`、`for`、`match` 写出的节同样算节，因此一组问题可以直接组成一个 Accordion。它占满宽度，各节拉伸到同宽；接受 `gap`。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `open` | `Option<U32>` | `None` | **双向**；开着的那一节 |
+
+**事件：**`changed(ChoiceChanged { value })`，现在开着的节，或 `None`。**子节点：**只能是 `Disclosure`；绑定、处理 Accordion 的 `open` 与 `changed`，不要绑定节自己的 `expanded`。
+
+```vs
+Accordion {
+    bind open <=> faq
+    for question in questions key question.id {
+        Disclosure {
+            gap: 6dp
+            Text(question.title) { font_weight: semibold }
+            Text(question.answer) { width: fill; soft_wrap: true }
+        }
+    }
+}
+```
+
 浮层（`Modal`、`Sheet` 和 `Toast`）画在窗口内容之上，但仍留在书写的位置，保留所有者、handler 和阅读顺序。它们不占布局空间，记得写在任何滚动视图之外。
 
 ### Modal
