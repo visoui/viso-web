@@ -1533,6 +1533,88 @@ Tooltip("Bold (⌘B)") {
 }
 ```
 
+### Menu
+
+A menu opened off an anchor: its first children are the anchor, and its `MenuItem`s and `Separator`s are the menu that opens below it when the anchor is pressed, or on Down, Enter or Space while focus is on it. The pointer lights the item under it, and a rest on an item with items of its own opens them beside it. The arrow keys move through the items, Right opens a submenu and Left closes it, a typed letter jumps to the next item it begins, Enter or a press picks an item and Escape closes a level. A pick, a press outside or Escape on the first level closes the menu, and focus goes back to the anchor.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `placement` | `Placement` | `Placement::bottom_start` | where the menu opens against its anchor, flipped or moved to stay in the window |
+
+**Events:** only the standard events. **Children:** the anchor, then any number of `MenuItem` and `Separator`, in `if`, `match` and `for` too.
+
+```vs
+Menu {
+    Button("Edit") {}
+    MenuItem("Cut") {
+        shortcut: KeyChord { key: Key::char('x'), primary: true }
+        on triggered { cut() }
+    }
+    MenuItem("Show ruler") { bind checked <=> ruler }
+    Separator {}
+    MenuItem("Share") {
+        MenuItem("Mail") { on triggered { share_by_mail() } }
+        MenuItem("Messages") { on triggered { share_by_message() } }
+    }
+    MenuItem("Delete") { enabled: false }
+}
+```
+
+### ContextMenu
+
+Content whose menu opens where it was asked for: a secondary click, a long press on touch, or the Menu key or Shift+F10 while focus is inside. The menu sits at that point, flipped to stay in the window, and works as a `Menu`'s does.
+
+**Events:** only the standard events. **Children:** the content, then any number of `MenuItem` and `Separator`.
+
+```vs
+ContextMenu {
+    Text("Right-click here") { width: fill; height: 120dp }
+    MenuItem("Rename") { on triggered { renaming = true } }
+    Separator {}
+    MenuItem("Move to Trash") { on triggered { trash() } }
+}
+```
+
+### MenuItem
+
+An entry of a menu: its label, and at its end the shortcut it shows. With `checked` it is a check item, and with `radio: true` as well a radio item, its mark showing while checked. An item with items of its own is a submenu: it opens them beside it instead of being picked. In a `MenuBar` each item is a title and its items the menu below it.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `text` | `String` | `""` | primary. Localizable. An `&` before a letter makes it the access key, underlined while Alt is held (`&&` is an `&`) |
+| `shortcut` | `KeyChord` | none | shown the platform's way (`⌘X`, `Ctrl+X`). It only shows the chord; a `KeyShortcut` makes it work |
+| `checked` | `Bool` | none | **two-way**. Makes it a check item |
+| `radio` | `Bool` | `false` | with `checked`, a radio item |
+| `enabled` | `Bool` | `true` | `false` dims it, and the keys pass over it |
+
+**Events:** `triggered()` when it is picked; before it, a check item's `changed(ToggleChanged)` with its new state (`true` for a radio item). **Children:** any number of `MenuItem` and `Separator`, its submenu.
+
+### Separator
+
+A rule between a menu's items, starting a new section of radio items.
+
+**Events:** none. **Children:** none.
+
+### MenuBar
+
+A window's menus in a row: each `MenuItem` is a title, and its items the menu that opens below it when the title is pressed. While one is open, the pointer crossing another title opens that one instead, and Left and Right move along the titles. Alt alone or F10 takes the keyboard to the bar, and Alt with a title's access key opens its menu. On macOS an app's own bar goes to the system menu bar instead (see [Menus, Tray & Icons](/guide/desktop)); a `MenuBar` draws one in the window.
+
+**Events:** only the standard events. **Children:** any number of `MenuItem`.
+
+```vs
+MenuBar {
+    MenuItem("&File") {
+        MenuItem("New") { on triggered { new_document() } }
+        MenuItem("Open Recent") {
+            MenuItem("notes.md") { on triggered { open("notes.md") } }
+        }
+    }
+    MenuItem("&View") {
+        MenuItem("Sidebar") { bind checked <=> sidebar }
+    }
+}
+```
+
 ## Title bar
 
 The pieces of a title bar an app draws itself, in a window with `caption: false` (see [A title bar of your own](/guide/desktop#a-title-bar-of-your-own)).

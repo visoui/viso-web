@@ -1538,6 +1538,88 @@ Tooltip("Bold (⌘B)") {
 }
 ```
 
+### Menu
+
+挂在锚点上打开的菜单：前面的子节点是锚点，其中的 `MenuItem` 和 `Separator` 组成菜单，按下锚点、或焦点在锚点上时按 Down、Enter 或 Space，菜单就在它下方打开。指针所在的项会高亮，在带子项的项上停一下，子项会在它旁边打开。方向键在各项间移动，Right 打开子菜单、Left 关闭，输入字母跳到下一个以它开头的项，Enter 或按下会选中一项，Escape 关闭一级。选中一项、在外部按下或在第一级按 Escape 都会关闭菜单，焦点回到锚点。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `placement` | `Placement` | `Placement::bottom_start` | 菜单相对锚点打开的位置，放不下时会翻转或挪进窗口 |
+
+**事件：** 只有标准事件。**子节点：** 锚点，之后任意多个 `MenuItem` 和 `Separator`，也可以写在 `if`、`match` 和 `for` 里。
+
+```vs
+Menu {
+    Button("Edit") {}
+    MenuItem("Cut") {
+        shortcut: KeyChord { key: Key::char('x'), primary: true }
+        on triggered { cut() }
+    }
+    MenuItem("Show ruler") { bind checked <=> ruler }
+    Separator {}
+    MenuItem("Share") {
+        MenuItem("Mail") { on triggered { share_by_mail() } }
+        MenuItem("Messages") { on triggered { share_by_message() } }
+    }
+    MenuItem("Delete") { enabled: false }
+}
+```
+
+### ContextMenu
+
+在被请求的位置打开菜单的内容：右键点击、触屏长按，或焦点在里面时按菜单键或 Shift+F10。菜单出现在那个点，放不下时翻转以留在窗口内，用法和 `Menu` 的菜单一样。
+
+**事件：** 只有标准事件。**子节点：** 内容，之后任意多个 `MenuItem` 和 `Separator`。
+
+```vs
+ContextMenu {
+    Text("Right-click here") { width: fill; height: 120dp }
+    MenuItem("Rename") { on triggered { renaming = true } }
+    Separator {}
+    MenuItem("Move to Trash") { on triggered { trash() } }
+}
+```
+
+### MenuItem
+
+菜单中的一项：标签，以及末尾显示的快捷键。给了 `checked` 就是勾选项，再加 `radio: true` 就是单选项，选中时显示标记。带子项的项是子菜单：它不会被选中，而是在旁边打开子项。在 `MenuBar` 里，每一项是一个标题，它的子项是标题下方的菜单。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `text` | `String` | `""` | 主属性，可本地化。字母前的 `&` 让它成为访问键，按住 Alt 时显示下划线（`&&` 表示一个 `&`） |
+| `shortcut` | `KeyChord` | 无 | 按平台习惯显示（`⌘X`、`Ctrl+X`）。只负责显示，要让它生效需配一个 `KeyShortcut` |
+| `checked` | `Bool` | 无 | **双向**。让它成为勾选项 |
+| `radio` | `Bool` | `false` | 与 `checked` 一起使用，成为单选项 |
+| `enabled` | `Bool` | `true` | `false` 时变暗，方向键会跳过它 |
+
+**事件：** 被选中时触发 `triggered()`；在它之前，勾选项会触发 `changed(ToggleChanged)`，值为新状态（单选项为 `true`）。**子节点：** 任意多个 `MenuItem` 和 `Separator`，即它的子菜单。
+
+### Separator
+
+菜单各项之间的分隔线，也是单选项分组的起点。
+
+**事件：** 无。**子节点：** 无。
+
+### MenuBar
+
+把窗口的菜单排成一行：每个 `MenuItem` 是一个标题，它的子项是按下标题时在下方打开的菜单。有菜单打开时，指针移到另一个标题上就换成那个菜单，Left 和 Right 在标题间移动。单按 Alt 或 F10 让键盘进入菜单栏，Alt 加标题的访问键直接打开它的菜单。macOS 上应用自己的菜单栏会放到系统菜单栏（见[菜单、托盘与图标](/zh/guide/desktop)）；`MenuBar` 则是在窗口里画一个。
+
+**事件：** 只有标准事件。**子节点：** 任意多个 `MenuItem`。
+
+```vs
+MenuBar {
+    MenuItem("&File") {
+        MenuItem("New") { on triggered { new_document() } }
+        MenuItem("Open Recent") {
+            MenuItem("notes.md") { on triggered { open("notes.md") } }
+        }
+    }
+    MenuItem("&View") {
+        MenuItem("Sidebar") { bind checked <=> sidebar }
+    }
+}
+```
+
 ## 标题栏 {#title-bar}
 
 应用在 `caption: false` 的窗口里自己画标题栏时用到的部件（见[自己画标题栏](/zh/guide/desktop#a-title-bar-of-your-own)）。
