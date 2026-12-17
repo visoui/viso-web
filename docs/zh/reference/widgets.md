@@ -746,6 +746,43 @@ Button("Save") {
 }
 ```
 
+### SplitButton
+
+运行主操作的按钮，旁边连着一个打开其余操作的 chevron：它的 `MenuItem` 与 `Separator` 子节点就是菜单，在整个按钮下方打开。按主半部报告 `triggered`；按 chevron，或在任一半上按 Down / Up，打开菜单，键盘打开时高亮第一项。chevron 是名为 "More actions" 的按钮，并报告菜单是否展开；菜单的行为与 `Menu` 相同。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `text` | `String` | `""` | **主属性**，可本地化。主半部的文字 |
+
+**事件：**`triggered`，按了主半部；各项报告自己的 `triggered`。**子节点：**只能是 `MenuItem` 与 `Separator`。
+
+```vs
+SplitButton("Save") {
+    on triggered { save() }
+    MenuItem("Save as…") { on triggered { save_as() } }
+    Separator {}
+    MenuItem("Save all") { on triggered { save_all() } }
+}
+```
+
+### SpeedDial
+
+浮动操作按钮，展开时在上方叠出一列带文字的操作，加号变成叉。按某个操作（文字或圆钮都算）就运行它并收起；再按一次主按钮或按 Escape 收起，焦点回到主按钮。主按钮以 `label` 命名并报告是否展开；每个操作是以其文字命名的按钮。把它放在要浮动的位置，例如 `Stack` 的末尾。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `label` | `String` | `""` | **主属性**，可本地化。主按钮的名称 |
+| `actions` | `List<String>` | `[]` | 各操作，从上到下 |
+
+**事件：**`selected_changed(SelectionChanged { value })`，所按操作的下标。**子节点：**无，部件由框架构建。
+
+```vs
+SpeedDial("Create") {
+    actions: ["Photo", "Note", "Reminder"]
+    on selected_changed(e) { create(e.value) }
+}
+```
+
 ### TextInput
 
 单行或多行文本框，自带平台惯例的编辑、选择、撤销、输入法和编辑菜单。接受文本样式属性和 `padding`。

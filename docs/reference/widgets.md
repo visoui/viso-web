@@ -744,6 +744,43 @@ Button("Save") {
 }
 ```
 
+### SplitButton
+
+A button running its main action, joined to a chevron that opens the others: its `MenuItem` and `Separator` children are the menu, which opens below the whole button. A press on the main half reports `triggered`; a press on the chevron, or Down or Up on either half, opens the menu, the keyboard lighting its first item. The chevron is a button named "More actions" that announces whether the menu is expanded; the menu behaves as a `Menu`'s.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `text` | `String` | `""` | **primary**, localizable. The main half's caption |
+
+**Events:** `triggered`, the main half pressed; each item reports its own `triggered`. **Children:** `MenuItem` and `Separator` only.
+
+```vs
+SplitButton("Save") {
+    on triggered { save() }
+    MenuItem("Save as…") { on triggered { save_as() } }
+    Separator {}
+    MenuItem("Save all") { on triggered { save_all() } }
+}
+```
+
+### SpeedDial
+
+A floating action button that opens a column of labelled actions above it, its plus turning into a cross. A press on an action, its caption or its round button, runs it and shuts the dial; a second press on the main button or Escape shuts it, the focus back on the main button. The main button is named by `label` and announces whether the dial is expanded; each action is a button named by its caption. Place it where it floats, at the end of a `Stack` for example.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `label` | `String` | `""` | **primary**, localizable. The main button's name |
+| `actions` | `List<String>` | `[]` | the actions, top to bottom |
+
+**Events:** `selected_changed(SelectionChanged { value })`, the index of the action pressed. **Children:** none, because the framework builds its parts.
+
+```vs
+SpeedDial("Create") {
+    actions: ["Photo", "Note", "Reminder"]
+    on selected_changed(e) { create(e.value) }
+}
+```
+
 ### TextInput
 
 A single-line or multi-line text field with platform editing, selection, undo, input-method support and an edit menu. It takes the text style properties and `padding`.
