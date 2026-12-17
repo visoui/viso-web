@@ -2067,6 +2067,45 @@ Tooltip("Bold (⌘B)") {
 }
 ```
 
+### Tour
+
+页面导览：其中的每个 `TourStep` 按阅读顺序是一步，在它旁边的气泡里讲解它包住的内容；`step` 按位置指出显示的那一步，导览未进行时为 `None`。把 `step` 设为 `Some(0)` 即开始。气泡在该步内容下方，放不下时在上方，并保持在窗口内；它显示该步的标题与文字、第几步共几步，以及 Skip、Back、Next 按钮，最后一步的 Next 显示为 Done。气泡出现时取得焦点；右、左方向键前进、后退，Escape 跳过。Skip 结束导览，Done 结束导览并报告 `ended`。嵌套在里面的 Tour 的步骤属于那个 Tour。气泡是以标题命名的 dialog，值为文字。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `step` | `Option<U32>` | `None` | **双向**；显示的那一步，需要绑定 |
+
+**事件：**`changed(ChoiceChanged { value })`，现在要显示的步，导览结束时为 `None`；在最后一步按 Done 时报告 `ended`。**子节点：**任意多个，`TourStep` 可在其中任意位置。
+
+### TourStep
+
+所在 `Tour` 的一步：子节点是它讲解的内容，在书写处正常布局。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `title` | `String` | `""` | 主属性，可本地化 |
+| `text` | `String` | `""` | 可本地化；对内容的说明 |
+
+**事件：** 只有标准事件。**子节点：** 任意多个。
+
+```vs
+Tour {
+    bind step <=> tour
+    on ended { toured = true }
+    Row {
+        TourStep("Find anything") {
+            text: "Search messages, people and files from here."
+            Button("Search") {}
+        }
+        TourStep("Write a message") {
+            text: "Start a new conversation."
+            Button("Compose") {}
+        }
+    }
+}
+Button("Take the tour") { on click { tour = Some(0) } }
+```
+
 ### Menu
 
 挂在锚点上打开的菜单：前面的子节点是锚点，其中的 `MenuItem` 和 `Separator` 组成菜单，按下锚点、或焦点在锚点上时按 Down、Enter 或 Space，菜单就在它下方打开。指针所在的项会高亮，在带子项的项上停一下，子项会在它旁边打开。方向键在各项间移动，Right 打开子菜单、Left 关闭，输入字母跳到下一个以它开头的项，Enter 或按下会选中一项，Escape 关闭一级。选中一项、在外部按下或在第一级按 Escape 都会关闭菜单，焦点回到锚点。

@@ -2062,6 +2062,45 @@ Tooltip("Bold (⌘B)") {
 }
 ```
 
+### Tour
+
+A guided walk through a page: each `TourStep` in it, in reading order, explains what it holds in a bubble beside it, and `step` names the one shown, by its place among them, or none while the walk is not running. Set `step` to `Some(0)` to start it. The bubble sits below its step's content, above it when there is no room, kept in the window; it shows the step's title and text, which step of how many it is, and Skip, Back and Next, which reads Done on the last. It takes the focus as it shows; the right and left arrows go on and back, and Escape skips. Skip stops the walk, and Done stops it and reports `ended`. Steps of a tour inside it belong to that tour. The bubble is a dialog named by its title, its text as the value.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `step` | `Option<U32>` | `None` | **two-way**. The step shown; bind it |
+
+**Events:** `changed(ChoiceChanged { value })`, the step to show now, or `None` when the walk stops; `ended` when Done is pressed on the last step. **Children:** any number, with `TourStep`s anywhere among them.
+
+### TourStep
+
+One step of the `Tour` it is in: its children are what it explains, laid out where you write them.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `title` | `String` | `""` | primary. Localizable |
+| `text` | `String` | `""` | localizable. What it says about its content |
+
+**Events:** only the standard events. **Children:** any number.
+
+```vs
+Tour {
+    bind step <=> tour
+    on ended { toured = true }
+    Row {
+        TourStep("Find anything") {
+            text: "Search messages, people and files from here."
+            Button("Search") {}
+        }
+        TourStep("Write a message") {
+            text: "Start a new conversation."
+            Button("Compose") {}
+        }
+    }
+}
+Button("Take the tour") { on click { tour = Some(0) } }
+```
+
 ### Menu
 
 A menu opened off an anchor: its first children are the anchor, and its `MenuItem`s and `Separator`s are the menu that opens below it when the anchor is pressed, or on Down, Enter or Space while focus is on it. The pointer lights the item under it, and a rest on an item with items of its own opens them beside it. The arrow keys move through the items, Right opens a submenu and Left closes it, a typed letter jumps to the next item it begins, Enter or a press picks an item and Escape closes a level. A pick, a press outside or Escape on the first level closes the menu, and focus goes back to the anchor.
