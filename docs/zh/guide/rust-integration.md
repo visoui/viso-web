@@ -276,6 +276,35 @@ commands.add(command("file.save_all", "Save All").category("File"));
 let conflicts = commands.rebind("file.save_all", [Shortcut::primary(Key::S)]);
 ```
 
+### 一行对话框 {#dialogs-in-a-line}
+
+`viso::dialog` 让 handler 弹出提醒框、确认框或操作表。用 `spawn_then` 启动：窗口显示平台样式的对话框，回调拿到回答。
+
+```rust
+use viso::dialog::{action_sheet, confirm};
+
+button("Delete").on_click(move |ev| {
+    ev.spawn_then(
+        confirm("Delete the album?").message("Its photos go too.").destructive("Delete"),
+        move |cx, yes| {
+            if yes {
+                albums.set(cx, Vec::new());
+            }
+        },
+    );
+});
+button("Photo").on_click(move |ev| {
+    ev.spawn_then(
+        action_sheet(["Take Photo", "Remove Photo"]).destructive(1),
+        move |cx, picked: Option<usize>| {
+            picked_photo.set(cx, picked);
+        },
+    );
+});
+```
+
+`alert(title)` 结束时返回 `()`，`confirm(title)` 返回是否采取了动作，`action_sheet(options)` 返回选中项的序号（取消时为 `None`）。三者都有 `.message(..)`；`.action(..)` 和 `.cancel(..)` 改按钮的文字。同一时间只显示一个，按提问的先后排队。取消 task（`ev.cancel_task(id)`）会关闭它的对话框。`.vs` 里的同样对话框见 [`viso::dialog`](/zh/reference/stdlib#viso-dialog)。
+
 ### 把 view 画成图片
 
 `viso::picture::render` 把一个 view 离屏画成图片，比如分享用的卡片、主屏小组件的图片或缩略图。这个 view 用 builder API 在应用的第一个窗口里构建，所以能用窗口的字体、主题和图片，但不会显示在屏幕上。

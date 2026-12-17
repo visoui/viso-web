@@ -9,7 +9,8 @@ Viso has no global router to configure. Small apps switch pages with a state and
 | A few sections the user switches between | a state + `match`, with `Tabs` or your own tab bar |
 | Pages that slide over each other, chosen by index | `NavigationStack` |
 | A back stack of typed routes, system back, deep links | a Rust route enum + `RouterView` |
-| A dialog over the page | `Modal` |
+| An alert, a confirmation or an action sheet | [`viso::dialog`](/reference/stdlib#viso-dialog) |
+| A dialog of your own over the page | `Modal` |
 | A panel sliding in from an edge | `Sheet` |
 
 ## Tabs
@@ -304,7 +305,17 @@ The shell's title and back button follow, since they read `nav`. See [Packaging]
 
 ## Dialogs and sheets
 
-Overlays are written where they belong in the view and bound to a `Bool`:
+For an alert, a confirmation or an action sheet, one line is enough. The platform draws the dialog, and the task gets the answer:
+
+```vs
+import viso::dialog::confirm
+
+task remove() -> Bool {
+    await confirm({ title: "Delete the album?", action: "Delete", destructive: true })
+}
+```
+
+See [`viso::dialog`](/reference/stdlib#viso-dialog). A dialog with content of your own, or a sheet, is an overlay written where it belongs in the view and bound to a `Bool`:
 
 ```vs
 Modal {

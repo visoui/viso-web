@@ -276,6 +276,35 @@ commands.add(command("file.save_all", "Save All").category("File"));
 let conflicts = commands.rebind("file.save_all", [Shortcut::primary(Key::S)]);
 ```
 
+### Dialogs in a line {#dialogs-in-a-line}
+
+`viso::dialog` asks for an alert, a confirmation or an action sheet from a handler. Spawn it with `spawn_then`: the window shows the platform's dialog, and the continuation gets the answer.
+
+```rust
+use viso::dialog::{action_sheet, confirm};
+
+button("Delete").on_click(move |ev| {
+    ev.spawn_then(
+        confirm("Delete the album?").message("Its photos go too.").destructive("Delete"),
+        move |cx, yes| {
+            if yes {
+                albums.set(cx, Vec::new());
+            }
+        },
+    );
+});
+button("Photo").on_click(move |ev| {
+    ev.spawn_then(
+        action_sheet(["Take Photo", "Remove Photo"]).destructive(1),
+        move |cx, picked: Option<usize>| {
+            picked_photo.set(cx, picked);
+        },
+    );
+});
+```
+
+`alert(title)` finishes with `()`, `confirm(title)` with whether the action was taken, and `action_sheet(options)` with the index picked (`None` when cancelled). Each has `.message(..)`; `.action(..)` and `.cancel(..)` rename the buttons. One shows at a time, in the order asked. Cancelling the task (`ev.cancel_task(id)`) closes its dialog. The same dialogs from `.vs` are in [`viso::dialog`](/reference/stdlib#viso-dialog).
+
 ### Drawing a view into an image
 
 `viso::picture::render` draws a view off screen into an image, such as a card to share, a home screen widget's picture or a thumbnail. The view is built with the builder API in the app's first window, so it has the window's fonts, theme and images. Nothing of it shows on screen.

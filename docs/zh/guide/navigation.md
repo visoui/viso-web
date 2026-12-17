@@ -9,7 +9,8 @@ Viso 没有需要配置的全局路由器。小应用用一个 state 加 `match`
 | 用户在几个分区之间切换 | state + `match`，配 `Tabs` 或自己的标签栏 |
 | 按下标选择、彼此滑动覆盖的页面 | `NavigationStack` |
 | 类型化路由的返回栈、系统返回、深链接 | Rust 路由 enum + `RouterView` |
-| 页面之上的对话框 | `Modal` |
+| 提醒框、确认框或操作表 | [`viso::dialog`](/zh/reference/stdlib#viso-dialog) |
+| 页面之上自己画的对话框 | `Modal` |
 | 从边缘滑入的面板 | `Sheet` |
 
 ## 标签页
@@ -304,7 +305,17 @@ fn on_open_url(&mut self, cx: &mut EventCx<'_>, url: &str) {
 
 ## 对话框与 Sheet
 
-浮层写在 view 中它所属的位置，绑定到一个 `Bool`：
+提醒框、确认框和操作表一行就够了。平台负责绘制对话框，task 拿到回答：
+
+```vs
+import viso::dialog::confirm
+
+task remove() -> Bool {
+    await confirm({ title: "删除这个相册？", action: "删除", destructive: true })
+}
+```
+
+见 [`viso::dialog`](/zh/reference/stdlib#viso-dialog)。内容要自己画的对话框，或 Sheet，是写在 view 中它所属位置的浮层，绑定到一个 `Bool`：
 
 ```vs
 Modal {

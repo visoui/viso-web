@@ -1372,7 +1372,7 @@ Layers (`Modal`, `Sheet` and `Toast`) draw above the window's content but stay w
 
 ### Modal
 
-A dialog layer with a dim scrim, its content centered. It moves focus inside and keeps Tab there. Escape or a click on the scrim requests closing it, and focus returns where it was when it closes. It takes `content_align`, and its children take `stack.*`.
+A dialog layer with a dim scrim, its content centered. It moves focus inside and keeps Tab there. Escape or a click on the scrim requests closing it, and focus returns where it was when it closes. It takes `content_align`, and its children take `stack.*`. For a plain alert, confirmation or action sheet, [`viso::dialog`](/reference/stdlib#viso-dialog) asks in one line and draws the platform's dialog.
 
 | Property | Type | Default | Notes |
 | --- | --- | --- | --- |

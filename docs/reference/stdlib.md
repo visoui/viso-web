@@ -18,6 +18,7 @@ The first form brings names in; the second brings the library, so its names read
 | [`viso::url`](#viso-url) | The parts of a URL: scheme, host, path, query |
 | [`viso::clipboard`](#viso-clipboard) | Reading and writing the clipboard's text |
 | [`viso::shell`](#viso-shell) | The window's title, a badge and shortcuts on the app's icon |
+| [`viso::dialog`](#viso-dialog) | Alerts, confirmations and action sheets in one line |
 | [`viso::appearance`](#viso-appearance) | Light and dark, and what shows behind the window |
 | [`viso::i18n`](#viso-i18n) | Translated messages |
 | [`viso::input`](#viso-input) | A game's keys, buttons and sticks |
@@ -283,6 +284,65 @@ export component Mail {
 ```
 
 Shortcuts need the facade's `app-shortcuts` feature; without it, `app_shortcuts_supported()` is `false` and the platform gets none. Shortcuts from `.vs` take no icon. Where each platform shows the badge and the shortcuts is in [Menus, Tray & Icons](/guide/desktop#a-badge-on-the-app-s-icon). In the HTML export, the title is `document.title`, the badge is an installed app's icon badge, and there are no shortcuts.
+
+## viso::dialog {#viso-dialog}
+
+An alert, a confirmation or an action sheet, asked in one line and drawn the platform's way: an iOS alert, a macOS card, a Material dialog or bottom sheet.
+
+| Function | Kind | Does |
+| --- | --- | --- |
+| `alert(dialog: AlertDialog)` | task | Shows a message with one button and finishes when it is pressed |
+| `confirm(dialog: ConfirmDialog) -> Bool` | task | Asks before an action; `true` when the action was taken |
+| `action_sheet(sheet: ActionSheet) -> Option<I64>` | task | Offers options; the index of the one picked, `None` when cancelled |
+
+Each takes a record whose fields after the first have defaults, so you write only what differs:
+
+| Record | Fields |
+| --- | --- |
+| `AlertDialog` | `title: String`, `message = ""`, `action = ""` (the system's "OK" when empty) |
+| `ConfirmDialog` | `title: String`, `message = ""`, `action = ""`, `cancel = ""`, `destructive = false` |
+| `ActionSheet` | `options: List<String>`, `title = ""`, `message = ""`, `destructive: Option<I64> = None`, `cancel = ""` |
+
+```vs
+import viso::dialog::{alert, confirm, action_sheet}
+
+export component Album {
+    state said = ""
+
+    task remove() -> Bool {
+        await confirm({ title: "Delete the album?", action: "Delete", destructive: true })
+    }
+    task photo() -> Option<I64> {
+        await action_sheet({ options: ["Take Photo", "Choose Photo", "Remove Photo"], destructive: Some(2) })
+    }
+
+    view {
+        Column {
+            gap: 8dp
+            Button("Delete") { on click { start remove() { success(yes) { said = if yes { "deleted" } else { "kept" } } } } }
+            Button("Photo") { on click { start photo() { success(i) { said = "picked {i ?? -1}" } } } }
+            Text(said)
+        }
+    }
+}
+```
+
+One dialog shows at a time, in the order they were asked, above everything else. Focus goes to the default button, or to Cancel when the action is destructive. Escape and the system back button cancel. If the task stops while its dialog shows (`stop`, or its owner goes away), the dialog closes with it.
+
+`tr` reads the locale, so it is not allowed in a task. To translate the text, build the record in the handler and pass it to the task:
+
+```vs
+task ask(asked: ConfirmDialog) -> Bool { await confirm(asked) }
+
+Button(tr("settings.reset")) {
+    on click {
+        let asked = ConfirmDialog { title: tr("settings.reset_title"), action: tr("settings.reset"), destructive: true }
+        start ask(asked) { success(yes) { if yes { emit reset_data() } } }
+    }
+}
+```
+
+From Rust, `viso::dialog` has the same three as builders; see [Rust integration](/guide/rust-integration#dialogs-in-a-line). In the HTML export, each is a modal `<dialog>`.
 
 ## viso::appearance {#viso-appearance}
 

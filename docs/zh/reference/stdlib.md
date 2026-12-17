@@ -18,6 +18,7 @@ import viso::time
 | [`viso::url`](#viso-url) | URL 的各部分：scheme、host、路径、query |
 | [`viso::clipboard`](#viso-clipboard) | 读写剪贴板文本 |
 | [`viso::shell`](#viso-shell) | 窗口标题，应用图标上的角标与快捷方式 |
+| [`viso::dialog`](#viso-dialog) | 一行代码弹出提醒框、确认框与操作表 |
 | [`viso::appearance`](#viso-appearance) | 浅色与深色，以及窗口背后显示什么 |
 | [`viso::i18n`](#viso-i18n) | 翻译后的消息 |
 | [`viso::input`](#viso-input) | 游戏的按键、按钮与摇杆 |
@@ -283,6 +284,65 @@ export component Mail {
 ```
 
 快捷方式需要 facade 的 `app-shortcuts` feature；没开时 `app_shortcuts_supported()` 为 `false`，平台也收不到。从 `.vs` 设的快捷方式不带图标。各平台在哪里显示角标和快捷方式，见[菜单、托盘与图标](/zh/guide/desktop#a-badge-on-the-app-s-icon)。HTML 导出里，标题是 `document.title`，角标是已安装应用的图标角标，没有快捷方式。
+
+## viso::dialog {#viso-dialog}
+
+一行代码弹出提醒框、确认框或操作表，按平台的样式绘制：iOS 的提醒框，macOS 的卡片，Material 的对话框或底部面板。
+
+| 函数 | 类别 | 作用 |
+| --- | --- | --- |
+| `alert(dialog: AlertDialog)` | task | 显示一条消息和一个按钮，按下后结束 |
+| `confirm(dialog: ConfirmDialog) -> Bool` | task | 执行动作前先问；采取了动作时为 `true` |
+| `action_sheet(sheet: ActionSheet) -> Option<I64>` | task | 列出几个选项；返回选中项的序号，取消时为 `None` |
+
+每个函数接受一个记录，第一个字段之后都有默认值，只写不同的部分：
+
+| 记录 | 字段 |
+| --- | --- |
+| `AlertDialog` | `title: String`、`message = ""`、`action = ""`（为空时用系统的“好”） |
+| `ConfirmDialog` | `title: String`、`message = ""`、`action = ""`、`cancel = ""`、`destructive = false` |
+| `ActionSheet` | `options: List<String>`、`title = ""`、`message = ""`、`destructive: Option<I64> = None`、`cancel = ""` |
+
+```vs
+import viso::dialog::{alert, confirm, action_sheet}
+
+export component Album {
+    state said = ""
+
+    task remove() -> Bool {
+        await confirm({ title: "删除这个相册？", action: "删除", destructive: true })
+    }
+    task photo() -> Option<I64> {
+        await action_sheet({ options: ["拍照", "从相册选择", "移除照片"], destructive: Some(2) })
+    }
+
+    view {
+        Column {
+            gap: 8dp
+            Button("删除") { on click { start remove() { success(yes) { said = if yes { "已删除" } else { "保留" } } } } }
+            Button("照片") { on click { start photo() { success(i) { said = "选了 {i ?? -1}" } } } }
+            Text(said)
+        }
+    }
+}
+```
+
+同一时间只显示一个对话框，按提问的先后排队，盖在所有内容之上。焦点落在默认按钮上；动作是破坏性的，焦点落在“取消”上。Escape 和系统返回键都会取消。对话框显示时 task 停止了（`stop`，或它的所有者被移除），对话框也随之关闭。
+
+`tr` 要读当前语言，所以不能在 task 里调用。要翻译文字，就在 handler 里建好记录，再传给 task：
+
+```vs
+task ask(asked: ConfirmDialog) -> Bool { await confirm(asked) }
+
+Button(tr("settings.reset")) {
+    on click {
+        let asked = ConfirmDialog { title: tr("settings.reset_title"), action: tr("settings.reset"), destructive: true }
+        start ask(asked) { success(yes) { if yes { emit reset_data() } } }
+    }
+}
+```
+
+Rust 里的 `viso::dialog` 也有这三个，写成构建器，见 [Rust 集成](/zh/guide/rust-integration#dialogs-in-a-line)。HTML 导出里，它们都是模态的 `<dialog>`。
 
 ## viso::appearance {#viso-appearance}
 
