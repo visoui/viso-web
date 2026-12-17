@@ -1483,6 +1483,56 @@ Toast {
 }
 ```
 
+### Popup
+
+Content shown against an anchor while `open`: its first child is the anchor and the rest are the content, placed by `placement` and flipped or moved to stay in the window. A press outside the content and its anchor, or Escape, requests closing it; a press on the anchor does not, so the anchor's own click can toggle it. Opening moves focus into the content, and closing gives it back to where it was.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `open` | `Bool` | `false` | **two-way** |
+| `placement` | `Placement` | `Placement::bottom` | the side (`bottom`, `top`, `leading`, `trailing`) and the alignment along it (`_start`, `_end`, or centred) |
+| `arrow` | `Option<Color>` | none | an arrow of this colour from the content toward the anchor's middle |
+| `dismissible` | `Bool` | `true` | `false` keeps it open through a press outside and Escape |
+| `match_anchor` | `Bool` | `false` | the content is as wide as the anchor |
+
+**Events:** `changed(ToggleChanged)` fires with `false` when the popup asks to close. **Children:** the anchor, then any number.
+
+```vs
+Popup {
+    bind open <=> sharing
+    placement: Placement::bottom_start
+    arrow: theme.colors.background
+    Button("Sharing") { on click { sharing = !sharing } }
+    Column {
+        width: 240dp
+        padding: 14dp
+        corner_radius: 12dp
+        background: theme.colors.background
+        shadow: { y: 6dp, blur: 20dp, color: #00000030 }
+        Text("Shared with 3 people") { font_weight: semibold }
+        Button("Done") { on click { sharing = false } }
+    }
+}
+```
+
+### Tooltip
+
+Says its text by its content once the pointer rests on it, at once while another tooltip has just shown, while focus is inside it by keyboard, or after a long press on touch. It goes when the pointer leaves, on a press or on Escape. The text is the content's description to assistive tech.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `text` | `String` | `""` | primary. Localizable |
+| `placement` | `Placement` | `Placement::bottom` | where the bubble sits against the content |
+| `delay` | `Duration` | `500ms` | how long the pointer rests before it shows |
+
+**Events:** only the standard events. **Children:** any number.
+
+```vs
+Tooltip("Bold (⌘B)") {
+    Button("B") { on click { bold = !bold } }
+}
+```
+
 ## Title bar
 
 The pieces of a title bar an app draws itself, in a window with `caption: false` (see [A title bar of your own](/guide/desktop#a-title-bar-of-your-own)).

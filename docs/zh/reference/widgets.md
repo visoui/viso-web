@@ -1488,6 +1488,56 @@ Toast {
 }
 ```
 
+### Popup
+
+`open` 时贴着锚点显示的内容：第一个子节点是锚点，其余是内容，按 `placement` 摆放，放不下时会翻到另一侧或挪进窗口。在内容和锚点之外按下或按 Escape 会请求关闭；按锚点本身不会，所以锚点自己的点击可以切换它。打开时焦点移进内容，关闭时还回原处。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `open` | `Bool` | `false` | **双向** |
+| `placement` | `Placement` | `Placement::bottom` | 哪一侧（`bottom`、`top`、`leading`、`trailing`）以及沿该侧的对齐（`_start`、`_end`，不写为居中） |
+| `arrow` | `Option<Color>` | 无 | 从内容指向锚点中点的箭头，取这个颜色 |
+| `dismissible` | `Bool` | `true` | `false` 时在外部按下和 Escape 都不会关闭 |
+| `match_anchor` | `Bool` | `false` | 内容与锚点等宽 |
+
+**事件：** 请求关闭时触发 `changed(ToggleChanged)`，值为 `false`。**子节点：** 锚点，之后任意多个。
+
+```vs
+Popup {
+    bind open <=> sharing
+    placement: Placement::bottom_start
+    arrow: theme.colors.background
+    Button("Sharing") { on click { sharing = !sharing } }
+    Column {
+        width: 240dp
+        padding: 14dp
+        corner_radius: 12dp
+        background: theme.colors.background
+        shadow: { y: 6dp, blur: 20dp, color: #00000030 }
+        Text("Shared with 3 people") { font_weight: semibold }
+        Button("Done") { on click { sharing = false } }
+    }
+}
+```
+
+### Tooltip
+
+指针在内容上停留后，在内容旁显示它的文字；刚显示过另一个提示时立即显示，键盘焦点在内容里时也显示，触屏上长按显示。指针离开、按下或按 Escape 时消失。这段文字也是内容给辅助技术的描述。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `text` | `String` | `""` | 主属性，可本地化 |
+| `placement` | `Placement` | `Placement::bottom` | 气泡相对内容的位置 |
+| `delay` | `Duration` | `500ms` | 指针停留多久后显示 |
+
+**事件：** 只有标准事件。**子节点：** 任意多个。
+
+```vs
+Tooltip("Bold (⌘B)") {
+    Button("B") { on click { bold = !bold } }
+}
+```
+
 ## 标题栏 {#title-bar}
 
 应用在 `caption: false` 的窗口里自己画标题栏时用到的部件（见[自己画标题栏](/zh/guide/desktop#a-title-bar-of-your-own)）。
