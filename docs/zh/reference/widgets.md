@@ -611,6 +611,8 @@ Row {
 
 **事件：**`full_swiped(FullSwipeEvent { edge })`。**子节点：**任意个：内容，加上每边至多一个 `SwipeActions`。
 
+和 iOS 邮件一样，行被拖过整行滑过的那条线时会进入就绪状态：触发一次触感，最外侧的操作（离内容最远的那个）滑到内容边缘，其余操作滑到内容下面。给面板设上最外侧操作的颜色，这样拖过操作区以后、以及就绪时，整行都是这个颜色。拖回线内就恢复原样。
+
 ### SwipeActions
 
 `SwipeRow` 某一边的操作面板，是一个接受 `gap`、`justify`、`align` 的行。
@@ -628,6 +630,8 @@ SwipeRow {
     Row { width: fill; padding: 12dp; Text(mail.subject) }
     SwipeActions {
         edge: trailing
+        background: #3b6cf0
+        Button("Flag") { width: 76dp; height: fill; background: #f08c00; color: #ffffff }
         Button("Archive") { width: 86dp; height: fill; background: #3b6cf0; color: #ffffff }
     }
 }

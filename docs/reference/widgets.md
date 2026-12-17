@@ -609,6 +609,8 @@ A list row that slides aside to reveal actions. Its first child that isn't a `Sw
 
 **Events:** `full_swiped(FullSwipeEvent { edge })`. **Children:** any number: the content plus up to one `SwipeActions` per edge.
 
+As in iOS Mail, a row dragged past the full-swipe mark arms. A haptic ticks, the outermost action (the one farthest from the content) slides in to the content's edge, and the other actions slide under the content. Give the panel the outermost action's color, so that color fills the row past the actions and once the row is armed. Dragging back short of the mark undoes it.
+
 ### SwipeActions
 
 The action panel for one edge of a `SwipeRow`. It is a row with `gap`, `justify` and `align`.
@@ -626,6 +628,8 @@ SwipeRow {
     Row { width: fill; padding: 12dp; Text(mail.subject) }
     SwipeActions {
         edge: trailing
+        background: #3b6cf0
+        Button("Flag") { width: 76dp; height: fill; background: #f08c00; color: #ffffff }
         Button("Archive") { width: 86dp; height: fill; background: #3b6cf0; color: #ffffff }
     }
 }
