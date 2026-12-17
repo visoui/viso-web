@@ -406,6 +406,30 @@ Absolute {
 }
 ```
 
+### Splitter
+
+两个窗格与它们之间的分隔条，指针或按键移动分隔条，窗格随之实时重新布局。第一个子节点是前窗格，第二个是后窗格，分隔条在两者之间。拖动时分隔条跟着指针走，保持按下的位置；分隔条获得焦点时，方向键每次移 10dp（Shift 为 50dp），Home/End 移到两端，Enter 把前窗格收到最小再还原。两个窗格都不会小于各自的最小值。分隔条是以 `label` 命名的 separator：按份额时报百分比，固定窗格时报其长度。它显示调整大小的光标，指针在上面和拖动时高亮。默认 `fill` × `fill`，窗格在交叉轴上拉伸。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `at` | `SplitAt` | `SplitAt::fraction(0.5)` | **双向**；分隔条的位置：`fraction(f)` 为前窗格占可分空间的份额，两个窗格随分隔器一起伸缩；`start(d)`、`end(d)` 为前窗格或后窗格的长度，分隔器变大变小时保持不变。移动不改变种类 |
+| `axis` | `Axis` | `Axis::row` | `row` 左右并排，`column` 上下堆叠 |
+| `label` | `String` | `""` | 可本地化；分隔条的名字 |
+| `min_lead`、`min_trail` | `Dp` | `0dp` | 前、后窗格在主轴上至少保留的长度 |
+
+**事件：**`changed(SplitChanged { value })`，移动后分隔条的位置。**子节点：**恰好两个，即两个窗格，要直接写出（不能由 `if`、`for`、`match` 生成）。分隔器沿主轴设定它们的尺寸。
+
+```vs
+Splitter {
+    bind at <=> sidebar
+    label: "Sidebar"
+    min_lead: 160dp
+    min_trail: 240dp
+    Column { Text("Files") }
+    Column { Text("Editor") }
+}
+```
+
 ### AdaptiveScope
 
 一个纵向容器，按自己的宽度为子树设定 `env.size_class`，让面板适配它实际拿到的空间，而不是整个窗口。它接受 `gap`、`justify`、`align`，另有：

@@ -406,6 +406,30 @@ Absolute {
 }
 ```
 
+### Splitter
+
+Two panes and a bar between them that the pointer or the keys move, the panes re-laid out live as it goes. Its first child is the leading pane and its second the trailing one; the bar stands between them. A drag moves the bar under the pointer, the grab point held; with the bar focused, the arrows step it 10dp (Shift 50dp), Home and End send it to the ends, and Enter folds the leading pane to its least and back. Neither pane goes below its least. The bar is a separator named by `label`: a share reads as its percentage, a pinned pane as its extent. It shows the resize cursor and lights under the pointer and while dragged. Defaults to `fill` × `fill`; the panes stretch across it.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `at` | `SplitAt` | `SplitAt::fraction(0.5)` | **two-way**. Where the bar stands: `fraction(f)` the leading pane's share of the room, both panes growing with the splitter; `start(d)` or `end(d)` the leading or the trailing pane's extent, kept as the splitter resizes. A move keeps the kind |
+| `axis` | `Axis` | `Axis::row` | `row` sets the panes side by side, `column` stacks them |
+| `label` | `String` | `""` | localizable. Names the bar |
+| `min_lead`, `min_trail` | `Dp` | `0dp` | the least the leading and the trailing pane keep across |
+
+**Events:** `changed(SplitChanged { value })`, where the bar stands after a move. **Children:** exactly two, the panes, written as they are (not by `if`, `for` or `match`). The splitter sizes them along its axis.
+
+```vs
+Splitter {
+    bind at <=> sidebar
+    label: "Sidebar"
+    min_lead: 160dp
+    min_trail: 240dp
+    Column { Text("Files") }
+    Column { Text("Editor") }
+}
+```
+
 ### AdaptiveScope
 
 A column that sets `env.size_class` for its subtree from its own width, so a panel adapts to the room it is given rather than to the window. It takes `gap`, `justify` and `align`, plus:
