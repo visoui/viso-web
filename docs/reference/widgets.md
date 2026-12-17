@@ -781,6 +781,34 @@ SpeedDial("Create") {
 }
 ```
 
+### Toolbar
+
+A row of tools that folds the least important into a more list as its width runs short, and brings them back as it widens. Each tool has a `priority`; the lowest fold first, and of two with the same priority the later one. The more button at the row's end opens the folded tools in a menu below it, right-aligned to it; a pick, a press outside it or Escape closes it, the focus back on the more button. The toolbar is a group named by `label`; each tool is a button named by its caption, and the more button is named by `more_label` and announces whether its list is expanded. Give it a width it can run short of, `fill` in a resizable pane for example.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `tools` | `List<ToolbarTool>` | `[]` | the tools, start to end |
+| `label` | `String` | `""` | localizable. The toolbar's name |
+| `more_label` | `String` | `""` | localizable. The more button's name; "More" when empty |
+
+`ToolbarTool` is a record: `label: String`, `priority: I32 = 0` and `enabled: Bool = true`; a tool not enabled shows dimmed and cannot be pressed, in the row or the list.
+
+**Events:** `selected_changed(SelectionChanged { value })`, the index of the tool pressed, in the row or the list. **Children:** none, because the framework builds its parts.
+
+```vs
+Toolbar {
+    width: fill
+    label: "Format"
+    tools: [
+        ToolbarTool { label: "Bold", priority: 5 },
+        ToolbarTool { label: "Italic", priority: 4 },
+        ToolbarTool { label: "Link", priority: 2 },
+        ToolbarTool { label: "Code" },
+    ]
+    on selected_changed(e) { format(e.value) }
+}
+```
+
 ### TextInput
 
 A single-line or multi-line text field with platform editing, selection, undo, input-method support and an edit menu. It takes the text style properties and `padding`.

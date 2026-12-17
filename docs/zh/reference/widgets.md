@@ -783,6 +783,34 @@ SpeedDial("Create") {
 }
 ```
 
+### Toolbar
+
+一排工具，宽度不够时把最不重要的收进"更多"列表，变宽时再放回来。每个工具有 `priority`，低的先收，同级的先收后面的。行尾的更多按钮在其下方、右对齐地打开收起的工具菜单；选中、点外面或按 Escape 关闭，焦点回到更多按钮。工具栏是以 `label` 命名的组；每个工具是以其文字命名的按钮，更多按钮以 `more_label` 命名并报告列表是否展开。给它一个会变窄的宽度，例如可调宽面板里的 `fill`。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `tools` | `List<ToolbarTool>` | `[]` | 各工具，从头到尾 |
+| `label` | `String` | `""` | 可本地化。工具栏的名称 |
+| `more_label` | `String` | `""` | 可本地化。更多按钮的名称；为空时为 "More" |
+
+`ToolbarTool` 是记录：`label: String`、`priority: I32 = 0` 与 `enabled: Bool = true`；未启用的工具显示为暗色，在行里和列表里都不能按。
+
+**事件：**`selected_changed(SelectionChanged { value })`，所按工具的下标（行里或列表里）。**子节点：**无，部件由框架构建。
+
+```vs
+Toolbar {
+    width: fill
+    label: "Format"
+    tools: [
+        ToolbarTool { label: "Bold", priority: 5 },
+        ToolbarTool { label: "Italic", priority: 4 },
+        ToolbarTool { label: "Link", priority: 2 },
+        ToolbarTool { label: "Code" },
+    ]
+    on selected_changed(e) { format(e.value) }
+}
+```
+
 ### TextInput
 
 单行或多行文本框，自带平台惯例的编辑、选择、撤销、输入法和编辑菜单。接受文本样式属性和 `padding`。
