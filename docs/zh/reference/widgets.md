@@ -936,6 +936,31 @@ ComboBox {
 }
 ```
 
+### Select
+
+一个显示所选项的按钮，按下后在它下面打开选项列表。方向键、Home、End、Page Up/Down 在列表里移动，打字会跳到以所打文字开头的选项，Enter 或 Space 选中，Escape 关闭。导出到 Web 时就是页面自己的 `<select>`。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `selected` | `Option<U32>` | `None` | **双向**；所选项的下标 |
+| `options` | `List<String>` | `[]` | |
+| `placeholder` | `String` | `""` | 可本地化；没选时显示，不会作为选项出现 |
+| `label` | `String` | `""` | 可本地化；字段的名称 |
+
+**事件：**`selected_changed(ChoiceChanged { value })`，带所选的下标。**子节点：**无，各部分由框架自己搭建。
+
+```vs
+state country: Option<U32> = None
+
+Select {
+    width: 240dp
+    label: "Country"
+    placeholder: "Choose a country"
+    options: countries()
+    bind selected <=> country
+}
+```
+
 ### SearchField
 
 带放大镜、清除按钮和建议列表的搜索框。

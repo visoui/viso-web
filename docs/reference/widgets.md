@@ -933,6 +933,31 @@ ComboBox {
 }
 ```
 
+### Select
+
+A button that shows the chosen option and opens a list of the options under it. Arrow keys, Home, End and Page Up/Down move through the list, typing jumps to the option that starts with what was typed, Enter or Space picks, and Escape closes it. On the web it exports as the page's own `<select>`.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `selected` | `Option<U32>` | `None` | **two-way**. The chosen option's index |
+| `options` | `List<String>` | `[]` | |
+| `placeholder` | `String` | `""` | localizable. Shown while nothing is chosen; never offered as an option |
+| `label` | `String` | `""` | localizable. The field's name |
+
+**Events:** `selected_changed(ChoiceChanged { value })`, with the chosen index. **Children:** none, because the framework builds its parts.
+
+```vs
+state country: Option<U32> = None
+
+Select {
+    width: 240dp
+    label: "Country"
+    placeholder: "Choose a country"
+    options: countries()
+    bind selected <=> country
+}
+```
+
 ### SearchField
 
 A search box with a magnifier, a clear button and a list of suggestions.
