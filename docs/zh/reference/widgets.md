@@ -1012,6 +1012,103 @@ TagField {
 }
 ```
 
+### Calendar
+
+一个月份显示为六周，上方是标题和切到上月、下月的按钮。点某一天就选中它；点到上月或下月的日子，日历也会翻到那个月。方向键移动一天或一周，Page Up / Page Down 移动一个月（按住 Shift 则是一年），Home / End 跳到本周首尾，Enter 或 Space 选中。每周从所在地区的第一天开始。`min` 和 `max` 之外的日子照常显示，但不能选。从外部写入 `value` 的日期会让日历翻到它所在的月份。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `value` | `Option<Date>` | `None` | **双向**；选中的日期 |
+| `min` | `Option<Date>` | `None` | 最早可选的日期 |
+| `max` | `Option<Date>` | `None` | 最晚可选的日期 |
+| `week_numbers` | `Bool` | `false` | 每周前显示 ISO 周数 |
+| `label` | `String` | `""` | 可本地化；日历的名称 |
+
+**事件：**`changed(DateChanged { value })`，带选中的日期。**子节点：**无，各部分由框架自己搭建。
+
+```vs
+state day: Option<Date> = Some(Date { year: 2026, month: 11, day: 12 })
+
+Calendar {
+    label: "Start"
+    min: Some(Date { year: 2026, month: 11, day: 1 })
+    bind value <=> day
+}
+```
+
+### DatePicker
+
+一个显示日期的字段，旁边带日历图标；还没选日期时显示占位文字。点它，或按 Space、Enter、Alt+Down、F4，会在下方的面板里打开一个 [Calendar](#calendar)。选中一天后面板关闭；按 Escape 或点外面则不改动直接关闭。它接受日历的 `min`、`max` 和 `week_numbers`。在网页上它是浏览器自带的日期输入框。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `value` | `Option<Date>` | `None` | **双向** |
+| `min` | `Option<Date>` | `None` | |
+| `max` | `Option<Date>` | `None` | |
+| `week_numbers` | `Bool` | `false` | 用于其中的日历 |
+| `placeholder` | `String` | `""` | 可本地化；选日期前显示 |
+| `label` | `String` | `""` | 可本地化；字段的名称 |
+
+**事件：**`changed(DateChanged { value })`。**子节点：**无。
+
+```vs
+state due: Option<Date> = None
+
+DatePicker {
+    width: 260dp
+    label: "Due"
+    placeholder: "Due date"
+    bind value <=> due
+}
+```
+
+### TimePicker
+
+逐段设置一天中的时间：小时、分钟，设了 `seconds` 时还有秒；所在地区用十二小时制时还有上午/下午。每一段各是一个 Tab 停靠点。Up / Down 调整当前段（分钟按 `minute_step` 步进），Home / End 跳到该段两端，Left / Right 在段间移动，输入数字直接设置。超出 `min`、`max` 的时间会被限制在范围内。在网页上它是浏览器自带的时间输入框。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `value` | `Option<Time>` | `None` | **双向** |
+| `min` | `Option<Time>` | `None` | |
+| `max` | `Option<Time>` | `None` | |
+| `seconds` | `Bool` | `false` | 加上秒 |
+| `minute_step` | `U32` | `1` | Up / Down 一次调整的分钟数 |
+| `label` | `String` | `""` | 可本地化；选择器的名称 |
+
+**事件：**`changed(TimeChanged { value })`。**子节点：**无。
+
+```vs
+state alarm: Option<Time> = Some(Time { hour: 7, minute: 30 })
+
+TimePicker {
+    label: "Alarm"
+    minute_step: 5
+    bind value <=> alarm
+}
+```
+
+### WheelPicker
+
+一列选项，在中间一条色带下滚动并吸附；停在色带里的那一项就是选中项。拖动或快速滑动后会惯性滑行并停在某一项上；点某个选项会把它转到色带处；Up / Down 移动一项，Home / End 跳到两端。一次显示五行。它的角色是 slider，值为选中的选项。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `selected` | `U32` | `0` | **双向**；选中项的下标 |
+| `options` | `List<String>` | `[]` | |
+| `label` | `String` | `""` | 可本地化；选择器的名称 |
+
+**事件：**`selected_changed(SelectionChanged { value })`。**子节点：**无。
+
+```vs
+state size: U32 = 2
+
+WheelPicker {
+    label: "Size"
+    options: ["XS", "S", "M", "L", "XL"]
+    bind selected <=> size
+}
+```
+
 ### SearchField
 
 带放大镜、清除按钮和建议列表的搜索框。
@@ -1766,5 +1863,5 @@ KeyShortcut {
 :::
 
 ::: tip 提示
-有些 widget 是用 Rust 写的，比如数据表格、日历、菜单和分隔面板，它们同样可以在视图中使用。见[原生 widget](/zh/guide/native-widgets)。
+有些 widget 是用 Rust 写的，比如数据表格、停靠面板和分隔面板，它们同样可以在视图中使用。见[原生 widget](/zh/guide/native-widgets)。
 :::

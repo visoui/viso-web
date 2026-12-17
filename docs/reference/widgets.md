@@ -1009,6 +1009,103 @@ TagField {
 }
 ```
 
+### Calendar
+
+One month as six weeks under its title and the buttons to the month before and after. A press on a day picks it, and a day of the month before or after turns there too. The arrows move a day or a week, Page Up and Page Down a month (with Shift, a year), Home and End go to the ends of the week, and Enter or Space picks. The weeks start on the locale's first day. Days outside `min` and `max` are shown but cannot be picked. A date written to `value` from outside turns the calendar to its month.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `value` | `Option<Date>` | `None` | **two-way**. The picked day |
+| `min` | `Option<Date>` | `None` | the first day that may be picked |
+| `max` | `Option<Date>` | `None` | the last day that may be picked |
+| `week_numbers` | `Bool` | `false` | ISO week numbers before each week |
+| `label` | `String` | `""` | localizable. The calendar's name |
+
+**Events:** `changed(DateChanged { value })`, with the day picked. **Children:** none, because the framework builds its parts.
+
+```vs
+state day: Option<Date> = Some(Date { year: 2026, month: 11, day: 12 })
+
+Calendar {
+    label: "Start"
+    min: Some(Date { year: 2026, month: 11, day: 1 })
+    bind value <=> day
+}
+```
+
+### DatePicker
+
+A field showing a date, with a calendar glyph, or the placeholder before one is picked. A press on it, or Space, Enter, Alt+Down or F4, opens a [Calendar](#calendar) in a panel below it. Picking a day closes the panel, and Escape or a press outside closes it unchanged. It takes the calendar's `min`, `max` and `week_numbers`. On the web it is the browser's own date field.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `value` | `Option<Date>` | `None` | **two-way** |
+| `min` | `Option<Date>` | `None` | |
+| `max` | `Option<Date>` | `None` | |
+| `week_numbers` | `Bool` | `false` | in its calendar |
+| `placeholder` | `String` | `""` | localizable. Shown before a date is picked |
+| `label` | `String` | `""` | localizable. The field's name |
+
+**Events:** `changed(DateChanged { value })`. **Children:** none.
+
+```vs
+state due: Option<Date> = None
+
+DatePicker {
+    width: 260dp
+    label: "Due"
+    placeholder: "Due date"
+    bind value <=> due
+}
+```
+
+### TimePicker
+
+A time of day set one part at a time: the hour, the minute, the second when `seconds` is set, and AM or PM where the locale's clock runs to twelve. Each part is its own Tab stop. Up and Down step it (the minute by `minute_step`), Home and End go to its ends, Left and Right move between parts, and typed digits set it. A time outside `min` and `max` is held to them. On the web it is the browser's own time field.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `value` | `Option<Time>` | `None` | **two-way** |
+| `min` | `Option<Time>` | `None` | |
+| `max` | `Option<Time>` | `None` | |
+| `seconds` | `Bool` | `false` | adds the second |
+| `minute_step` | `U32` | `1` | how far Up and Down move the minute |
+| `label` | `String` | `""` | localizable. The picker's name |
+
+**Events:** `changed(TimeChanged { value })`. **Children:** none.
+
+```vs
+state alarm: Option<Time> = Some(Time { hour: 7, minute: 30 })
+
+TimePicker {
+    label: "Alarm"
+    minute_step: 5
+    bind value <=> alarm
+}
+```
+
+### WheelPicker
+
+A column of options that scrolls and snaps under a band across its middle; the option resting in the band is chosen. A drag or a flick coasts and settles on one, a press on an option turns it to the band, Up and Down step one, and Home and End go to the ends. Five rows show at once. Its role is a slider whose value is the chosen option.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `selected` | `U32` | `0` | **two-way**. The chosen option's index |
+| `options` | `List<String>` | `[]` | |
+| `label` | `String` | `""` | localizable. The picker's name |
+
+**Events:** `selected_changed(SelectionChanged { value })`. **Children:** none.
+
+```vs
+state size: U32 = 2
+
+WheelPicker {
+    label: "Size"
+    options: ["XS", "S", "M", "L", "XL"]
+    bind selected <=> size
+}
+```
+
 ### SearchField
 
 A search box with a magnifier, a clear button and a list of suggestions.
@@ -1761,5 +1858,5 @@ Shortcuts are not yet listed in the accessibility tree as their host node's keyb
 :::
 
 ::: tip
-Some widgets are written in Rust, such as data grids, calendars, menus and splitters. You can use them in your views too. See [Native widgets](/guide/native-widgets).
+Some widgets are written in Rust, such as data grids, docks and splitters. You can use them in your views too. See [Native widgets](/guide/native-widgets).
 :::
