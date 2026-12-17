@@ -1527,6 +1527,46 @@ The system's spinner. It says work is happening without saying how far along it 
 Spinner { label: "Loading" }
 ```
 
+### Skeleton
+
+A block of a quiet colour standing in for content on its way: a rectangle, a circle, or lines of text with the last one short. A band of light sweeps across it, or it fades and comes back; every skeleton in a window moves on one clock, and under reduced motion or out of sight it stands still and wakes no frames. On an axis it fits, it takes its shape's own length: 120 × 16 dp for a rectangle, 40 dp for a circle, 200 dp wide for text. It takes no focus and assistive technology does not see it.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `shape` | `SkeletonShape` | `rect` | `rect`, `circle` or `text` |
+| `lines` | `U32` | `3` | the lines of `text`, at least one |
+| `look` | `ShimmerLook` | `wave` | `wave` sweeps a band of light; `pulse` fades |
+
+**Children:** none, because the framework builds its parts.
+
+```vs
+Skeleton { shape: text; lines: 2; width: fill; height: fit }
+```
+
+### Placeholder
+
+Shows a skeleton until its content has come. Its first child is the skeleton, its second the content. While `loading` is true the skeleton shows, announced as a progress indicator named by `label`; once it turns false the content shows instead, fading in (at once under reduced motion).
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `loading` | `Bool` | `false` | |
+| `label` | `String` | `"Loading"` | localizable. The skeleton's accessible name |
+
+**Children:** two: the skeleton, then the content.
+
+```vs
+Placeholder {
+    loading: loading
+    label: "Loading profile"
+    Row {
+        gap: 12dp
+        Skeleton { shape: circle; width: 40dp; height: 40dp }
+        Skeleton { shape: text; width: fill; height: fit }
+    }
+    ProfileCard {}
+}
+```
+
 ### Badge
 
 A count in a pill, or a dot when there is no count. It takes the text style properties, and its text defaults to 11 sp white.
@@ -1595,6 +1635,56 @@ A needle over a dial of ticks and zones, easing to each new reading. Its default
 
 ```vs
 NeedleMeter { value: speed; max: 120.0; ticks: 7; label: "Speed" }
+```
+
+### Banner
+
+A strip in the page's flow telling the user something: a title, a `message`, an action and a close button on a tint of its `tone`, with an accent bar at its start. It is a status announced politely, or at once for `warning` and `error`. The close button only reports `removed`; the page decides whether the banner goes, usually by an `if` round it.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `title` | `String` | `""` | localizable. The primary property |
+| `message` | `String` | `""` | localizable |
+| `tone` | `Tone` | `info` | `info`, `success`, `warning` or `error` |
+| `action` | `String` | `""` | localizable. The action button's caption; no button when empty |
+| `dismissible` | `Bool` | `false` | whether it has a close button |
+
+**Events:** `triggered`, the action pressed, and `removed`, the close button pressed; neither carries a payload. **Children:** none, because the framework builds its parts.
+
+```vs
+if offline {
+    Banner("You are offline") {
+        message: "Changes are saved on this device."
+        tone: warning
+        action: "Retry"
+        dismissible: true
+        on triggered { reconnect() }
+        on removed { offline = false }
+    }
+}
+```
+
+### EmptyState
+
+What a view shows when it has nothing to show: a large `glyph`, a title, a `message` on why, and the primary action that would fill it, centred. It is a group named by its title.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `title` | `String` | `""` | localizable. The primary property |
+| `message` | `String` | `""` | localizable |
+| `glyph` | `String` | `""` | a large character above the title, such as an emoji |
+| `action` | `String` | `""` | localizable. The button's caption; no button when empty |
+
+**Events:** `triggered`, the action pressed. **Children:** none, because the framework builds its parts.
+
+```vs
+EmptyState("No messages") {
+    width: fill
+    height: fill
+    message: "Messages you receive show up here."
+    action: "Write one"
+    on triggered { compose() }
+}
 ```
 
 ## Navigation and overlays

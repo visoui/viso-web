@@ -1532,6 +1532,46 @@ ProgressRing { value: done; tint: #0ca678; label: "Sync" }
 Spinner { label: "Loading" }
 ```
 
+### Skeleton
+
+内容到来之前占位的浅色块：矩形、圆，或几行文字（最后一行较短）。一道光带扫过它，或者它淡出再淡入；同一窗口里的骨架共用一个时钟，减弱动画或不在视野内时静止，不唤醒帧。在尺寸为 fit 的轴上取形状自身的长度：矩形 120 × 16 dp，圆 40 dp，文字宽 200 dp。它不获得焦点，辅助技术也看不到它。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `shape` | `SkeletonShape` | `rect` | `rect`、`circle` 或 `text` |
+| `lines` | `U32` | `3` | `text` 的行数，至少一行 |
+| `look` | `ShimmerLook` | `wave` | `wave` 光带扫过；`pulse` 明暗起伏 |
+
+**子节点：**无，各部分由框架自己搭建。
+
+```vs
+Skeleton { shape: text; lines: 2; width: fill; height: fit }
+```
+
+### Placeholder
+
+内容到来之前显示骨架。第一个子节点是骨架，第二个是内容。`loading` 为真时显示骨架，并作为以 `label` 命名的进度指示器播报；转为假后改为显示内容，内容淡入（减弱动画时立即出现）。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `loading` | `Bool` | `false` | |
+| `label` | `String` | `"Loading"` | 可本地化。骨架的无障碍名称 |
+
+**子节点：**两个：骨架，然后是内容。
+
+```vs
+Placeholder {
+    loading: loading
+    label: "Loading profile"
+    Row {
+        gap: 12dp
+        Skeleton { shape: circle; width: 40dp; height: 40dp }
+        Skeleton { shape: text; width: fill; height: fit }
+    }
+    ProfileCard {}
+}
+```
+
 ### Badge
 
 胶囊里的计数；没有计数时是一个圆点。接受文本样式属性，文字默认 11 sp、白色。
@@ -1600,6 +1640,56 @@ LevelMeter { value: level; axis: column; segments: 0; label: "Input" }
 
 ```vs
 NeedleMeter { value: speed; max: 120.0; ticks: 7; label: "Speed" }
+```
+
+### Banner
+
+页面流中告诉用户一件事的横条：标题、`message`、一个动作按钮和关闭按钮，底色是 `tone` 的浅色，开头有一条强调色竖条。它是一个 status，礼貌播报；`warning` 与 `error` 立即播报。关闭按钮只报告 `removed`，横幅是否消失由页面决定，通常用一个 `if` 包住它。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `title` | `String` | `""` | 可本地化。主属性 |
+| `message` | `String` | `""` | 可本地化 |
+| `tone` | `Tone` | `info` | `info`、`success`、`warning` 或 `error` |
+| `action` | `String` | `""` | 可本地化。动作按钮的文字；为空时没有按钮 |
+| `dismissible` | `Bool` | `false` | 是否有关闭按钮 |
+
+**事件：**`triggered`（按下动作按钮）与 `removed`（按下关闭按钮），都不带 Payload。**子节点：**无，各部分由框架自己搭建。
+
+```vs
+if offline {
+    Banner("You are offline") {
+        message: "Changes are saved on this device."
+        tone: warning
+        action: "Retry"
+        dismissible: true
+        on triggered { reconnect() }
+        on removed { offline = false }
+    }
+}
+```
+
+### EmptyState
+
+视图没有内容可显示时的样子：居中的大字符 `glyph`、标题、说明原因的 `message`，以及能填满它的主操作。它是一个以标题命名的 group。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `title` | `String` | `""` | 可本地化。主属性 |
+| `message` | `String` | `""` | 可本地化 |
+| `glyph` | `String` | `""` | 标题上方的大字符，例如一个 emoji |
+| `action` | `String` | `""` | 可本地化。按钮文字；为空时没有按钮 |
+
+**事件：**`triggered`（按下动作按钮）。**子节点：**无，各部分由框架自己搭建。
+
+```vs
+EmptyState("No messages") {
+    width: fill
+    height: fill
+    message: "Messages you receive show up here."
+    action: "Write one"
+    on triggered { compose() }
+}
 ```
 
 ## 导航与浮层
