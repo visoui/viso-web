@@ -2489,6 +2489,30 @@ A window's menus in a row: each `MenuItem` is a title, and its items the menu th
 
 **Events:** only the standard events. **Children:** any number of `MenuItem`.
 
+### RadialMenu
+
+Content whose items open in a ring round where it was asked for: a secondary click, a long press on touch, or the Menu key or Shift+F10 while focus is inside. The items go clockwise from the top, each an equal wedge round a hole, the ring kept inside the window. Pressing, flicking toward a wedge and letting go picks it, the direction counting even past the ring; a click leaves the ring open and a click on a wedge picks it. The arrow keys and Tab walk the enabled items, Home and End go to the ends, a letter jumps to the next item starting with it, and Enter or Space picks. A click in the hole, a press outside or Escape closes it, and the focus goes back.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `items` | `List<RadialChoice>` | `[]` | each a `label` and `enabled` (default `true`); a disabled one dims, and neither the pointer nor the keys pick it |
+| `label` | `String` | none | localizable. The ring's accessible name |
+
+**Events:** `selected_changed(SelectionChanged { value })`, the place of the item picked. **Children:** the content. The ring is a `menu`, each item a `menu_item`.
+
+```vs
+RadialMenu {
+    label: "Message actions"
+    items: [
+        RadialChoice { label: "Reply" },
+        RadialChoice { label: "Forward" },
+        RadialChoice { label: "Delete", enabled: false },
+    ]
+    on selected_changed(e) { act(e.value) }
+    Text("Right-click here") { width: fill; height: 160dp }
+}
+```
+
 ```vs
 MenuBar {
     MenuItem("&File") {

@@ -2494,6 +2494,30 @@ ContextMenu {
 
 **事件：** 只有标准事件。**子节点：** 任意多个 `MenuItem`。
 
+### RadialMenu
+
+在被请求的位置把各项排成一圈打开的内容：右键点击、触屏长按，或焦点在里面时按菜单键或 Shift+F10。各项从顶部顺时针排开，每项是围绕中心空洞的等分扇区，整个圆环保持在窗口内。按下后朝某个扇区一甩再松开即选中它，划出圆环外也按方向算；单击后圆环保持打开，再点某个扇区即选中。方向键和 Tab 在可用项之间移动，Home、End 到两端，按字母跳到下一个以它开头的项，Enter 或 Space 选中。点中心空洞、点外面或按 Escape 关闭，焦点回到原处。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `items` | `List<RadialChoice>` | `[]` | 每项有 `label` 和 `enabled`（默认 `true`）；禁用项变暗，指针和按键都选不中它 |
+| `label` | `String` | 无 | 可本地化。圆环的无障碍名称 |
+
+**事件：** `selected_changed(SelectionChanged { value })`，选中项的位置。**子节点：** 内容。圆环为 `menu`，每项为 `menu_item`。
+
+```vs
+RadialMenu {
+    label: "Message actions"
+    items: [
+        RadialChoice { label: "Reply" },
+        RadialChoice { label: "Forward" },
+        RadialChoice { label: "Delete", enabled: false },
+    ]
+    on selected_changed(e) { act(e.value) }
+    Text("Right-click here") { width: fill; height: 160dp }
+}
+```
+
 ```vs
 MenuBar {
     MenuItem("&File") {
