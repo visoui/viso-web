@@ -499,6 +499,38 @@ AdaptiveScope {
 }
 ```
 
+### FileTree
+
+由平铺条目组成的文件夹与文件树：每个 `TreeEntry` 以键指向它所在的文件夹（根为 `parent: None`），同一文件夹的条目按出现顺序排列。只挂载屏上的行，成千上万行也能滚动。按文件夹的箭头或 Right、Left 展开与折叠；Up、Down 移动选中项，Home、End 到两端，输入字母跳到名字，双击或 Enter 打开文件。`loaded: false` 且尚无条目的文件夹首次展开时以 `load` 请求条目，把它们追加进 `entries` 即可。新的 `entries` 就地替换各行：同键的条目保留展开与选中状态，滚动与焦点不变。所在文件夹缺失的条目不显示。默认 `fill` × `fill`。
+
+| 属性 | 类型 | 默认 | 说明 |
+| --- | --- | --- | --- |
+| `entries` | `List<TreeEntry>` | `[]` | **主属性**。`key: I64`、`label: String`、`parent: Option<I64> = None`、`folder: Bool = false`、`loaded: Bool = true` |
+| `selected` | `List<I64>` | `[]` | **双向**。选中的键，按选中的顺序 |
+| `open` | `List<I64>` | `[]` | **双向**。展开的文件夹 |
+| `multi` | `Bool` | `false` | Shift 选择范围，主修饰键与 Space 增减单项 |
+| `label` | `String` | `""` | 对辅助技术的名字 |
+
+**事件：** 用户改变时报 `selected_changed(List<I64>)` 与 `open_changed(List<I64>)`；`activated(I64)`，打开的文件；`load(I64)`，请求条目的文件夹。代码改写 `selected` 或 `open` 只改树，不上报。**子节点：** 无。树为 `tree`，每行为 `tree_item`。
+
+```vs
+state files: List<TreeEntry> = [
+    { key: 1, label: "src", folder: true },
+    { key: 2, label: "main.rs", parent: Some(1) },
+    { key: 3, label: "assets", folder: true, loaded: false },
+]
+state open: List<I64> = [1]
+
+FileTree(files) {
+    label: "Project"
+    bind open <=> open
+    on activated(key) { show(key) }
+    on load(key) { files.push({ key: 4, label: "logo.svg", parent: Some(key) }) }
+}
+```
+
+Web 导出时页面以 DOM 排出展开的行，指针与按键相同；其行不虚拟化。
+
 ### SafeArea
 
 一个纵向容器，系统安全区（刘海、状态栏、Home 指示条）伸进它的盒子多深，就自动加多少内边距。它接受 `gap`、`justify`、`align`。内边距由运行时决定，所以给它写 `padding` 会报错，要内边距就加在它的内容上。嵌套的区域只加一次内边距。**子节点：**任意个。

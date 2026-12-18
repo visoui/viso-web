@@ -499,6 +499,38 @@ AdaptiveScope {
 }
 ```
 
+### FileTree
+
+A tree of folders and files, from flat entries: each `TreeEntry` names the folder it stands in by its key (`parent: None` for a root), and a folder's entries stand in the order they come. Only the rows on screen are mounted, so a tree of thousands scrolls. A folder's arrow, or Right and Left, opens and closes it; Up and Down move the selection, Home and End go to the ends, typing jumps to a name, and a double click or Enter opens a file. A folder with `loaded: false` and no entries yet asks for them with `load` as it first opens; append them to `entries`. A new `entries` list replaces the rows in place: an entry handed over again under its key keeps its open and selected state, so the scroll and the focus stay. An entry whose folder is missing is not shown. Defaults to `fill` × `fill`.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `entries` | `List<TreeEntry>` | `[]` | **primary**. `key: I64`, `label: String`, `parent: Option<I64> = None`, `folder: Bool = false`, `loaded: Bool = true` |
+| `selected` | `List<I64>` | `[]` | **two-way**. The keys selected, in the order they were |
+| `open` | `List<I64>` | `[]` | **two-way**. The folders open |
+| `multi` | `Bool` | `false` | Shift selects a range, the primary modifier and Space add or take one away |
+| `label` | `String` | `""` | its name to assistive technology |
+
+**Events:** `selected_changed(List<I64>)` and `open_changed(List<I64>)` as the user changes them; `activated(I64)`, the file opened; `load(I64)`, the folder whose entries are asked for. Code writing `selected` or `open` changes the tree without reporting it. **Children:** none. The tree is a `tree`, each row a `tree_item`.
+
+```vs
+state files: List<TreeEntry> = [
+    { key: 1, label: "src", folder: true },
+    { key: 2, label: "main.rs", parent: Some(1) },
+    { key: 3, label: "assets", folder: true, loaded: false },
+]
+state open: List<I64> = [1]
+
+FileTree(files) {
+    label: "Project"
+    bind open <=> open
+    on activated(key) { show(key) }
+    on load(key) { files.push({ key: 4, label: "logo.svg", parent: Some(key) }) }
+}
+```
+
+In a web export the page lays out the open rows through the DOM, with the same pointer and keys; its rows are not virtual.
+
 ### SafeArea
 
 A column padded by however much of its box the system's safe area (notch, status bar, home indicator) covers. It takes `gap`, `justify` and `align`. The runtime sets its padding, so writing `padding` on it is an error; pad its content instead. Nested regions only pad once. **Children:** any number.
