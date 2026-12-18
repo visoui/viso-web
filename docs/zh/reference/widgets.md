@@ -453,6 +453,32 @@ AdaptiveSplit {
 }
 ```
 
+### AdaptiveNavigation
+
+应用的顶层目的地放在所选目的地的页面旁，按所在处的尺寸类排布：`Compact` 时为页面下方的底栏，`Medium` 时为页面前的 80dp 导航栏（rail），`Expanded` 时为 240dp 侧边栏、文字在图标旁。尺寸类取导航所在处的：窗口的，或最近的 `AdaptiveScope` 的。子节点是各页，按顺序每个目的地一页；未设尺寸的轴上页面填满导航条旁的空间。按下目的地即选中并上报；焦点在目的地上时，沿导航条的方向键（从右到左时镜像）、Home、End 移动选中项。每页只构建一次，只显示所选的一页，所以切换或改变尺寸时页面的状态、滚动与焦点都保留。默认 `fill` × `fill`。
+
+| 属性 | 类型 | 默认 | 说明 |
+| --- | --- | --- | --- |
+| `selected` | `U32` | `0` | **双向**。所选目的地的序号 |
+| `destinations` | `List<NavigationDestination>` | `[]` | 每个目的地的 `label` 与可选的 `icon: Option<IconName>` |
+| `page_transition` | `PageTransition` | `native` | 页面如何切换 |
+
+**事件：** `selected_changed(SelectionChanged { value })`，用户选中目的地时上报；代码改写绑定的 `selected` 只换页，不上报。**子节点：** 各页，每个目的地一页。导航条为 `tab_list`，每个目的地为 `tab`。
+
+```vs
+AdaptiveNavigation {
+    destinations: [
+        NavigationDestination { label: "Home", icon: Some(IconName::dot) },
+        NavigationDestination { label: "Search", icon: Some(IconName::search) },
+        NavigationDestination { label: "Settings", icon: Some(IconName::more) },
+    ]
+    bind selected <=> place
+    Home {}
+    Search {}
+    Settings {}
+}
+```
+
 ### AdaptiveScope
 
 一个纵向容器，按父节点给它的宽度为子树设定 `env.size_class`，让面板适配它实际拿到的空间，而不是整个窗口。它分类的是这份空间，而不是自己的 `width`：要按你设定了宽度的盒子分类，就把 scope 放进盒子里并设 `width: fill`。它接受 `gap`、`justify`、`align`，另有：

@@ -453,6 +453,32 @@ AdaptiveSplit {
 }
 ```
 
+### AdaptiveNavigation
+
+An app's top-level destinations beside the page of the one selected, laid out by the size class at it: a bar below the page when `Compact`, an 80dp rail before it when `Medium`, a 240dp sidebar with each caption beside its icon when `Expanded`. The size class is the one at the navigation: the window's, or the nearest `AdaptiveScope`'s. Its children are the pages, one per destination in order; each fills the room beside the strip on each axis it does not size. Pressing a destination selects it and reports it; the arrows along the strip (mirrored right to left), Home and End move the selection from a focused destination. Every page builds once and only the selected one shows, so a page keeps its state, scroll and focus across a switch or a resize. Defaults to `fill` × `fill`.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `selected` | `U32` | `0` | **two-way**. The destination selected, by its index |
+| `destinations` | `List<NavigationDestination>` | `[]` | each destination's `label` and its optional `icon: Option<IconName>` |
+| `page_transition` | `PageTransition` | `native` | how the pages turn |
+
+**Events:** `selected_changed(SelectionChanged { value })`, as the user selects a destination; code writing the bound `selected` turns the page without reporting it. **Children:** the pages, one per destination. The strip is a `tab_list`, each destination a `tab`.
+
+```vs
+AdaptiveNavigation {
+    destinations: [
+        NavigationDestination { label: "Home", icon: Some(IconName::dot) },
+        NavigationDestination { label: "Search", icon: Some(IconName::search) },
+        NavigationDestination { label: "Settings", icon: Some(IconName::more) },
+    ]
+    bind selected <=> place
+    Home {}
+    Search {}
+    Settings {}
+}
+```
+
 ### AdaptiveScope
 
 A column that sets `env.size_class` for its subtree from the width its parent gives it, so a panel adapts to the room it is given rather than to the window. It classifies that room, not its own `width`: to classify a box you size, put the scope inside it with `width: fill`. It takes `gap`, `justify` and `align`, plus:
