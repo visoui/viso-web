@@ -747,6 +747,28 @@ Text that is a single link. It is focusable and activates on a click or Enter. W
 LinkLabel("Open the Viso repository") { url: "https://github.com/visoui/viso" }
 ```
 
+### Markdown and Html
+
+A document: `source` laid out as native text. `Markdown` reads headings, paragraphs, emphasis, strong, strikethrough, inline code, links, block quotes, bullet, ordered and task lists (nested too), fenced code, tables and rules. `Html` reads a fragment into the same model: paragraphs, headings, emphasis, lists, quotes, links, tables and `details`. It keeps text and structure only: no script runs and nothing loads, and an image shows its `alt` text. A new `source` rewrites the text in place. Links are focusable link runs; activating one bubbles a standard `link` event, and without an `on link` handler the system opens it. Defaults to `fill` × fit.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `source` | `String` | `""` | **primary**, **two-way**. The Markdown or HTML |
+| `selectable` | `Bool` | `false` | the text can be selected and copied |
+| `font_size` | `MixedLength` | `14dp` | the body text; headings scale from it |
+| `color` | `Option<Color>` | `None` | the body ink; the theme's `foreground` when unset |
+
+**Events:** `changed(String)`, the whole new source after a task box is ticked. Task boxes toggle only when the view takes the change, with `on changed` or `bind source <=>`; a fixed source shows them disabled. **Children:** none.
+
+```vs
+state notes = "# Plan\n\n- [ ] Write\n- [x] Read\n"
+
+Markdown { bind source <=> notes; selectable: true }
+Html("<h2>Digest</h2><p>One <b>two</b> three</p>") {}
+```
+
+In a web export the page renders the same subset through the DOM (never `innerHTML`); HTML is parsed and copied through an allowlist that keeps only web, mail and in-site links.
+
 ## Input
 
 Every interactive widget is focusable by default, honours `enabled`, and treats Space and Enter on it as a click.

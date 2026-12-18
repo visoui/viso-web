@@ -749,6 +749,28 @@ Text {
 LinkLabel("Open the Viso repository") { url: "https://github.com/visoui/viso" }
 ```
 
+### Markdown 与 Html
+
+文档：把 `source` 排成原生文字。`Markdown` 读标题、段落、强调、加粗、删除线、行内代码、链接、引用、无序/有序/任务列表（可嵌套）、围栏代码、表格与分隔线。`Html` 把片段读进同一个文档模型：段落、标题、强调、列表、引用、链接、表格与 `details`。它只取文字与结构：不执行脚本，不加载任何资源，图片显示其 `alt` 文字。`source` 变化时就地改写文字。链接是可获得焦点的链接片段，激活时冒泡标准 `link` 事件，没有 `on link` handler 时由系统打开。默认宽 `fill`、高随内容。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `source` | `String` | `""` | **主属性**，**双向**。Markdown 或 HTML 源 |
+| `selectable` | `Bool` | `false` | 文字可选择、复制 |
+| `font_size` | `MixedLength` | `14dp` | 正文字号，标题按它放大 |
+| `color` | `Option<Color>` | `None` | 正文颜色，不设时为 Theme 的 `foreground` |
+
+**事件：**`changed(String)`，勾选任务框后的完整新源。只有视图接收这次改动时（写了 `on changed` 或 `bind source <=>`）任务框才可勾选；固定源的任务框禁用。**子节点：**无。
+
+```vs
+state notes = "# Plan\n\n- [ ] Write\n- [x] Read\n"
+
+Markdown { bind source <=> notes; selectable: true }
+Html("<h2>Digest</h2><p>One <b>two</b> three</p>") {}
+```
+
+Web 导出时页面脚本经 DOM 渲染同样的子集（不用 `innerHTML`）；HTML 解析后按白名单复制，只保留网页、邮件与站内链接。
+
 ## 输入
 
 所有交互 widget 默认可获得焦点，遵循 `enabled`，焦点在它上面时按 Space 或 Enter 等同于点击。
