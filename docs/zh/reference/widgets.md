@@ -430,9 +430,32 @@ Splitter {
 }
 ```
 
+### AdaptiveSplit
+
+有空间时列表与详情并排，没有时一个叠在另一个前面。第一个子节点是列表，第二个是详情。尺寸类不低于 `side_by_side` 时，列表宽 `list_width`，中间一条分隔线，详情填满其余；更窄时只有一个窗格填满它：`detail` 为真时是详情，否则是列表。详情在前时，Escape、Backspace 或系统返回回到列表并报告。尺寸类取它所在处的：窗口的，或最近的 `AdaptiveScope` 的。两个窗格只构建一次，在两种布置间移动而不重建，所以缩放窗口时状态、滚动与焦点都保留；焦点在被折起的窗格里时移到前面的窗格。默认 `fill` × `fill`。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `detail` | `Bool` | `false` | **双向**。叠放时详情是否在前 |
+| `side_by_side` | `SizeClass` | `SizeClass::Expanded` | 两窗格并排的最窄尺寸类 |
+| `list_width` | `Dp` | `320dp` | 并排时列表的宽度 |
+| `page_transition` | `PageTransition` | `native` | 叠放的两窗格如何换位 |
+
+**事件：**`changed(ToggleChanged { value })`，返回手势回到列表时为 false。**子节点：**恰好两个，即列表与详情，要直接写出（不能由 `if`、`for`、`match` 生成）。
+
+```vs
+AdaptiveSplit {
+    side_by_side: SizeClass::Medium
+    list_width: 280dp
+    bind detail <=> reading
+    Column { for m in mail key m.id { MailRow { mail: m; on click { open = m; reading = true } } } }
+    Column { Letter { mail: open } }
+}
+```
+
 ### AdaptiveScope
 
-一个纵向容器，按自己的宽度为子树设定 `env.size_class`，让面板适配它实际拿到的空间，而不是整个窗口。它接受 `gap`、`justify`、`align`，另有：
+一个纵向容器，按父节点给它的宽度为子树设定 `env.size_class`，让面板适配它实际拿到的空间，而不是整个窗口。它分类的是这份空间，而不是自己的 `width`：要按你设定了宽度的盒子分类，就把 scope 放进盒子里并设 `width: fill`。它接受 `gap`、`justify`、`align`，另有：
 
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |

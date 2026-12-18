@@ -430,9 +430,32 @@ Splitter {
 }
 ```
 
+### AdaptiveSplit
+
+A list beside its detail where there is room, one in front of the other where there is not. Its first child is the list and its second the detail. From the size class `side_by_side` names up, the list stands `list_width` wide with a divider and the detail fills the rest. Narrower, one pane fills the split: the detail while `detail` is true, else the list. With the detail in front, Escape, Backspace or the system back action returns to the list and reports it. The size class is the one at the split: the window's, or the nearest `AdaptiveScope`'s. Both panes build once and move between the two arrangements without rebuilding, so their state, scroll and focus survive a resize. Focus in a pane that folds away moves to the pane in front. Defaults to `fill` × `fill`.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `detail` | `Bool` | `false` | **two-way**. Whether the detail is in front while the panes stack |
+| `side_by_side` | `SizeClass` | `SizeClass::Expanded` | the narrowest size class the panes stand side by side at |
+| `list_width` | `Dp` | `320dp` | the list's width beside the detail |
+| `page_transition` | `PageTransition` | `native` | how the stacked panes trade places |
+
+**Events:** `changed(ToggleChanged { value })`, false as a back gesture returns to the list. **Children:** exactly two, the list and the detail, written as they are (not by `if`, `for` or `match`).
+
+```vs
+AdaptiveSplit {
+    side_by_side: SizeClass::Medium
+    list_width: 280dp
+    bind detail <=> reading
+    Column { for m in mail key m.id { MailRow { mail: m; on click { open = m; reading = true } } } }
+    Column { Letter { mail: open } }
+}
+```
+
 ### AdaptiveScope
 
-A column that sets `env.size_class` for its subtree from its own width, so a panel adapts to the room it is given rather than to the window. It takes `gap`, `justify` and `align`, plus:
+A column that sets `env.size_class` for its subtree from the width its parent gives it, so a panel adapts to the room it is given rather than to the window. It classifies that room, not its own `width`: to classify a box you size, put the scope inside it with `width: fill`. It takes `gap`, `justify` and `align`, plus:
 
 | Property | Type | Default | Notes |
 | --- | --- | --- | --- |
