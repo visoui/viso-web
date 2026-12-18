@@ -1293,6 +1293,60 @@ MultiSelect {
 }
 ```
 
+### TreeSelect
+
+A field choosing one leaf of a tree. It names the leaf chosen by its path ("Fruit / Apple"), or shows the placeholder. A press, Enter or Space opens the tree in a popup below it: a folder row folds its children away or shows them, and a leaf row chooses itself and closes the popup. Up and Down move between the rows that show, Right opens a folder and Left shuts it. The entries are flat, as a [FileTree](#filetree)'s are, each naming the folder it is in.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `entries` | `List<TreeEntry>` | `[]` | `key: I64`, `label: String`, `parent: Option<I64> = None`, `folder: Bool = false` |
+| `selected` | `Option<I64>` | `None` | **two-way**. The key of the leaf chosen |
+| `placeholder` | `String` | `"Choose…"` | localizable. Shown while none is chosen |
+| `label` | `String` | `""` | localizable. The field's name |
+
+**Events:** `selected_changed(Option<I64>)`, with the key of the leaf chosen. **Children:** none. The field is a `button` whose value is the path, the popup a `tree` and each row a `tree_item`.
+
+```vs
+state food: Option<I64> = None
+
+TreeSelect {
+    label: "Food"
+    entries: [
+        TreeEntry { key: 1, label: "Fruit", folder: true },
+        TreeEntry { key: 2, label: "Apple", parent: Some(1) },
+        TreeEntry { key: 3, label: "Vegetables", folder: true },
+        TreeEntry { key: 4, label: "Leek", parent: Some(3) },
+    ]
+    bind selected <=> food
+}
+```
+
+In a web export the page builds the same control from the same properties and keys.
+
+### Transfer
+
+Two lists side by side, items moved between them. A press, Enter or Space marks or clears a row; between the lists, one button moves the marked rows across to the right and one moves them back. Each list is 200 × 240 dp under its title.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `items` | `List<String>` | `[]` | primary. Every item, on one side or the other |
+| `right` | `List<I64>` | `[]` | **two-way**. The places in `items` of those on the right, ascending |
+| `left_title`, `right_title` | `String` | `"Available"`, `"Chosen"` | localizable |
+
+**Events:** `right_changed(List<I64>)` after each move. **Children:** none. Each list is a `list` named by its title, each row a `list_item`.
+
+```vs
+state team: List<I64> = [1]
+
+Transfer(["Ada", "Grace", "Linus"]) {
+    left_title: "People"
+    right_title: "Team"
+    bind right <=> team
+}
+```
+
+In a web export the page builds the same control from the same properties and keys.
+
 ### TagField
 
 Tags typed into one field, each shown as a removable chip before the caret. Typing the separator or pressing Enter turns what is typed into a tag, and pasting `a, b, c` adds three. Backspace in the empty field takes the last tag back, and a chip's cross, or Delete or Backspace on a focused chip, removes it. Blank and repeated tags are dropped. By default it is as wide as its parent and as tall as its lines of chips.
@@ -1585,6 +1639,36 @@ SegmentedControl {
     }
 }
 ```
+
+### PropertyInspector
+
+Named properties in groups, each row a name beside the editor its value takes: a switch for a flag, a number field within its range for a number, a text field, a select for one of several choices, and a swatch for a color that opens a [ColorPicker](#colorpicker) in a popover. A run of properties with the same `group` sits under one heading. It fills its parent's width.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `properties` | `List<InspectorProperty>` | `[]` | **two-way**. `key: String`, `name: String`, `value: PropertyValue`, `group: String = ""` |
+| `name_width` | `Dp` | `120dp` | the width of the names' column |
+
+`PropertyValue` is `flag(Bool)`, `number { value: F64; min: F64 = 0.0; max: F64 = 100.0; step: F64 = 1.0 }`, `text(String)`, `choice { options: List<String>; chosen: U32 = 0 }` or `color(Color)`.
+
+**Events:** `properties_changed(List<InspectorProperty>)`, with every property after an edit, and `edited(PropertyEdit { key, value })` with the edit alone. Written back unchanged, the inspector isn't built again, so the editor in use keeps the focus. **Children:** none. It is a `group` named "Properties"; each editor is named by its row.
+
+```vs
+state card: List<InspectorProperty> = [
+    InspectorProperty { key: "title", name: "Title", value: PropertyValue::text("Hello"), group: "Text" },
+    InspectorProperty { key: "size", name: "Size", value: PropertyValue::number { value: 18.0, min: 10.0, max: 40.0 }, group: "Text" },
+    InspectorProperty { key: "bold", name: "Bold", value: PropertyValue::flag(false), group: "Text" },
+    InspectorProperty { key: "ink", name: "Color", value: PropertyValue::color(#3b6cf0), group: "Look" },
+]
+
+PropertyInspector {
+    width: 340dp
+    bind properties <=> card
+    on edited(e) { saved = e.key }
+}
+```
+
+In a web export the editors are the browser's own switch, number field, text field, select and color input.
 
 ## Media
 
@@ -1908,6 +1992,49 @@ A needle over a dial of ticks and zones, easing to each new reading. Its default
 
 ```vs
 NeedleMeter { value: speed; max: 120.0; ticks: 7; label: "Speed" }
+```
+
+### Waveform
+
+A recording's envelope as rounded bars, the part played lit. Changing `played` repaints the one node. Seekable, it is a slider: a press or a drag seeks to the point under the pointer, Left and Right step by a twentieth, Page Up and Page Down by a fifth, Home and End go to the ends. It fills its parent's width and is 32 dp tall.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `samples` | `List<F32>` | `[]` | primary. Samples from `-1` to `1` |
+| `played` | `F32` | `0.0` | **two-way**. How much has played, `0` to `1` |
+| `seekable` | `Bool` | `false` | whether a press or a key seeks |
+| `bar`, `gap` | `Dp` | `2dp`, `2dp` | the bars' width and the room between them; `bar: 0dp` draws a filled envelope |
+| `tint` | `Option<Color>` | `theme.colors.primary` | the part played |
+| `label` | `String` | `""` | localizable. The accessible name |
+
+**Events:** `played_changed(F32)` with where a seek went. **Children:** none. It is a `slider` when seekable and an `image` otherwise.
+
+```vs
+state played: F32 = 0.0
+
+Waveform(message) {
+    height: 40dp
+    label: "Voice message"
+    seekable: true
+    bind played <=> played
+}
+```
+
+### VoiceWave
+
+A row of rounded bars that swell with the level of a voice heard and ripple while it speaks, settling to dots in silence. A new level repaints the one node; it wakes no frames once still, and doesn't ripple when motion is reduced. Its default size is 12 dp a bar wide and 28 dp tall.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `level` | `F32` | `0.0` | primary. The level heard, `0` to `1` |
+| `bars` | `U16` | `5` | |
+| `tint` | `Option<Color>` | `theme.colors.primary` | |
+| `label` | `String` | `""` | localizable. The accessible name |
+
+**Children:** none. It is an `image`.
+
+```vs
+VoiceWave(mic_level) { bars: 7; label: "Listening" }
 ```
 
 ### Banner
@@ -2482,6 +2609,30 @@ KeyShortcut {
 ::: warning Planned
 Shortcuts are not yet listed in the accessibility tree as their host node's keyboard shortcut.
 :::
+
+### HotkeyEditor
+
+A field that records a key chord, as a settings page's shortcut editor does. It shows its chord the way the platform writes it (⇧⌘K on Apple systems, Ctrl+Shift+K elsewhere), or None. A press, Enter or Space starts recording; the next key pressed with its modifiers becomes the chord (a modifier alone does not count). While recording, Escape keeps the old chord, and Backspace or Delete clears it. It is 160 × 30 dp.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `chord` | `Option<KeyChord>` | `None` | **two-way**. The chord it holds |
+| `label` | `String` | `"Shortcut"` | localizable. Its name to assistive technology |
+
+**Events:** `chord_changed(Option<KeyChord>)`, with the chord recorded or `None` once cleared. **Children:** none. It is a `button` whose value is the chord shown.
+
+```vs
+state open_chord: Option<KeyChord> = Some(KeyChord { key: Key::char('k'), primary: true })
+
+HotkeyEditor { label: "Open palette"; bind chord <=> open_chord }
+KeyShortcut {
+    chord: open_chord ?? KeyChord { key: Key::char('k'), primary: true }
+    scope: window
+    on triggered { palette = true }
+}
+```
+
+In a web export it records the key by where it sits, as a US layout types it unshifted.
 
 ::: tip
 Some widgets are written in Rust, such as a map or a video player. You can use them in your views too. See [Native widgets](/guide/native-widgets).

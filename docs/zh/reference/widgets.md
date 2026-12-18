@@ -1296,6 +1296,60 @@ MultiSelect {
 }
 ```
 
+### TreeSelect
+
+从一棵树里选一个叶子的字段。字段以路径（"Fruit / Apple"）写出所选叶子，没选时显示占位文字。按下、Enter 或 Space 在它下面的弹出层中打开树：文件夹行折叠或展开其子项，叶子行选中自己并关闭弹出层。Up 与 Down 在显示的行间移动，Right 展开文件夹，Left 折叠。各项像 [FileTree](#filetree) 的一样是平铺的，每项写出它所在的文件夹。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `entries` | `List<TreeEntry>` | `[]` | `key: I64`、`label: String`、`parent: Option<I64> = None`、`folder: Bool = false` |
+| `selected` | `Option<I64>` | `None` | **双向**；所选叶子的键 |
+| `placeholder` | `String` | `"Choose…"` | 可本地化；没选时显示 |
+| `label` | `String` | `""` | 可本地化；字段的名称 |
+
+**事件：**`selected_changed(Option<I64>)`，带所选叶子的键。**子节点：**无。字段为 `button`（值为路径），弹出层为 `tree`，每行为 `tree_item`。
+
+```vs
+state food: Option<I64> = None
+
+TreeSelect {
+    label: "Food"
+    entries: [
+        TreeEntry { key: 1, label: "Fruit", folder: true },
+        TreeEntry { key: 2, label: "Apple", parent: Some(1) },
+        TreeEntry { key: 3, label: "Vegetables", folder: true },
+        TreeEntry { key: 4, label: "Leek", parent: Some(3) },
+    ]
+    bind selected <=> food
+}
+```
+
+Web 导出中，页面以同样的属性与按键搭出这个控件。
+
+### Transfer
+
+左右并排的两个列表，在两者之间移动条目。按下、Enter 或 Space 标记或取消一行；两列之间一个按钮把标记的行移到右侧，另一个移回左侧。每列 200 × 240 dp，上方是标题。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `items` | `List<String>` | `[]` | 主属性；所有条目，各在一侧 |
+| `right` | `List<I64>` | `[]` | **双向**；右侧各项在 `items` 中的位置，升序 |
+| `left_title`、`right_title` | `String` | `"Available"`、`"Chosen"` | 可本地化 |
+
+**事件：**`right_changed(List<I64>)`，每次移动后触发。**子节点：**无。每列为以标题命名的 `list`，每行为 `list_item`。
+
+```vs
+state team: List<I64> = [1]
+
+Transfer(["Ada", "Grace", "Linus"]) {
+    left_title: "People"
+    right_title: "Team"
+    bind right <=> team
+}
+```
+
+Web 导出中，页面以同样的属性与按键搭出这个控件。
+
 ### TagField
 
 在一个输入框里输入标签，每个标签显示为光标前一个可移除的 chip。输入分隔符或按 Enter 会把已输入的文字变成标签，粘贴 `a, b, c` 会一次加三个。输入框为空时按 Backspace 会取回最后一个标签；点 chip 上的叉，或在获得焦点的 chip 上按 Delete、Backspace，会移除它。空白和重复的标签会被丢弃。默认宽度与父节点相同，高度随 chip 的行数。
@@ -1588,6 +1642,36 @@ SegmentedControl {
     }
 }
 ```
+
+### PropertyInspector
+
+按组列出的具名属性，每行是名称和与其值相应的编辑器：开关对应标志，范围内的数字框对应数字，文本框对应文字，下拉选择对应多选一，颜色则是一个色块，按下后在 popover 中打开 [ColorPicker](#colorpicker)。连续 `group` 相同的属性归在同一个标题下。它占满父节点的宽度。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `properties` | `List<InspectorProperty>` | `[]` | **双向**；`key: String`、`name: String`、`value: PropertyValue`、`group: String = ""` |
+| `name_width` | `Dp` | `120dp` | 名称列的宽度 |
+
+`PropertyValue` 为 `flag(Bool)`、`number { value: F64; min: F64 = 0.0; max: F64 = 100.0; step: F64 = 1.0 }`、`text(String)`、`choice { options: List<String>; chosen: U32 = 0 }` 或 `color(Color)`。
+
+**事件：**`properties_changed(List<InspectorProperty>)`，带编辑后的全部属性；`edited(PropertyEdit { key, value })`，只带这次编辑。写回的值与所示相同时不会重建，正在用的编辑器保有焦点。**子节点：**无。它是名为 "Properties" 的 `group`，每个编辑器以其行名命名。
+
+```vs
+state card: List<InspectorProperty> = [
+    InspectorProperty { key: "title", name: "Title", value: PropertyValue::text("Hello"), group: "Text" },
+    InspectorProperty { key: "size", name: "Size", value: PropertyValue::number { value: 18.0, min: 10.0, max: 40.0 }, group: "Text" },
+    InspectorProperty { key: "bold", name: "Bold", value: PropertyValue::flag(false), group: "Text" },
+    InspectorProperty { key: "ink", name: "Color", value: PropertyValue::color(#3b6cf0), group: "Look" },
+]
+
+PropertyInspector {
+    width: 340dp
+    bind properties <=> card
+    on edited(e) { saved = e.key }
+}
+```
+
+Web 导出中，编辑器是浏览器自己的开关、数字框、文本框、下拉选择与颜色输入。
 
 ## 媒体
 
@@ -1913,6 +1997,49 @@ LevelMeter { value: level; axis: column; segments: 0; label: "Input" }
 
 ```vs
 NeedleMeter { value: speed; max: 120.0; ticks: 7; label: "Speed" }
+```
+
+### Waveform
+
+把一段录音的包络画成圆角条，已播放的部分高亮。`played` 变化只重绘这一个节点。`seekable` 时它是滑块：按下或拖动寻位到指针处，Left 与 Right 步进 1/20，Page Up 与 Page Down 步进 1/5，Home 与 End 到两端。它占满父节点的宽度，高 32 dp。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `samples` | `List<F32>` | `[]` | 主属性；`-1` 到 `1` 的采样 |
+| `played` | `F32` | `0.0` | **双向**；已播放的份额，`0` 到 `1` |
+| `seekable` | `Bool` | `false` | 按下与按键是否寻位 |
+| `bar`、`gap` | `Dp` | `2dp`、`2dp` | 条的宽度与间隔；`bar: 0dp` 画成填充的包络 |
+| `tint` | `Option<Color>` | `theme.colors.primary` | 已播放部分的颜色 |
+| `label` | `String` | `""` | 可本地化。可访问名称 |
+
+**事件：**`played_changed(F32)`，寻位到的位置。**子节点：**无。`seekable` 时为 `slider`，否则为 `image`。
+
+```vs
+state played: F32 = 0.0
+
+Waveform(message) {
+    height: 40dp
+    label: "Voice message"
+    seekable: true
+    bind played <=> played
+}
+```
+
+### VoiceWave
+
+一排圆角条，随听到的人声音量鼓起，说话时起伏，静音时落成圆点。新的音量只重绘这一个节点；静止后不再唤醒帧，减少动态效果时不起伏。默认每条 12 dp 宽，高 28 dp。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `level` | `F32` | `0.0` | 主属性；听到的音量，`0` 到 `1` |
+| `bars` | `U16` | `5` | |
+| `tint` | `Option<Color>` | `theme.colors.primary` | |
+| `label` | `String` | `""` | 可本地化。可访问名称 |
+
+**子节点：**无。它是 `image`。
+
+```vs
+VoiceWave(mic_level) { bars: 7; label: "Listening" }
 ```
 
 ### Banner
@@ -2487,6 +2614,30 @@ KeyShortcut {
 ::: warning 规划中
 快捷键还不会作为宿主节点的键盘快捷键出现在无障碍树里。
 :::
+
+### HotkeyEditor
+
+录制组合键的字段，就像设置页里的快捷键编辑器。它按平台的写法显示所持的组合键（Apple 系统上是 ⇧⌘K，其他平台是 Ctrl+Shift+K），没有时显示 None。按下、Enter 或 Space 开始录制；接下来按下的键连同修饰键成为新的组合键（单按修饰键不算）。录制中 Escape 保留原来的组合键，Backspace 或 Delete 清除它。尺寸为 160 × 30 dp。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `chord` | `Option<KeyChord>` | `None` | **双向**；所持的组合键 |
+| `label` | `String` | `"Shortcut"` | 可本地化；给辅助技术的名称 |
+
+**事件：**`chord_changed(Option<KeyChord>)`，带录下的组合键，清除后为 `None`。**子节点：**无。它是 `button`，值为所示的组合键。
+
+```vs
+state open_chord: Option<KeyChord> = Some(KeyChord { key: Key::char('k'), primary: true })
+
+HotkeyEditor { label: "Open palette"; bind chord <=> open_chord }
+KeyShortcut {
+    chord: open_chord ?? KeyChord { key: Key::char('k'), primary: true }
+    scope: window
+    on triggered { palette = true }
+}
+```
+
+Web 导出中，它按键的物理位置（US 布局、未按 Shift）录下组合键。
 
 ::: tip 提示
 有些 widget 是用 Rust 写的，比如地图和视频播放器，它们同样可以在视图中使用。见[原生 widget](/zh/guide/native-widgets)。
