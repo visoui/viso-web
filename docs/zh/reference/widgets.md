@@ -2381,6 +2381,44 @@ MenuBar {
 }
 ```
 
+### CommandPalette
+
+窗口之上可搜索的命令列表，就像编辑器的命令面板。`commands` 的每项有 id、标题与类别，显示为 `类别: 标题`。`open` 时列出所有启用的命令，最近运行的在前，焦点在搜索框里；输入时按类别与标题做模糊匹配（字母按序，词首与连续的字母得分高），匹配的字母高亮。Up 与 Down 移动高亮，Enter 或点击运行它；Escape 或在面板外按下关闭面板，焦点回到原处。命令的 `shortcut` 显示在行尾，焦点链上没有节点取走该键时，它在整个窗口内运行该命令。面板是一个层：写在哪里都不占位置，但要写在滚动之外，滚动的内容会移动它。
+
+| 属性 | 类型 | 默认 | 说明 |
+| --- | --- | --- | --- |
+| `commands` | `List<PaletteCommand>` | `[]` | `id: String`、`title: String`、`category: String = ""`、`shortcut: Option<KeyChord> = None`、`enabled: Bool = true`；禁用的命令既不列出也不运行 |
+| `open` | `Bool` | `false` | **双向**。是否显示；自己关闭时写回 `false` |
+| `placeholder` | `String` | `"Type a command"` | 搜索框为空时显示的文字；可本地化 |
+| `label` | `String` | `"Commands"` | 给辅助技术的名称；可本地化 |
+
+**事件：** `triggered(String)`，所运行命令的 id，来自面板或其快捷键；`open_changed(Bool)`，面板自己关闭时（Escape、外部按下、选中命令）。请 bind `open`：给常量 `open` 的面板关闭后不能再由同一个值打开。**子节点：** 无。面板为 `dialog`，搜索框为 `search_field`，列表为 `list_box`，每行为 `list_option`。
+
+```vs
+state palette = false
+
+Stack {
+    width: fill
+    height: fill
+    Editor {}
+    KeyShortcut {
+        chord: KeyChord { key: Key::char('k'), primary: true }
+        scope: ShortcutScope::window
+        on triggered { palette = true }
+    }
+    CommandPalette {
+        bind open <=> palette
+        commands: [
+            PaletteCommand { id: "file.save", title: "Save", category: "File", shortcut: Some(KeyChord { key: Key::char('s'), primary: true }) },
+            PaletteCommand { id: "view.sidebar", title: "Toggle Sidebar", category: "View" },
+        ]
+        on triggered(id) { run(id) }
+    }
+}
+```
+
+Web 导出中，页面把面板画成固定定位的层，匹配、按键与点击相同，并把每个命令的快捷键注册到窗口。
+
 ## 标题栏 {#title-bar}
 
 应用在 `caption: false` 的窗口里自己画标题栏时用到的部件（见[自己画标题栏](/zh/guide/desktop#a-title-bar-of-your-own)）。

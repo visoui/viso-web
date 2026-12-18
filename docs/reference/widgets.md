@@ -2376,6 +2376,44 @@ MenuBar {
 }
 ```
 
+### CommandPalette
+
+A searchable list of commands over the window, as an editor's palette is. Each of `commands` has an id, a title and a category, shown as `Category: Title`. While `open`, the palette lists every enabled command, those run lately first, with the focus in its field; typing narrows them by a fuzzy match on the category and title (letters in order, word starts and runs of them scoring higher), the letters matched lit. Up and Down move the highlight, Enter or a click runs it; Escape or a press outside closes the palette and the focus goes back. A command's `shortcut` shows at the end of its row and runs it anywhere in the window when no focused node takes the key. The palette is a layer: it takes no room where it is written, but write it outside a scroll, whose content moves it.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `commands` | `List<PaletteCommand>` | `[]` | `id: String`, `title: String`, `category: String = ""`, `shortcut: Option<KeyChord> = None`, `enabled: Bool = true`; a disabled command is neither listed nor run |
+| `open` | `Bool` | `false` | **two-way**. Whether it shows; it writes back `false` when it closes itself |
+| `placeholder` | `String` | `"Type a command"` | what the empty field shows; localizable |
+| `label` | `String` | `"Commands"` | its name to assistive technology; localizable |
+
+**Events:** `triggered(String)` with the id of the command run, from the palette or by its shortcut; `open_changed(Bool)` when it closes itself (Escape, a press outside, a pick). Bind `open`: a palette given a constant `open` can't be opened again by the same value. **Children:** none. The panel is a `dialog`, the field a `search_field`, the list a `list_box` and each row a `list_option`.
+
+```vs
+state palette = false
+
+Stack {
+    width: fill
+    height: fill
+    Editor {}
+    KeyShortcut {
+        chord: KeyChord { key: Key::char('k'), primary: true }
+        scope: ShortcutScope::window
+        on triggered { palette = true }
+    }
+    CommandPalette {
+        bind open <=> palette
+        commands: [
+            PaletteCommand { id: "file.save", title: "Save", category: "File", shortcut: Some(KeyChord { key: Key::char('s'), primary: true }) },
+            PaletteCommand { id: "view.sidebar", title: "Toggle Sidebar", category: "View" },
+        ]
+        on triggered(id) { run(id) }
+    }
+}
+```
+
+In a web export the page draws the palette as a fixed layer with the same matching, keys and clicks, and registers each command's shortcut with the window.
+
 ## Title bar
 
 The pieces of a title bar an app draws itself, in a window with `caption: false` (see [A title bar of your own](/guide/desktop#a-title-bar-of-your-own)).
