@@ -565,6 +565,38 @@ DataGrid(orders) {
 
 In a web export the page lays out the rows through the DOM, with the same clicks and keys; its rows are not virtual, and its columns don't resize or move.
 
+### Dock
+
+An editor's panels in splits and tab groups that the user rearranges. Its children are its panels, each a `DockPanel`, numbered 0, 1, 2… in the order written; `layout` arranges them by those numbers. Every group shows a strip of its panels' tabs. A press on a tab shows its panel, as do Enter and Space on a focused tab, and Left and Right show the one beside it. The bar between a split's two sides drags, each side keeping at least 48dp; focused, the arrows, Home and End move it. A tab dragged onto a group's strip or middle joins that group, and near one of its edges splits the group with the panel on that side; a hint shows where it would land. Each panel builds once and moves between groups whole, so it keeps its state, scroll and focus. Defaults to `fill` × `fill`.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `layout` | `DockLayout` | `DockLayout::tabs {}` | **two-way**. `tabs { panels: List<U32> = [], selected: U32 = 0 }` is a group of panels, the one at `selected` shown; `split { axis: Axis = Axis::row, at: F32 = 0.5, first, second }` stands two layouts along `axis`, the first taking `at` of the room. A panel the layout leaves out joins its first group, so the default holds them all in one |
+| `label` | `String` | `""` | localizable. Names the dock |
+
+**Events:** `changed(DockChanged { value })`, the layout after a change the user made. A layout written by code rearranges the panels without reporting it; one equal to the dock's own does nothing, so binding `layout` and saving it is safe. **Children:** `DockPanel`s only, written as they are (not by `if`, `for` or `match`). The dock is a `region`, each strip a `tab_list` of `tab`s, each panel a `tab_panel` and each bar a `separator`.
+
+`DockPanel` takes `title: String` (**primary**, localizable), its tab's text and its name; it lays out what it holds as a `Column`.
+
+```vs
+state layout = DockLayout::split {
+    axis: Axis::row,
+    at: 0.25,
+    first: DockLayout::tabs { panels: [0] },
+    second: DockLayout::tabs { panels: [1, 2] },
+}
+
+Dock {
+    label: "Editor"
+    bind layout <=> layout
+    DockPanel("Files") { FileList {} }
+    DockPanel("main.rs") { Editor { file: "main.rs" } }
+    DockPanel("Terminal") { Terminal {} }
+}
+```
+
+In a web export the page builds the splits and groups through the DOM and moves the panels into them, with the same presses, keys and drags.
+
 ### SafeArea
 
 A column padded by however much of its box the system's safe area (notch, status bar, home indicator) covers. It takes `gap`, `justify` and `align`. The runtime sets its padding, so writing `padding` on it is an error; pad its content instead. Nested regions only pad once. **Children:** any number.

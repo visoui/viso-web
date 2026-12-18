@@ -565,6 +565,38 @@ DataGrid(orders) {
 
 Web 导出时页面用 DOM 排布各行，点击与按键相同；行不虚拟化，列宽与列序不可拖动。
 
+### Dock
+
+编辑器式的面板，分在可由用户重新排布的分割与标签组里。子节点是各面板，每个一个 `DockPanel`，按书写顺序编号 0、1、2…；`layout` 按这些编号排布。每组都显示各面板标签的标签条。按下标签显示其面板，在获焦的标签上按 Enter 或 Space 也是，Left 与 Right 显示相邻的面板。分割两侧之间的条可以拖动，每侧至少 48dp；获焦时方向键、Home 与 End 移动它。把标签拖到某组的标签条或中部会并入该组，拖到某组的边缘附近会在那一侧分割该组；提示层显示落点。每个面板只构建一次，在组之间整体移动，状态、滚动与焦点都保留。默认 `fill` × `fill`。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `layout` | `DockLayout` | `DockLayout::tabs {}` | **双向**。`tabs { panels: List<U32> = [], selected: U32 = 0 }` 是一组面板，显示 `selected` 处的那个；`split { axis: Axis = Axis::row, at: F32 = 0.5, first, second }` 沿 `axis` 放两个排布，`first` 占 `at`。排布里没有的面板加入第一组，所以默认值把全部面板放进一组 |
+| `label` | `String` | `""` | 可本地化。Dock 的名称 |
+
+**事件：** `changed(DockChanged { value })`，用户改动后的排布。代码写入的排布直接重新排列面板，不报事件；与 Dock 当前排布相同的值什么也不做，所以绑定并保存 `layout` 是安全的。**子节点：** 只能是 `DockPanel`，直接写出（不经 `if`、`for` 或 `match`）。Dock 是 `region`，每个标签条是由 `tab` 组成的 `tab_list`，每个面板是 `tab_panel`，每个分割条是 `separator`。
+
+`DockPanel` 接受 `title: String`（**主属性**，可本地化），即其标签上的文字与它的名称；它像 `Column` 一样排布所含内容。
+
+```vs
+state layout = DockLayout::split {
+    axis: Axis::row,
+    at: 0.25,
+    first: DockLayout::tabs { panels: [0] },
+    second: DockLayout::tabs { panels: [1, 2] },
+}
+
+Dock {
+    label: "Editor"
+    bind layout <=> layout
+    DockPanel("Files") { FileList {} }
+    DockPanel("main.rs") { Editor { file: "main.rs" } }
+    DockPanel("Terminal") { Terminal {} }
+}
+```
+
+Web 导出时，页面经 DOM 构建分割与标签组并把面板移入其中，按下、按键与拖放操作相同。
+
 ### SafeArea
 
 一个纵向容器，系统安全区（刘海、状态栏、Home 指示条）伸进它的盒子多深，就自动加多少内边距。它接受 `gap`、`justify`、`align`。内边距由运行时决定，所以给它写 `padding` 会报错，要内边距就加在它的内容上。嵌套的区域只加一次内边距。**子节点：**任意个。
