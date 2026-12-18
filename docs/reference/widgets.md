@@ -531,6 +531,40 @@ FileTree(files) {
 
 In a web export the page lays out the open rows through the DOM, with the same pointer and keys; its rows are not virtual.
 
+### DataGrid
+
+A table of text: each of `rows` is its cells' text, in the order of `columns`. Rows and columns are both virtual, so only the cells in view are mounted and ten thousand rows scroll as smoothly as ten; the headers stay at the top. A press on a sortable header sorts by its column, again the other way: numbers by their value, other text by its letters. The grid sorts itself, so `rows` stays as you gave it, and every row it reports, selected or activated, is the row's place in `rows`; after a sort the same rows stay selected. A press selects a row, Shift extends, the primary modifier adds or takes one away, and a drag selects as it goes; the arrows, Home and End, Page Up and Page Down move, Space toggles a row, the primary modifier with A selects all and with C copies the selection as tab-separated text. A double click, Enter or F2 activates a cell. A header's edge drags its column wider, the header itself to another place. New `rows` keep the sort, the scroll and the rows still selected. Defaults to `fill` × `fill`.
+
+| Property | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `rows` | `List<List<String>>` | `[]` | **primary**. Each row's cells' text |
+| `columns` | `List<GridColumn>` | `[]` | `title: String`, `width: Dp = 120dp`, `sortable: Bool = false`, `align: TextAlign = TextAlign::start` |
+| `selected` | `List<I64>` | `[]` | **two-way**. The rows selected, by their place in `rows` |
+| `label` | `String` | `""` | its name to assistive technology |
+
+**Events:** `selected_changed(List<I64>)` as the user changes the selection; `sorted(GridSort)` with `column: U32` and `descending: Bool`; `activated(GridCell)` with `row: I64` and `column: I64`. Code writing `selected` changes the selection without reporting it. **Children:** none. The grid is a `grid`, each row a `row`, each header a `column_header` with its sort and each cell a `grid_cell`.
+
+```vs
+state orders: List<List<String>> = [
+    ["#1001", "Ada", "42.50"],
+    ["#1002", "Brook", "7.25"],
+]
+state picked: List<I64> = []
+
+DataGrid(orders) {
+    label: "Orders"
+    columns: [
+        { title: "Order", width: 90dp, sortable: true },
+        { title: "Customer", width: 150dp, sortable: true },
+        { title: "Amount", width: 100dp, sortable: true, align: TextAlign::end },
+    ]
+    bind selected <=> picked
+    on activated(cell) { open(orders[cell.row][0]) }
+}
+```
+
+In a web export the page lays out the rows through the DOM, with the same clicks and keys; its rows are not virtual, and its columns don't resize or move.
+
 ### SafeArea
 
 A column padded by however much of its box the system's safe area (notch, status bar, home indicator) covers. It takes `gap`, `justify` and `align`. The runtime sets its padding, so writing `padding` on it is an error; pad its content instead. Nested regions only pad once. **Children:** any number.
@@ -2380,5 +2414,5 @@ Shortcuts are not yet listed in the accessibility tree as their host node's keyb
 :::
 
 ::: tip
-Some widgets are written in Rust, such as data grids, docks and splitters. You can use them in your views too. See [Native widgets](/guide/native-widgets).
+Some widgets are written in Rust, such as a map or a video player. You can use them in your views too. See [Native widgets](/guide/native-widgets).
 :::

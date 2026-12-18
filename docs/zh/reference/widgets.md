@@ -531,6 +531,40 @@ FileTree(files) {
 
 Web 导出时页面以 DOM 排出展开的行，指针与按键相同；其行不虚拟化。
 
+### DataGrid
+
+文字表格：`rows` 的每行是各格的文字，按 `columns` 的顺序。行与列都是虚拟的，只挂载视口内的格，一万行和十行滚动一样流畅；列头固定在顶部。按可排序的列头按该列排序，再按一次反向：数字按数值，其余文字按字母。排序在表格内完成，`rows` 保持原样，它报出的每一行（选中或激活）都是该行在 `rows` 中的位置；排序后选中的仍是原来那些行。按下选中一行，Shift 扩展，主修饰键增减一行，拖动连选；方向键、Home 与 End、Page Up 与 Page Down 移动，Space 切换一行，主修饰键加 A 全选、加 C 把选中内容复制为制表符分隔的文字。双击、Enter 或 F2 激活一格。拖动列头边缘改变列宽，拖动列头换位置。新的 `rows` 保留排序、滚动位置与仍在的选中行。默认 `fill` × `fill`。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `rows` | `List<List<String>>` | `[]` | **主属性**。每行各格的文字 |
+| `columns` | `List<GridColumn>` | `[]` | `title: String`、`width: Dp = 120dp`、`sortable: Bool = false`、`align: TextAlign = TextAlign::start` |
+| `selected` | `List<I64>` | `[]` | **双向**。选中的行，按其在 `rows` 中的位置 |
+| `label` | `String` | `""` | 给辅助技术的名称 |
+
+**事件：** 用户改变选中时报 `selected_changed(List<I64>)`；`sorted(GridSort)`，带 `column: U32` 与 `descending: Bool`；`activated(GridCell)`，带 `row: I64` 与 `column: I64`。代码写 `selected` 只改选中，不报事件。**子节点：** 无。表格是 `grid`，每行是 `row`，列头是带排序的 `column_header`，每格是 `grid_cell`。
+
+```vs
+state orders: List<List<String>> = [
+    ["#1001", "Ada", "42.50"],
+    ["#1002", "Brook", "7.25"],
+]
+state picked: List<I64> = []
+
+DataGrid(orders) {
+    label: "Orders"
+    columns: [
+        { title: "Order", width: 90dp, sortable: true },
+        { title: "Customer", width: 150dp, sortable: true },
+        { title: "Amount", width: 100dp, sortable: true, align: TextAlign::end },
+    ]
+    bind selected <=> picked
+    on activated(cell) { open(orders[cell.row][0]) }
+}
+```
+
+Web 导出时页面用 DOM 排布各行，点击与按键相同；行不虚拟化，列宽与列序不可拖动。
+
 ### SafeArea
 
 一个纵向容器，系统安全区（刘海、状态栏、Home 指示条）伸进它的盒子多深，就自动加多少内边距。它接受 `gap`、`justify`、`align`。内边距由运行时决定，所以给它写 `padding` 会报错，要内边距就加在它的内容上。嵌套的区域只加一次内边距。**子节点：**任意个。
@@ -2385,5 +2419,5 @@ KeyShortcut {
 :::
 
 ::: tip 提示
-有些 widget 是用 Rust 写的，比如数据表格、停靠面板和分隔面板，它们同样可以在视图中使用。见[原生 widget](/zh/guide/native-widgets)。
+有些 widget 是用 Rust 写的，比如地图和视频播放器，它们同样可以在视图中使用。见[原生 widget](/zh/guide/native-widgets)。
 :::
