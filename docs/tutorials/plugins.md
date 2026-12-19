@@ -28,9 +28,9 @@ The plugins are ordinary dependencies. Add three to the core crate, under its `[
 ```toml [crates/core/Cargo.toml]
 [dependencies]
 viso = { workspace = true }
-viso-geolocator = "0.2"
-viso-share = "0.2"
-viso-secure-storage = "0.2"
+viso-geolocator = "0.3"
+viso-share = "0.3"
+viso-secure-storage = "0.3"
 ```
 
 Asking where the device is needs the user's permission, and each OS wants to hear why. Say it once in `Viso.toml`:

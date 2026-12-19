@@ -119,12 +119,12 @@ The framework, its extras and the platform plugins are all on crates.io:
 ```toml [Cargo.toml]
 [dependencies]
 # Written by `viso new`, with the backends as `[features]`
-viso = { version = "0.2.0", default-features = false }
+viso = { version = "0.3.0", default-features = false }
 # An extra
-viso-charts = "0.2"
+viso-charts = "0.3"
 # Platform plugins
-viso-net = { version = "0.2", features = ["json"] }
-viso-secure-storage = "0.2"
+viso-net = { version = "0.3", features = ["json"] }
+viso-secure-storage = "0.3"
 ```
 
 To work against the plugins' source, clone [`viso-ext`](https://github.com/visoui/viso-ext) next to your app and point at it by path: `viso-net = { path = "../viso-ext/viso-net" }`. To work against a framework checkout instead, create the app with `viso new my_app --framework ../viso` and point extras at `../viso/extras/…` by path. A game created with `viso new my_game --template game` already depends on `viso-game-view`.

@@ -25,11 +25,11 @@ For screen readers, the map is an image whose value reads the coordinates and zo
 
 ```toml [Cargo.toml]
 [dependencies]
-viso-map = "0.2"
-viso-tiles = "0.2"
-viso-net = { version = "0.2", default-features = false }
+viso-map = "0.3"
+viso-tiles = "0.3"
+viso-net = { version = "0.3", default-features = false }
 # Offline search and routing
-viso-map-nav = "0.2"
+viso-map-nav = "0.3"
 ```
 
 Tiles fetched over HTTP need `network` under `[package.permissions]`. Your `.vs` natives that reach the network also need the `network.http` capability. See [Ecosystem](/ecosystem/#permissions).

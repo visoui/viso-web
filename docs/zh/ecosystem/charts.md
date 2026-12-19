@@ -17,7 +17,7 @@
 
 ```toml [Cargo.toml]
 [dependencies]
-viso-charts = "0.2"
+viso-charts = "0.3"
 ```
 
 ## 一个仪表盘 {#a-dashboard}

@@ -14,7 +14,7 @@
 
 ```toml [Cargo.toml]
 [dependencies]
-viso-code-editor = { version = "0.2", features = ["lsp"] }
+viso-code-editor = { version = "0.3", features = ["lsp"] }
 ```
 
 | Feature | 默认 | 提供 |

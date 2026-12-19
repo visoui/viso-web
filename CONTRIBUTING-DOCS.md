@@ -52,8 +52,8 @@ blog/: index, hello-viso, viso-harmonyos-developer-call
 - Viso 0.2 is published on crates.io: install the CLI with `cargo install viso-cli`
   (the binary is `viso`) and the language server with `cargo install viso-lsp`;
   `viso new my_app` creates a project depending on
-  `viso = { version = "0.2.0", default-features = false }`. Extras are crates too
-  (`viso-charts = "0.2"`, …). Mention `--framework path/to/viso` (and
+  `viso = { version = "0.3.0", default-features = false }`. Extras are crates too
+  (`viso-charts = "0.3"`, …). Mention `--framework path/to/viso` (and
   `cargo install --path viso/tools/cli`) only as the way to work against a checkout.
   Running the repository's `examples/` still needs a clone.
 

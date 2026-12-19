@@ -17,7 +17,7 @@ Each chart is a single plot node. Its data is converted to fractions of the plot
 
 ```toml [Cargo.toml]
 [dependencies]
-viso-charts = "0.2"
+viso-charts = "0.3"
 ```
 
 ## A dashboard

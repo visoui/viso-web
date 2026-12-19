@@ -119,12 +119,12 @@ cx.load_font(sfnt);
 ```toml [Cargo.toml]
 [dependencies]
 # 由 `viso new` 写入，后端在 `[features]` 里
-viso = { version = "0.2.0", default-features = false }
+viso = { version = "0.3.0", default-features = false }
 # 一个 extra
-viso-charts = "0.2"
+viso-charts = "0.3"
 # 平台插件
-viso-net = { version = "0.2", features = ["json"] }
-viso-secure-storage = "0.2"
+viso-net = { version = "0.3", features = ["json"] }
+viso-secure-storage = "0.3"
 ```
 
 如果想基于插件源码开发，把 [`viso-ext`](https://github.com/visoui/viso-ext) 克隆到应用旁边，用 path 指过去：`viso-net = { path = "../viso-ext/viso-net" }`。如果想基于框架源码开发，用 `viso new my_app --framework ../viso` 创建应用，extras 用 path 指向 `../viso/extras/…`。用 `viso new my_game --template game` 创建的游戏项目已经依赖了 `viso-game-view`。

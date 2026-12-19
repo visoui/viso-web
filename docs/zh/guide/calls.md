@@ -11,10 +11,10 @@
 
 ```toml [Cargo.toml]
 [dependencies]
-viso-rtc = { version = "0.2", features = ["camera", "view"] }
-viso-net = "0.2"
-viso-call = "0.2"
-viso-audio = "0.2"
+viso-rtc = { version = "0.3", features = ["camera", "view"] }
+viso-net = "0.3"
+viso-call = "0.3"
+viso-audio = "0.3"
 ```
 
 ```toml [Viso.toml]
