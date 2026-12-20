@@ -176,6 +176,8 @@ impl RustWidget for Gauge {
 
 类型为 `Shader` 的属性不走 `set`，而是交给第三个可选方法 `set_shader(cx, property, program, value)`：它拿到编译好的 brush program 和 view 写入的参数值，构建后交付一次，之后任一项变化时再次交付。游戏视口就是这样接收后处理 pass 的。
 
+属性一变就要重建自身一部分的 widget，把重建放进另一个可选方法 `settled(cx)`，不要写在 `set` 里。它在 `build` 之后那一轮 `set` 结束时调用一次，之后每轮只要交付过值就再调用一次，所以一帧里改了几个属性也只重建一次。构建依赖首批属性值的 widget 也可以在这里构建。
+
 ### 测试
 
 两个测试保证包的一致：schema 文件与代码相符，每个声明的 widget 都有实现。

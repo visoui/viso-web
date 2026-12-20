@@ -176,6 +176,8 @@ impl RustWidget for Gauge {
 
 A property declared with the type `Shader` arrives through a third, optional method, `set_shader(cx, property, program, value)`, instead of `set`: it is given the compiled brush program and the parameter values the view wrote, once built and again as either changes. The game viewport takes its post-processing passes this way.
 
+A widget that builds part of itself again when its properties change does that in another optional method, `settled(cx)`, rather than in `set`. It runs after the round of `set` calls that follows `build`, and again after each later round that delivered any value, so a frame that changes several properties rebuilds once. A widget whose build depends on its first values can build there.
+
 ### Test it
 
 Two tests keep the package honest: the schema file matches the code, and every declared widget has an implementation.
