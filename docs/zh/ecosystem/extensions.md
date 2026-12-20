@@ -919,7 +919,7 @@ let notes: Vec<Note> = db.query("SELECT id, title FROM note ORDER BY id", params
 | `query::<T>(sql, params)`、`query_one::<T>(sql, params)` | 读成 `T` 的所有行；第一行（可能没有） |
 | `transaction(body)` | body 的返回值。返回 `Ok` 就提交，返回 `Err` 或 panic 就回滚 |
 
-`user_version` 记录数据库做过几次迁移。`open` 会把缺的迁移逐个执行，每个都在单独的事务里，所以同一次迁移不会执行两遍，失败的迁移也会让数据库保持原样。行可以读成实现了 `FromRow` 的自定义类型，也可以读成 `(String, Option<i64>)` 这样的元组，或者 `i64` 这样的单列类型。每个文件在进程里只有一个连接，用 WAL 模式、打开外键约束，并缓存预编译语句。其他用法可以通过 `Database::call` 直接拿 rusqlite 的连接。Web 上所有调用都返回 `Unsupported`。
+`user_version` 记录数据库做过几次迁移。`open` 会把缺的迁移逐个执行，每个都在单独的事务里，所以同一次迁移不会执行两遍，失败的迁移也会让数据库保持原样。行可以读成实现了 `FromRow` 的自定义类型，也可以读成 `(String, Option<i64>)` 这样的元组，或者 `i64` 这样的单列类型。每个文件在进程里有一个写连接和一个读连接，用 WAL 模式、打开外键约束，并缓存预编译语句。只读的 `query` 在读连接上执行，不会排在进行中的写操作后面，能看到它之前已经返回的所有写入。其他用法可以通过 `Database::call` 直接拿 rusqlite 的连接。Web 上所有调用都返回 `Unsupported`。
 
 `.vs` 里，`viso::sqlite` 库（`dsl` feature）提供 `open`、`execute`、`insert`、`execute_many`、`query` 和 `query_one` 这几个 task，用路径指定数据库。参数是 `Value`，比如 `Value::text(title)`、`Value::int(3)`。`Row` 的列用 `text`、`int`、`real`、`is_null` 按下标读取。
 
