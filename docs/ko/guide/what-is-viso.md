@@ -171,7 +171,7 @@ viso::component! {
 - **순수 Rust를 일급 선택지로 지원합니다.** Rust 빌더로 UI 전체를 구축하거나 모든 내용을 Viso 언어로 작성하거나 두 방법을 함께 사용할 수 있습니다.
 - **접근성과 현지화는 타입 시스템의 일부**이며 나중에 추가되는 기능이 아닙니다. 역할, 레이블, 번역 텍스트는 다른 속성과 동일하게 검사됩니다.
 
-Makepad, Rune, NSH와의 측정 결과 및 기능 비교표는 [비교](/guide/comparison)를 참고하세요.
+Makepad, Rune, NSH, GPUI와의 측정 결과 및 기능 비교표는 [비교](/guide/comparison)를 참고하세요.
 
 ## 다음 단계 {#next-steps}
 

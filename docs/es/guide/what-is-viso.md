@@ -171,7 +171,7 @@ Si ya has usado un toolkit de UI declarativa, mucho te resultará familiar: comp
 - **Rust puro es una opción de primera clase.** Puedes construir toda la UI con builders de Rust, usar el lenguaje Viso para todo o combinar ambos.
 - **La accesibilidad y la localización forman parte del sistema de tipos**, no son un añadido tardío: roles, etiquetas y textos traducidos se comprueban como cualquier otra propiedad.
 
-Para consultar mediciones y una tabla comparativa de funciones con Makepad, Rune y NSH, visita [Comparación](/guide/comparison).
+Para consultar mediciones y una tabla comparativa de funciones con Makepad, Rune, NSH y GPUI, visita [Comparación](/guide/comparison).
 
 ## Próximos pasos {#next-steps}
 

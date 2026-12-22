@@ -171,7 +171,7 @@ Wenn du schon ein deklaratives UI-Toolkit verwendet hast, wird dir vieles bekann
 - **Reines Rust ist gleichberechtigt.** Du kannst die UI vollständig aus Rust-Buildern aufbauen, alles in der Viso-Sprache schreiben oder beides kombinieren.
 - **Barrierefreiheit und Lokalisierung sind Teil des Typsystems**, keine nachträgliche Ergänzung: Rollen, Beschriftungen und übersetzte Texte werden wie jede andere Eigenschaft geprüft.
 
-Messungen und eine Feature-Tabelle gegenüber Makepad, Rune und NSH findest du unter [Vergleich](/guide/comparison).
+Messungen und eine Feature-Tabelle gegenüber Makepad, Rune, NSH und GPUI findest du unter [Vergleich](/guide/comparison).
 
 ## Nächste Schritte {#next-steps}
 

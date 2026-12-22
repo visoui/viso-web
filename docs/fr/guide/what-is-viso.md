@@ -171,7 +171,7 @@ Si vous avez déjà utilisé une boîte à outils UI déclarative, beaucoup de c
 - **Rust pur est un choix de premier plan.** Vous pouvez construire toute l’UI avec des builders Rust, tout écrire en langage Viso ou mélanger les deux.
 - **L’accessibilité et la localisation font partie du système de types**, et ne sont pas des ajouts tardifs : rôles, libellés et textes traduits sont vérifiés comme toute autre propriété.
 
-Pour les mesures et un tableau comparatif de fonctionnalités face à Makepad, Rune et NSH, voir [Comparaison](/guide/comparison).
+Pour les mesures et un tableau comparatif de fonctionnalités face à Makepad, Rune, NSH et GPUI, voir [Comparaison](/guide/comparison).
 
 ## Étapes suivantes {#next-steps}
 
